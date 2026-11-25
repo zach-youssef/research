@@ -139,5 +139,5 @@ samples per action, 800 steps) better than action-free, flow or Genie-style disc
 ## Experiments
 
 <!-- kb:begin experiments -->
-- none
+- [2026-11-25-adaworld-shmup-latents](../../experiments/2026-11-25-adaworld-shmup-latents/plan.md) (proposed): tests C3
 <!-- kb:end experiments -->
