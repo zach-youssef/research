@@ -1,0 +1,15 @@
+{
+  "note": "Tier 2 (plan.md): the user's own cartridge dumps, never downloaded or committed. sha1 = stable-retro 1.0.1's stable/<integration>/rom.sha; stable_retro.import accepts only a dump with this hash. Region and revision are the likely release, not verified; the hash decides.",
+  "games": [
+    {"integration": "Truxton-Genesis-v0", "game": "Truxton (Toaplan)", "platform": "Genesis", "likely_release": "USA/World cartridge (JP: Tatsujin)", "scroll": "vertical", "sha1": "90039844478e7cb99951fdff1979c3bda04d080a", "state": "Level1.Easy"},
+    {"integration": "ThunderForceIII-Genesis-v0", "game": "Thunder Force III (Technosoft)", "platform": "Genesis", "likely_release": "USA cartridge", "scroll": "horizontal", "sha1": "9eadee76eb0509d5a0f16372fc9eac7a883e5f2d", "state": "StageHydra"},
+    {"integration": "PowerStrike-Sms-v0", "game": "Power Strike (Compile; JP: Aleste)", "platform": "Sms", "likely_release": "USA/Europe cartridge", "scroll": "vertical", "sha1": "f6f245c41163b15bce95368e4684b045790a1148", "state": "Level1"},
+    {"integration": "RType-Sms-v0", "game": "R-Type (Irem/Sega)", "platform": "Sms", "likely_release": "World cartridge", "scroll": "horizontal", "sha1": "08ec70a2cd98fcb2645f59857f845d41b0045115", "state": "Level1"},
+    {"integration": "1943-Nes-v0", "game": "1943: The Battle of Midway (Capcom)", "platform": "Nes", "likely_release": "USA cartridge", "scroll": "vertical", "sha1": "1e76a86398f069da43b25351ef419be664d630c5", "state": "Level1"},
+    {"integration": "Gradius-Nes-v0", "game": "Gradius (Konami)", "platform": "Nes", "likely_release": "USA cartridge", "scroll": "horizontal", "sha1": "9282e87c643557682aee674174821bf3a0fe3876", "state": "Level1"}
+  ],
+  "alternates": [
+    {"integration": "ZeroWing-Genesis-v0", "game": "Zero Wing (Toaplan)", "platform": "Genesis", "scroll": "horizontal", "sha1": "98335b97c5e21f7f8c5436427621836660b91075", "state": "Level1-1.Easy", "replaces_role": "horizontal Genesis"},
+    {"integration": "TwinCobra-Nes-v0", "game": "Twin Cobra (Toaplan)", "platform": "Nes", "scroll": "vertical", "sha1": "834bf676be8761585d72b05e14b44afb8f5a0f90", "state": "Level1", "replaces_role": "vertical NES"}
+  ]
+}
