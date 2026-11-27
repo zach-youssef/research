@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>X3 sprite labeller</title>
+<style>
+  :root { --bg: #16181c; --fg: #e8e8e8; --dim: #9aa0a6; --panel: #22252b; --accent: #ffd400; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 13px/1.4 -apple-system, system-ui, sans-serif; }
+  #wrap { display: flex; gap: 16px; padding: 12px; align-items: flex-start; }
+  #canvas { cursor: crosshair; image-rendering: pixelated; border: 1px solid #333; }
+  #side { width: 340px; flex: none; }
+  .panel { background: var(--panel); border-radius: 6px; padding: 10px 12px; margin-bottom: 10px; }
+  .k { display: inline-block; min-width: 18px; padding: 0 4px; border: 1px solid #555; border-radius: 3px; text-align: center; font-family: ui-monospace, monospace; font-size: 12px; }
+  .role { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
+  .sw { width: 12px; height: 12px; border-radius: 2px; display: inline-block; }
+  #status { font-size: 14px; }
+  #msg { color: #ff7b72; min-height: 1.4em; }
+  .ok { color: #7ee787; }
+  .dim { color: var(--dim); }
+  table { border-collapse: collapse; }
+  td { padding: 1px 6px 1px 0; vertical-align: top; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="canvas"></canvas>
+  <div id="side">
+    <div class="panel" id="status">loading...</div>
+    <div class="panel"><div id="msg"></div><div id="sel" class="dim"></div></div>
+    <div class="panel" id="roles"></div>
+    <div class="panel">
+      <table>
+        <tr><td><span class="k">click</span> / <span class="k">drag</span></td><td>select sprites (box under the cursor, or every box whose centre is in the rectangle); <span class="k">Shift</span> adds; double-click selects a whole object</td></tr>
+        <tr><td><span class="k">C</span></td><td>add every sprite with the same tile code as the selection</td></tr>
+        <tr><td><span class="k">G</span></td><td>join the selection into one object</td></tr>
+        <tr><td><span class="k">U</span></td><td>split the selection back into single sprites</td></tr>
+        <tr><td><span class="k">1</span>-<span class="k">8</span></td><td>set the role of the selected objects</td></tr>
+        <tr><td><span class="k">H</span></td><td>the selection shows nothing this frame</td></tr>
+        <tr><td><span class="k">D</span> then drag</td><td>draw a box for a visible object with no sprite, then a role key; <span class="k">Del</span> removes a selected drawn box</td></tr>
+        <tr><td><span class="k">Space</span></td><td>flip to frame f-1 and back (<span class="k">Shift</span>+<span class="k">Space</span>: f-2)</td></tr>
+        <tr><td><span class="k">B</span></td><td>hide / show the outlines</td></tr>
+        <tr><td><span class="k">R</span></td><td>rotate the view (upright, the other way, native)</td></tr>
+        <tr><td><span class="k">Esc</span></td><td>clear the selection</td></tr>
+        <tr><td><span class="k">Ctrl/Cmd-Z</span></td><td>undo</td></tr>
+        <tr><td><span class="k">Enter</span></td><td>save and go to the next frame (refused while a sprite has no role and isn't H)</td></tr>
+        <tr><td><span class="k">&larr;</span> <span class="k">&rarr;</span></td><td>previous / next frame without saving</td></tr>
+      </table>
+      <p class="dim">An object is one thing the game treats as a unit: it moves together and is hit or destroyed as one. A boss turret destroyed separately is its own enemy; the player's ship is one object, each option pod another; a shadow is a separate effect; HUD text is one object per word or number.</p>
+    </div>
+  </div>
+</div>
+<script>
+"use strict";
+const SCALE = 3;
+const COLORS = ["#4ea1ff", "#7ee787", "#ff5c5c", "#ff9e3d", "#d2a8ff", "#ffd400", "#8b949e", "#39d0d8"];
+const cv = document.getElementById("canvas"), ctx = cv.getContext("2d");
+let S = null;          // /api/state
+let n = 0;             // order position
+let mode = "up", prevView = 0, outlines = true, drawMode = false;
+let sprites = [];      // [{i, box (native corners), code, palette}]
+let L = null;          // label state
+let sel = new Set(), selDrawn = new Set();
+let undo = [];
+let img = new Image(), imgKey = "";
+let drag = null;
+let seconds = 0, lastT = 0;
+let dirty = false;
+
+function aff() { return S.modes[mode].affine; }
+function toD(x, y) { const a = aff(); return [a[0]*x + a[1]*y + a[2], a[3]*x + a[4]*y + a[5]]; }
+function toN(u, v) {
+  const [a, b, c, d, e, f] = aff(); const det = a*e - b*d;
+  return [Math.round((e*(u - c) - b*(v - f)) / det), Math.round((-d*(u - c) + a*(v - f)) / det)];
+}
+function boxD(bx) { const p = toD(bx[0], bx[1]), q = toD(bx[2], bx[3]);
+  return [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1])]; }
+function boxN(bx) { const p = toN(bx[0], bx[1]), q = toN(bx[2], bx[3]);
+  return [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1])]; }
+
+function tick() { const t = performance.now() / 1000; if (lastT && t - lastT <= 60) seconds += t - lastT; lastT = t; }
+function msg(t, ok) { const m = document.getElementById("msg"); m.textContent = t || ""; m.className = ok ? "ok" : ""; }
+function snapshot() { undo.push(JSON.stringify(L)); if (undo.length > 200) undo.shift(); dirty = true; }
+
+async function api(path, body) {
+  const r = await fetch(path, body ? {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)} : {});
+  const j = await r.json(); if (j.error) throw new Error(j.error); return j;
+}
+
+async function init() {
+  S = await api("/api/state");
+  const rl = document.getElementById("roles");
+  rl.innerHTML = S.roles.map((r, k) => `<div class="role"><span class="k">${k+1}</span><span class="sw" style="background:${COLORS[k]}"></span>${r.replace("_", " ")}</div>`).join("")
+    + `<div class="role"><span class="k">H</span><span class="sw" style="background:#555"></span>shows nothing</div>`;
+  const firstTodo = S.order.findIndex(o => !o.done);
+  await load(firstTodo < 0 ? 0 : firstTodo);
+}
+
+async function load(k) {
+  n = Math.max(0, Math.min(S.order.length - 1, k));
+  const j = await api("/api/sprites/" + n);
+  sprites = j.sprites;
+  L = {obj: {}, hidden: {}, objects: {}, drawn: [], nextId: 1};
+  seconds = 0; lastT = 0;
+  if (j.saved) {
+    for (const s of j.saved.sprites) { if (s.hidden) L.hidden[s.i] = true; else if (s.object !== null) L.obj[s.i] = s.object; }
+    for (const o of j.saved.objects) { L.objects[o.id] = o.role; L.nextId = Math.max(L.nextId, o.id + 1); }
+    for (const d of j.saved.drawn) L.drawn.push({native: [d.box[0], d.box[1], d.box[0] + d.box[2], d.box[1] + d.box[3]], role: d.role});
+    seconds = j.saved.seconds || 0;
+  }
+  sel = new Set(); selDrawn = new Set(); undo = []; prevView = 0; dirty = false; drawMode = false;
+  msg(""); loadImage();
+}
+
+function loadImage() {
+  const key = `${n}/${prevView}/${mode}`;
+  if (key === imgKey && img.complete) { render(); return; }
+  imgKey = key;
+  img = new Image();
+  img.onload = render;
+  img.src = `/api/frame/${n}?prev=${prevView}&rot=${mode}`;
+}
+
+function roleOfSprite(i) { if (L.hidden[i]) return "hidden"; const o = L.obj[i]; return o === undefined ? null : L.objects[o]; }
+function members(id) { return sprites.filter(s => L.obj[s.i] === id).map(s => s.i); }
+function spriteById(i) { return sprites.find(s => s.i === i); }
+
+function render() {
+  const sz = S.modes[mode].size;
+  cv.width = sz[0] * SCALE; cv.height = sz[1] * SCALE;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(img, 0, 0, cv.width, cv.height);
+  if (outlines) {
+    // multi-sprite objects: union boxes
+    const ids = new Set(Object.values(L.obj));
+    for (const id of ids) {
+      const m = members(id); if (m.length < 2) continue;
+      let u = null;
+      for (const i of m) { const b = boxD(spriteById(i).box); u = u ? [Math.min(u[0], b[0]), Math.min(u[1], b[1]), Math.max(u[2], b[2]), Math.max(u[3], b[3])] : b; }
+      const r = L.objects[id]; ctx.setLineDash([6, 4]); ctx.lineWidth = 2;
+      ctx.strokeStyle = r ? COLORS[S.roles.indexOf(r)] : "#ffffff";
+      ctx.strokeRect(u[0]*SCALE - 2, u[1]*SCALE - 2, (u[2]-u[0])*SCALE + 4, (u[3]-u[1])*SCALE + 4);
+    }
+    ctx.setLineDash([]);
+    for (const s of sprites) {
+      const b = boxD(s.box), r = roleOfSprite(s.i);
+      ctx.lineWidth = sel.has(s.i) ? 3 : 1;
+      ctx.strokeStyle = sel.has(s.i) ? "#ffd400" : r === "hidden" ? "#555" : r ? COLORS[S.roles.indexOf(r)] : "#ffffff";
+      if (r === "hidden") ctx.setLineDash([2, 3]);
+      ctx.strokeRect(b[0]*SCALE + 0.5, b[1]*SCALE + 0.5, (b[2]-b[0])*SCALE - 1, (b[3]-b[1])*SCALE - 1);
+      ctx.setLineDash([]);
+    }
+    L.drawn.forEach((d, k) => {
+      const b = boxD(d.native);
+      ctx.lineWidth = selDrawn.has(k) ? 4 : 3; ctx.setLineDash([10, 3, 2, 3]);
+      ctx.strokeStyle = selDrawn.has(k) ? "#ffd400" : d.role ? COLORS[S.roles.indexOf(d.role)] : "#ffffff";
+      ctx.strokeRect(b[0]*SCALE, b[1]*SCALE, (b[2]-b[0])*SCALE, (b[3]-b[1])*SCALE);
+      ctx.setLineDash([]);
+    });
+  }
+  if (drag) {
+    ctx.lineWidth = 1; ctx.strokeStyle = drawMode ? "#ff00ff" : "#ffd400"; ctx.setLineDash([4, 4]);
+    ctx.strokeRect(Math.min(drag.x0, drag.x1), Math.min(drag.y0, drag.y1), Math.abs(drag.x1 - drag.x0), Math.abs(drag.y1 - drag.y0));
+    ctx.setLineDash([]);
+  }
+  status();
+}
+
+function todo() { return sprites.filter(s => !L.hidden[s.i] && (L.obj[s.i] === undefined || !L.objects[L.obj[s.i]])).length; }
+
+function status() {
+  const it = S.order[n], done = S.order.filter(o => o.done).length;
+  const prog = S.order.filter(o => !o.practice).length;
+  document.getElementById("status").innerHTML =
+    `<b>Frame ${n + 1} / ${S.order.length}</b> ${it.practice ? "<span class='ok'>(practice)</span>" : ""} ${it.done ? "<span class='ok'>saved</span>" : ""}<br>`
+    + `${done} saved of ${S.order.length} (${S.order.length - prog} practice)<br>`
+    + `view: ${prevView ? "<b style='color:#ff9e3d'>frame f-" + prevView + "</b>" : "frame f"} &middot; ${mode}${drawMode ? " &middot; <b style='color:#ff00ff'>draw a box</b>" : ""}<br>`
+    + `sprites: ${sprites.length}, still to do: <b>${todo()}</b>, drawn boxes: ${L.drawn.length}<br>`
+    + `<span class="dim">active time on this frame: ${Math.round(seconds)} s</span>`;
+  const codes = new Set([...sel].map(i => spriteById(i).code));
+  document.getElementById("sel").textContent = sel.size || selDrawn.size ? `selected: ${sel.size} sprite(s), ${codes.size} tile code(s)${selDrawn.size ? ", " + selDrawn.size + " drawn box(es)" : ""}` : "";
+}
+
+function pos(e) { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+function hit(px, py) {
+  const u = px / SCALE, v = py / SCALE;
+  let best = null, area = Infinity;
+  for (const s of sprites) { const b = boxD(s.box);
+    if (u >= b[0] && u < b[2] && v >= b[1] && v < b[3]) { const a = (b[2]-b[0])*(b[3]-b[1]); if (a < area) { area = a; best = {sprite: s.i}; } } }
+  L.drawn.forEach((d, k) => { const b = boxD(d.native);
+    if (u >= b[0] && u < b[2] && v >= b[1] && v < b[3]) { const a = (b[2]-b[0])*(b[3]-b[1]); if (a < area) { area = a; best = {drawn: k}; } } });
+  return best;
+}
+
+cv.addEventListener("mousedown", e => { tick(); const [x, y] = pos(e); drag = {x0: x, y0: y, x1: x, y1: y, shift: e.shiftKey}; });
+cv.addEventListener("mousemove", e => { if (!drag) return; const [x, y] = pos(e); drag.x1 = x; drag.y1 = y; render(); });
+window.addEventListener("mouseup", e => {
+  if (!drag) return; tick();
+  const d = drag; drag = null;
+  const small = Math.abs(d.x1 - d.x0) < 4 && Math.abs(d.y1 - d.y0) < 4;
+  if (drawMode) {
+    drawMode = false;
+    if (!small) {
+      snapshot();
+      const disp = [Math.round(Math.min(d.x0, d.x1) / SCALE), Math.round(Math.min(d.y0, d.y1) / SCALE), Math.round(Math.max(d.x0, d.x1) / SCALE), Math.round(Math.max(d.y0, d.y1) / SCALE)];
+      L.drawn.push({native: boxN(disp), role: null});
+      sel = new Set(); selDrawn = new Set([L.drawn.length - 1]);
+      msg("drawn box: now press its role key (1-8)", true);
+    }
+    render(); return;
+  }
+  if (!d.shift) { sel = new Set(); selDrawn = new Set(); }
+  if (small) {
+    const h = hit(d.x0, d.y0);
+    if (h && h.sprite !== undefined) { if (d.shift && sel.has(h.sprite)) sel.delete(h.sprite); else sel.add(h.sprite); }
+    if (h && h.drawn !== undefined) selDrawn.add(h.drawn);
+  } else {
+    const u0 = Math.min(d.x0, d.x1) / SCALE, u1 = Math.max(d.x0, d.x1) / SCALE, v0 = Math.min(d.y0, d.y1) / SCALE, v1 = Math.max(d.y0, d.y1) / SCALE;
+    for (const s of sprites) { const b = boxD(s.box), cu = (b[0] + b[2]) / 2, cvv = (b[1] + b[3]) / 2;
+      if (cu >= u0 && cu <= u1 && cvv >= v0 && cvv <= v1) sel.add(s.i); }
+  }
+  render();
+});
+cv.addEventListener("dblclick", e => {
+  const [x, y] = pos(e); const h = hit(x, y);
+  if (h && h.sprite !== undefined && L.obj[h.sprite] !== undefined) { for (const i of members(L.obj[h.sprite])) sel.add(i); render(); }
+});
+
+function cleanObjects() {
+  const used = new Set(Object.values(L.obj));
+  for (const id of Object.keys(L.objects)) if (!used.has(+id)) delete L.objects[id];
+}
+
+function setRole(r) {
+  snapshot();
+  for (const i of sel) {
+    delete L.hidden[i];
+    if (L.obj[i] === undefined) { const id = L.nextId++; L.obj[i] = id; L.objects[id] = r; }
+    else L.objects[L.obj[i]] = r;
+  }
+  for (const k of selDrawn) L.drawn[k].role = r;
+}
+
+function join() {
+  if (sel.size < 2) { msg("select two or more sprites to join"); return; }
+  snapshot();
+  const roles = new Set([...sel].map(i => L.obj[i] === undefined ? null : L.objects[L.obj[i]]));
+  const id = L.nextId++;
+  for (const i of sel) { delete L.hidden[i]; L.obj[i] = id; }
+  L.objects[id] = roles.size === 1 ? [...roles][0] : null;
+  cleanObjects();
+}
+
+function split() {
+  snapshot();
+  for (const i of sel) {
+    if (L.obj[i] === undefined) continue;
+    const r = L.objects[L.obj[i]]; const id = L.nextId++; L.obj[i] = id; L.objects[id] = r;
+  }
+  cleanObjects();
+}
+
+function hide() {
+  snapshot();
+  for (const i of sel) { delete L.obj[i]; L.hidden[i] = true; }
+  cleanObjects();
+}
+
+async function save() {
+  const left = todo(), roleless = L.drawn.filter(d => !d.role).length;
+  if (left) { msg(`${left} sprite(s) still need a role or H`); return false; }
+  if (roleless) { msg("a drawn box has no role"); return false; }
+  cleanObjects();
+  const body = {
+    seconds,
+    sprites: sprites.map(s => ({i: s.i, object: L.hidden[s.i] ? null : L.obj[s.i], hidden: !!L.hidden[s.i]})),
+    objects: Object.entries(L.objects).map(([id, role]) => ({id: +id, role})),
+    drawn: L.drawn.map(d => ({native: d.native, display: boxD(d.native), mode, role: d.role})),
+  };
+  try { await api("/api/save/" + n, body); } catch (err) { msg("save failed: " + err.message); return false; }
+  S.order[n].done = true; dirty = false;
+  return true;
+}
+
+window.addEventListener("keydown", async e => {
+  tick();
+  const k = e.key;
+  if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === "z") { if (undo.length) { L = JSON.parse(undo.pop()); render(); } e.preventDefault(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (k === " ") { prevView = prevView ? 0 : (e.shiftKey ? 2 : 1); loadImage(); e.preventDefault(); return; }
+  if (k === "Enter") { e.preventDefault(); if (await save()) { const next = S.order.findIndex((o, j) => j > n && !o.done); if (next < 0 && S.order.every(o => o.done)) { msg("all frames saved: tell the supervisor, then run the gallery (--roles)", true); render(); } else await load(next < 0 ? n + 1 : next); } return; }
+  if (k === "ArrowRight" || k === "ArrowLeft") {
+    if (dirty && !confirm("Leave this frame without saving it?")) return;
+    await load(n + (k === "ArrowRight" ? 1 : -1)); return;
+  }
+  const lk = k.toLowerCase();
+  if (k >= "1" && k <= "8") { if (!sel.size && !selDrawn.size) { msg("select something first"); return; } setRole(S.roles[+k - 1]); msg(""); }
+  else if (lk === "g") join();
+  else if (lk === "u") split();
+  else if (lk === "h") { if (sel.size) hide(); }
+  else if (lk === "c") { const codes = new Set([...sel].map(i => spriteById(i).code)); for (const s of sprites) if (codes.has(s.code)) sel.add(s.i); }
+  else if (lk === "d") { drawMode = true; msg("drag a box around the object", true); }
+  else if (lk === "b") outlines = !outlines;
+  else if (lk === "r") { const m = ["up", "cw", "native"]; mode = m[(m.indexOf(mode) + 1) % 3]; loadImage(); return; }
+  else if (k === "Escape") { sel = new Set(); selDrawn = new Set(); drawMode = false; msg(""); }
+  else if (k === "Delete" || k === "Backspace") { if (selDrawn.size) { snapshot(); L.drawn = L.drawn.filter((d, j) => !selDrawn.has(j)); selDrawn = new Set(); } e.preventDefault(); }
+  else return;
+  render();
+});
+
+init().catch(err => msg("error: " + err.message));
+</script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>X3 role gallery</title>
+<style>
+  :root { --bg: #16181c; --fg: #e8e8e8; --dim: #9aa0a6; --panel: #22252b; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 13px/1.4 -apple-system, system-ui, sans-serif; }
+  header { position: sticky; top: 0; z-index: 2; background: var(--panel); padding: 10px 14px; border-bottom: 1px solid #333; }
+  .k { display: inline-block; min-width: 18px; padding: 0 4px; border: 1px solid #555; border-radius: 3px; text-align: center; font-family: ui-monospace, monospace; font-size: 12px; }
+  #bar { height: 10px; background: #333; border-radius: 5px; overflow: hidden; width: 420px; display: inline-block; vertical-align: middle; position: relative; }
+  #fill { height: 100%; background: #7ee787; width: 0; }
+  #mark { position: absolute; left: 90%; top: 0; bottom: 0; width: 2px; background: #ffd400; }
+  button { background: #333; color: var(--fg); border: 1px solid #555; border-radius: 4px; padding: 2px 10px; cursor: pointer; }
+  button.on { background: #4ea1ff; color: #000; }
+  table { border-collapse: collapse; margin: 8px 14px; }
+  tr.row td { padding: 4px 8px; border-bottom: 1px solid #2a2d33; vertical-align: middle; }
+  tr.row.cur { outline: 2px solid #ffd400; outline-offset: -2px; }
+  tr.row.sel { background: #2b3445; }
+  img.crop { image-rendering: pixelated; height: 72px; margin-right: 6px; background: #000; }
+  .role { font-weight: 600; }
+  .dim { color: var(--dim); }
+  .pre { color: var(--dim); font-style: italic; }
+  #ctx { position: fixed; right: 12px; bottom: 12px; image-rendering: pixelated; height: 640px; border: 1px solid #555; display: none; z-index: 3; }
+  #legend span { margin-right: 10px; }
+</style>
+</head>
+<body>
+<header>
+  <div>Game: <span id="games"></span> &nbsp; coverage <span id="bar"><span id="fill"></span><span id="mark"></span></span> <b id="cov">0%</b> <span class="dim">(target 90%, instance-weighted)</span> &nbsp; <span id="saved" class="dim"></span></div>
+  <div id="legend" style="margin-top:6px"></div>
+  <div class="dim" style="margin-top:4px">
+    <span class="k">&uarr;</span><span class="k">&darr;</span> move &middot; click / <span class="k">Shift</span>-click a range / <span class="k">Cmd</span>-click toggles &middot;
+    <span class="k">1</span>-<span class="k">8</span> set the role of the selected rows &middot; <span class="k">Enter</span> confirm the pre-filled role ("from frames") and move on &middot;
+    <span class="k">0</span> clear &middot; hover a crop for the whole frame. Rows are (tile code, palette) pairs from the random-play capture, most frequent first.
+  </div>
+</header>
+<table><tbody id="rows"></tbody></table>
+<img id="ctx">
+<script>
+"use strict";
+const COLORS = ["#4ea1ff", "#7ee787", "#ff5c5c", "#ff9e3d", "#d2a8ff", "#ffd400", "#8b949e", "#39d0d8"];
+let games = [], game = null, G = null, roles = [], state = {}, cur = 0, sel = new Set(), anchor = 0, saveTimer = null;
+
+async function api(path, body) {
+  const r = await fetch(path, body ? {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)} : {});
+  const j = await r.json(); if (j.error) throw new Error(j.error); return j;
+}
+
+async function init() {
+  const s = await api("/api/state");
+  games = s.games; roles = s.roles;
+  document.getElementById("legend").innerHTML = roles.map((r, k) => `<span><span class="k">${k+1}</span> <span style="color:${COLORS[k]}">${r.replace("_", " ")}</span></span>`).join("");
+  document.getElementById("games").innerHTML = games.map(g => `<button data-g="${g}">${g}</button>`).join(" ");
+  document.querySelectorAll("#games button").forEach(b => b.onclick = () => loadGame(b.dataset.g));
+  await loadGame(games[0]);
+}
+
+async function loadGame(g) {
+  game = g;
+  document.querySelectorAll("#games button").forEach(b => b.classList.toggle("on", b.dataset.g === g));
+  G = await api("/api/gallery/" + g);
+  state = {};
+  for (const r of G.rows) if (r.label) state[r.key] = r.label;
+  cur = 0; sel = new Set([0]); anchor = 0;
+  const tb = document.getElementById("rows");
+  tb.innerHTML = G.rows.map((r, k) => {
+    const imgs = [...Array(r.n_examples).keys()].map(e => `<img class="crop" loading="lazy" data-ctx="/api/context/${g}/${r.code}/${r.palette}/${e}.png" src="/api/crop/${g}/${r.code}/${r.palette}/${e}.png">`).join("");
+    return `<tr class="row" data-k="${k}"><td class="dim">${k + 1}</td><td>code ${r.code}<br><span class="dim">palette ${r.palette}</span></td>`
+      + `<td>${r.instances}<br><span class="dim">${(100 * r.instances / G.total).toFixed(2)}%</span></td><td>${imgs}</td><td class="lab" style="min-width:150px"></td></tr>`;
+  }).join("");
+  tb.querySelectorAll("tr.row").forEach(tr => tr.addEventListener("click", e => clickRow(+tr.dataset.k, e)));
+  tb.querySelectorAll("img.crop").forEach(im => {
+    im.addEventListener("mouseenter", () => { const c = document.getElementById("ctx"); c.src = im.dataset.ctx; c.style.display = "block"; });
+    im.addEventListener("mouseleave", () => { document.getElementById("ctx").style.display = "none"; });
+  });
+  for (let k = 0; k < G.rows.length; k++) paint(k);
+  coverage(); focus();
+}
+
+function paint(k) {
+  const r = G.rows[k], tr = document.querySelector(`tr.row[data-k="${k}"]`);
+  const lab = state[r.key], td = tr.querySelector("td.lab");
+  if (lab) td.innerHTML = `<span class="role" style="color:${COLORS[roles.indexOf(lab.role)]}">${lab.role.replace("_", " ")}</span><br><span class="dim">${lab.source === "frames" ? "from frames, confirmed" : "gallery"}</span>`;
+  else if (r.prefill) td.innerHTML = `<span class="pre">${r.prefill.replace("_", " ")}?</span><br><span class="dim">from frames: <span class="k">Enter</span> confirms</span>`;
+  else td.innerHTML = `<span class="dim">-</span>`;
+  tr.classList.toggle("cur", k === cur); tr.classList.toggle("sel", sel.has(k));
+}
+
+function coverage() {
+  let c = 0; for (const r of G.rows) if (state[r.key]) c += r.instances;
+  const p = G.total ? c / G.total : 0;
+  document.getElementById("fill").style.width = (100 * p).toFixed(1) + "%";
+  document.getElementById("cov").textContent = (100 * p).toFixed(1) + "%";
+}
+
+function focus() { const tr = document.querySelector(`tr.row[data-k="${cur}"]`); if (tr) tr.scrollIntoView({block: "nearest"}); }
+
+function setCur(k, e) {
+  const old = new Set([...sel, cur]);
+  cur = Math.max(0, Math.min(G.rows.length - 1, k));
+  if (e && e.shiftKey) { sel = new Set(); for (let j = Math.min(anchor, cur); j <= Math.max(anchor, cur); j++) sel.add(j); }
+  else if (e && (e.metaKey || e.ctrlKey)) { if (sel.has(cur)) sel.delete(cur); else sel.add(cur); anchor = cur; }
+  else { sel = new Set([cur]); anchor = cur; }
+  for (const j of new Set([...old, ...sel, cur])) paint(j);
+  focus();
+}
+function clickRow(k, e) { setCur(k, e); }
+
+function save() {
+  clearTimeout(saveTimer);
+  document.getElementById("saved").textContent = "saving...";
+  saveTimer = setTimeout(async () => {
+    try { await api("/api/gallery/" + game, {state}); document.getElementById("saved").textContent = "saved"; }
+    catch (err) { document.getElementById("saved").textContent = "save failed: " + err.message; }
+  }, 300);
+}
+
+window.addEventListener("keydown", e => {
+  if (!G) return;
+  const k = e.key;
+  if (k === "ArrowDown" || k === "ArrowUp") { setCur(cur + (k === "ArrowDown" ? 1 : -1), e.shiftKey ? e : null); e.preventDefault(); return; }
+  if (k >= "1" && k <= "8") {
+    const role = roles[+k - 1];
+    for (const j of sel) { const r = G.rows[j]; state[r.key] = {role, source: r.prefill === role ? "frames" : "gallery"}; paint(j); }
+    coverage(); save();
+    if (sel.size === 1) setCur(cur + 1);
+    return;
+  }
+  if (k === "Enter") {
+    for (const j of sel) { const r = G.rows[j]; if (r.prefill && !state[r.key]) { state[r.key] = {role: r.prefill, source: "frames"}; paint(j); } }
+    coverage(); save(); setCur(cur + 1); e.preventDefault(); return;
+  }
+  if (k === "0" || k === "Delete" || k === "Backspace") {
+    for (const j of sel) { delete state[G.rows[j].key]; paint(j); }
+    coverage(); save(); e.preventDefault(); return;
+  }
+});
+
+init().catch(err => alert("error: " + err.message));
+</script>
+</body>
+</html>

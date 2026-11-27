@@ -1,0 +1,270 @@
+"""The full analysis (plan.md, "Grouping arms", "Scoring", "Success criteria"): every arm on the
+labelled frames, the motion_table folds, the label metrics, readouts and decisions."""
+
+import numpy as np
+
+import grouping as G
+import metrics as M
+from labels import ROLES, FrameGT, validate_frame_label
+from roles import majority
+
+ARMS = G.ARMS
+THRESH = {"f1": 0.90, "merge": 0.05, "oversplit": 0.10, "best_within": 0.02, "role_acc": 0.90,
+          "unseen": 0.10, "hidden": 0.05, "unsprited": 0.05}
+SWEEP_GAP = (0, 1, 2, 4)
+SWEEP_VEL = (0, 1, 2)
+READOUT_STRIDE = 4
+N_BOOT = 2000
+
+
+class LabelledFrame:
+    def __init__(self, fl, shard):
+        self.gt = FrameGT(fl)
+        self.shard = shard
+        li = self.gt.list_index
+        recs = shard.sprites(li)
+        vis_ids = np.nonzero((recs["flags"] & G.FLAG_VISIBLE) != 0)[0]
+        validate_frame_label(fl, vis_ids.tolist())
+        self.ids = vis_ids
+        self.sp = recs[vis_ids]
+        self.prev1 = G.visible(shard.sprites(li - 1))
+        self.prev2 = G.visible(shard.sprites(li - 2))
+        b = G.boxes(self.sp)
+        self.box = {int(i): tuple(int(v) for v in b[k]) for k, i in enumerate(vis_ids)}
+        self.code = {int(i): int(self.sp["code"][k]) for k, i in enumerate(vis_ids)}
+        self.screen = shard.screen
+
+    def pred_objects(self, arm, tables=None, gap=G.GAP_PX, vel=G.VEL_PX):
+        lab = G.group(arm, self.sp, self.prev1, self.prev2, tables, gap, vel)
+        objs = {}
+        for k, l in enumerate(lab.tolist()):
+            objs.setdefault(l, set()).add(int(self.ids[k]))
+        return [objs[l] for l in sorted(objs)]
+
+    def score(self, preds):
+        return M.score_frame(self.gt.gt, self.gt.hidden, self.gt.hud_sprites, preds, self.box, self.screen)
+
+
+def learn_tables(frames):
+    pair_obj = {}
+    link_cnt = {}
+    votes = {}
+    for f in frames:
+        for o, r in f.gt.objects:
+            m = sorted(o)
+            seen = set()
+            for a in range(len(m)):
+                for b in range(a + 1, len(m)):
+                    seen.add(G.pair_key(f.code[m[a]], f.code[m[b]]))
+            for k in seen:
+                pair_obj[k] = pair_obj.get(k, 0) + 1
+            for i in o:
+                votes.setdefault(f.code[i], []).append(r)
+        links = G.motion_links(f.sp, f.prev1, f.prev2)
+        ii, jj = np.nonzero(np.triu(links, 1))
+        for i, j in zip(ii.tolist(), jj.tolist()):
+            k = G.pair_key(int(f.sp["code"][i]), int(f.sp["code"][j]))
+            link_cnt[k] = link_cnt.get(k, 0) + 1
+    merge = {k for k, c in pair_obj.items() if c >= G.TABLE_MIN}
+    split = {k for k, c in link_cnt.items() if c >= G.TABLE_MIN and pair_obj.get(k, 0) == 0}
+    code_role = {c: majority(v) for c, v in votes.items()}
+    return G.Tables(merge, split, code_role)
+
+
+def predict_role(obj, f, tables):
+    votes = [tables.code_role.get(f.code[i], "unknown") for i in obj]
+    c = {r: votes.count(r) for r in set(votes)}
+    best = max(c.values())
+    for r in list(ROLES) + ["unknown"]:
+        if c.get(r) == best:
+            return r
+
+
+def metric(value, n, unit="1", ci=None):
+    m = {"value": float(round(value, 6)), "unit": unit, "n": int(n)}
+    if ci is not None:
+        m["ci"] = {"low": float(round(ci[0], 6)), "high": float(round(ci[1], 6)), "level": 0.95}
+    return m
+
+
+def relabel_f1(primary, repeat):
+    def objs(f):
+        out = [M.clip_box(M.union_box(f.box[i] for i in o), f.screen) for o in f.gt.gt]
+        for (x, y, w, h), r in f.gt.drawn_non_hud:
+            out.append(M.clip_box((x, y, x + w, y + h), f.screen))
+        return out
+
+    a, b = objs(primary), objs(repeat)
+    m = M.match(a, b)
+    return len(m), len(b) - len(m), len(a) - len(m)
+
+
+def analyse(shards_by_id, frames_json, labels, readouts=True, n_boot=N_BOOT, log=print):
+    games = sorted({s["game"] for s in frames_json["shards"]})
+    kind = {s["source_id"]: s["capture"] for s in frames_json["shards"]}
+    game_of = {s["source_id"]: s["game"] for s in frames_json["shards"]}
+    prim, reps = [], []
+    for fl in labels["frames"]:
+        if fl.get("practice"):
+            continue
+        lf = LabelledFrame(fl, shards_by_id[fl["capture"]])
+        (reps if fl.get("repeat") else prim).append(lf)
+    want = {(d["capture"], d["list_index"]) for d in frames_json["frames"]}
+    got = {(f.gt.capture, f.gt.list_index) for f in prim}
+    if want != got:
+        raise SystemExit("labels.json's frames differ from frames.json's (%d vs %d)" % (len(got), len(want)))
+    out = {}
+    read = {}
+    dec = {}
+    for g in games:
+        fr = [f for f in prim if game_of[f.gt.capture] == g]
+        caps = sorted({f.gt.capture for f in fr}, key=lambda c: kind[c])
+        per_arm = {}
+        for arm in ("singleton", "spatial", "motion"):
+            per_arm[arm] = [(f, f.score(f.pred_objects(arm))) for f in fr]
+        # motion_table: 2 folds by capture
+        mt = []
+        role_hits = role_n = 0
+        unseen = unseen_n = 0
+        for test in caps:
+            train = [f for f in fr if f.gt.capture != test]
+            tables = learn_tables(train)
+            train_codes = {f.code[i] for f in train for i in f.ids.tolist()}
+            for f in fr:
+                if f.gt.capture != test:
+                    continue
+                preds = f.pred_objects("motion_table", tables)
+                s = f.score(preds)
+                mt.append((f, s))
+                gb = [f.gt.gt[k] for k in range(len(f.gt.gt))]
+                pl = [p for p in preds if not (p and p <= f.gt.hud_sprites)]
+                for gi, pi in s.matches:
+                    role_n += 1
+                    role_hits += int(predict_role(pl[pi], f, tables) == f.gt.gt_roles[gi])
+                for o in gb:
+                    for i in o:
+                        unseen_n += 1
+                        unseen += int(f.code[i] not in train_codes)
+            read["table_merge_pairs_%s_%s" % (g, kind[test])] = metric(len(tables.merge_pairs), len(train), unit="pairs")
+            read["table_split_pairs_%s_%s" % (g, kind[test])] = metric(len(tables.split_pairs), len(train), unit="pairs")
+        per_arm["motion_table"] = mt
+        for arm in ARMS:
+            sc = [s for _, s in per_arm[arm]]
+            p = M.pooled(sc)
+            ci = M.bootstrap_f1(sc, n_boot=n_boot, seed=0)
+            out["object_f1_%s_%s" % (arm, g)] = metric(p["object_f1"], len(sc), ci=ci)
+            out["oversplit_rate_%s_%s" % (arm, g)] = metric(
+                p["oversplit_rate"], p["gt_multi"],
+                ci=M.bootstrap_rate([s.oversplit for s in sc], [s.gt_multi for s in sc], n_boot=n_boot, seed=0))
+            out["merge_rate_%s_%s" % (arm, g)] = metric(
+                p["merge_rate"], p["pred_with_gt"],
+                ci=M.bootstrap_rate([s.merged for s in sc], [s.pred_with_gt for s in sc], n_boot=n_boot, seed=0))
+            # readouts: per capture F1, per-role recall
+            for c in caps:
+                scc = [s for f, s in per_arm[arm] if f.gt.capture == c]
+                read["object_f1_%s_%s_%s" % (arm, g, kind[c])] = metric(M.pooled(scc)["object_f1"], len(scc))
+            for r in ROLES:
+                if r == "hud":
+                    continue
+                n_r = hit_r = 0
+                for f, s in per_arm[arm]:
+                    matched = {gi for gi, _ in s.matches}
+                    for gi, rr in enumerate(f.gt.gt_roles):
+                        if rr == r:
+                            n_r += 1
+                            hit_r += int(gi in matched)
+                if n_r:
+                    read["recall_%s_%s_%s" % (arm, g, r)] = metric(hit_r / n_r, n_r)
+        out["role_acc_motion_table_%s" % g] = metric(role_hits / role_n if role_n else 0.0, role_n)
+        out["unseen_code_rate_%s" % g] = metric(unseen / unseen_n if unseen_n else 0.0, unseen_n)
+        n_vis = sum(len(f.ids) for f in fr)
+        n_hid = sum(len(f.gt.hidden) for f in fr)
+        out["hidden_rate_%s" % g] = metric(n_hid / n_vis if n_vis else 0.0, n_vis,
+                                          ci=M.bootstrap_rate([len(f.gt.hidden) for f in fr], [len(f.ids) for f in fr], n_boot=n_boot, seed=0))
+        n_obj = sum(len(f.gt.gt) + len(f.gt.drawn_non_hud) for f in fr)
+        n_un = sum(len(f.gt.drawn_non_hud) for f in fr)
+        out["unsprited_object_rate_%s" % g] = metric(n_un / n_obj if n_obj else 0.0, n_obj,
+                                                    ci=M.bootstrap_rate([len(f.gt.drawn_non_hud) for f in fr], [len(f.gt.gt) + len(f.gt.drawn_non_hud) for f in fr], n_boot=n_boot, seed=0))
+        # sensitivity sweep of motion (readout)
+        for gap in SWEEP_GAP:
+            for vel in SWEEP_VEL:
+                sc = [f.score(f.pred_objects("motion", gap=gap, vel=vel)) for f in fr]
+                read["sweep_object_f1_motion_%s_gap%d_vel%d" % (g, gap, vel)] = metric(M.pooled(sc)["object_f1"], len(sc))
+        read["gt_objects_%s" % g] = metric(sum(len(f.gt.gt) for f in fr), len(fr), unit="objects")
+        read["gt_multi_sprite_objects_%s" % g] = metric(sum(1 for f in fr for o in f.gt.gt if len(o) >= 2), len(fr), unit="objects")
+        read["labelled_visible_sprites_%s" % g] = metric(n_vis, len(fr), unit="sprites")
+    # relabel agreement
+    by_key = {(f.gt.capture, f.gt.list_index): f for f in prim}
+    tp = fp = fn = 0
+    for r in reps:
+        a, b, c = relabel_f1(by_key[(r.gt.capture, r.gt.list_index)], r)
+        tp, fp, fn = tp + a, fp + b, fn + c
+    out["relabel_object_f1"] = metric(M.f1_of(tp, fp, fn), len(reps))
+    # labelling time
+    secs = [float(fl.get("seconds", 0.0)) for fl in labels["frames"]]
+    read["label_seconds_median"] = metric(float(np.median(secs)) if secs else 0.0, len(secs), unit="s")
+    read["label_seconds_total"] = metric(float(np.sum(secs)), len(secs), unit="s")
+    if readouts:
+        for sid, sh in sorted(shards_by_id.items()):
+            read.update(capture_readouts(sh, "%s_%s" % (sh.game_id, kind[sid])))
+    dec = decide(out, games)
+    return out, read, dec
+
+
+def capture_readouts(sh, tag, stride=READOUT_STRIDE):
+    n_rec = np.diff(sh.sprite_offsets)
+    vis_tot = obj_tot = flick = sp_tot = 0
+    n = 0
+    for li in range(2, sh.n_lists - 1, stride):
+        if n_rec[li] >= 1000:
+            continue
+        sp = G.visible(sh.sprites(li))
+        p1, p2 = G.visible(sh.sprites(li - 1)), G.visible(sh.sprites(li - 2))
+        nx = G.visible(sh.sprites(li + 1))
+        n += 1
+        vis_tot += len(sp)
+        if len(sp):
+            obj_tot += int(G.group("motion", sp, p1, p2).max()) + 1
+            _, kp, _ = G.displacement(sp, p1)
+            _, kn, _ = G.displacement(sp, nx)
+            flick += int(np.count_nonzero(~kp & ~kn))
+            sp_tot += len(sp)
+    return {
+        "capture_mean_visible_%s" % tag: metric(vis_tot / n if n else 0.0, n, unit="sprites"),
+        "capture_mean_motion_objects_%s" % tag: metric(obj_tot / n if n else 0.0, n, unit="objects"),
+        "capture_flicker_share_%s" % tag: metric(flick / sp_tot if sp_tot else 0.0, sp_tot),
+    }
+
+
+def decide(out, games):
+    v = lambda k: out[k]["value"]  # noqa: E731
+    noise = 1 - v("relabel_object_f1")
+    d = {"noise_margin": noise, "games": {}}
+    for g in games:
+        arms = {}
+        for arm in ARMS:
+            f1, mr, osr = v("object_f1_%s_%s" % (arm, g)), v("merge_rate_%s_%s" % (arm, g)), v("oversplit_rate_%s_%s" % (arm, g))
+            passes = f1 >= THRESH["f1"] and mr <= THRESH["merge"] and osr <= THRESH["oversplit"]
+            marg = min(abs(f1 - THRESH["f1"]), abs(mr - THRESH["merge"]), abs(osr - THRESH["oversplit"])) <= noise
+            arms[arm] = {"passes": passes, "marginal": bool(marg), "f1": f1, "merge": mr, "oversplit": osr}
+        best = max(a["f1"] for a in arms.values())
+        rule = None
+        for arm in ARMS:
+            if arms[arm]["passes"] and arms[arm]["f1"] >= best - THRESH["best_within"]:
+                rule = arm
+                break
+        ra, uc = v("role_acc_motion_table_%s" % g), v("unseen_code_rate_%s" % g)
+        r2 = ra >= THRESH["role_acc"] and uc <= THRESH["unseen"]
+        r2m = min(abs(ra - THRESH["role_acc"]), abs(uc - THRESH["unseen"])) <= noise
+        hr, ur = v("hidden_rate_%s" % g), v("unsprited_object_rate_%s" % g)
+        r3 = hr >= THRESH["hidden"] or ur >= THRESH["unsprited"]
+        r3m = min(abs(hr - THRESH["hidden"]), abs(ur - THRESH["unsprited"])) <= noise
+        # marginal: the chosen arm, or a simpler arm that failed, is within the noise margin
+        upto = ARMS if rule is None else ARMS[: ARMS.index(rule) + 1]
+        r1m = any(arms[a]["marginal"] for a in upto)
+        d["games"][g] = {"arms": arms, "R1_rule": rule, "R1_marginal": bool(r1m),
+                         "R2_role_tables": r2, "R2_marginal": bool(r2m), "R3_visibility_filter_needed": r3, "R3_marginal": bool(r3m)}
+    rules = {d["games"][g]["R1_rule"] for g in games}
+    only = next(iter(rules)) if len(rules) == 1 else None
+    d["per_hardware_rule"] = only if only in ("singleton", "spatial", "motion") else None
+    return d

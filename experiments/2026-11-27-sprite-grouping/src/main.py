@@ -1,0 +1,316 @@
+"""Entry point behind run.sh: --smoke, --sample, --label [--roles] [--export], and the full run."""
+
+import argparse
+import datetime
+import glob
+import json
+import os
+import platform
+import subprocess
+import sys
+import time
+
+SRC = os.path.dirname(os.path.abspath(__file__))
+EXP = os.path.dirname(SRC)
+EXP_ID = os.path.basename(EXP)
+sys.path.insert(0, SRC)
+
+import analysis  # noqa: E402
+import roles as R  # noqa: E402
+from checks import check_alignment, check_grouping, check_labeller, check_metrics, check_shard_format  # noqa: E402
+from labels import dump_json, load_json  # noqa: E402
+from shard_io import Shard, sha256_file  # noqa: E402
+
+LABELS_DIR = os.path.join(SRC, "labels")
+SEEDS = [0, 1, 2]
+
+
+def runs_dir(*p):
+    root = os.environ.get("X3_RUNS") or os.path.join(os.path.dirname(os.path.dirname(EXP)), "runs", EXP_ID)
+    return os.path.join(root, *p)
+
+
+def log_check(lines, name, kind, what, fn, *a, **kw):
+    t = time.time()
+    res = fn(*a, **kw)
+    line = "- %s (%s): %s; %s (%.1f s)" % (name, kind, what, res, time.time() - t)
+    print(line, flush=True)
+    lines.append("- %s (%s): %s; %s" % (name, kind, what, res))
+
+
+def generic_checks(lines):
+    log_check(lines, "check_grouping", "Hypothesis", "arm partitions invariant to list permutation, symmetric links, singleton merge rate 0", check_grouping.run)
+    log_check(lines, "check_metrics", "Hypothesis", "Hungarian = brute-force maximum matching, metrics invariant to id renaming and frame order, self-score F1 1", check_metrics.run)
+
+
+def shard_dir_or_die():
+    d = os.environ.get("X3_SHARD_DIR")
+    if not d or not os.path.isdir(d):
+        raise SystemExit("set X3_SHARD_DIR to the directory with the four Psikyo shards")
+    return d
+
+
+def open_by_frames_json(shard_dir, fj, check_hash=True):
+    out = {}
+    for info in fj["shards"]:
+        p = os.path.join(shard_dir, info["file"])
+        if check_hash:
+            h = sha256_file(p)
+            if h != info["sha256"]:
+                raise SystemExit("shard %s: sha256 %s differs from frames.json's %s" % (p, h, info["sha256"]))
+        out[info["source_id"]] = Shard(p)
+    return out
+
+
+# --- results ------------------------------------------------------------------
+
+def git(*a):
+    return subprocess.check_output(["git", "-C", EXP] + list(a), text=True).strip()
+
+
+def provenance():
+    sha = git("rev-parse", "HEAD")
+    rel = os.path.relpath(EXP, git("rev-parse", "--show-toplevel"))
+    status = git("status", "--porcelain", "--untracked-files=all")
+    own = {rel + "/results.json", rel + "/results.md"}
+    dirty_lines = [l for l in status.splitlines() if l[3:] not in own and not l[3:].startswith(rel + "/figures/")]
+    inputs = {}
+    for p in ("src", "run.sh", "requirements.txt"):
+        inputs[p] = git("rev-parse", "HEAD:%s/%s" % (rel, p))
+    return sha, bool(dirty_lines), inputs, dirty_lines
+
+
+def env_block():
+    freeze = os.environ.get("X3_PIP_FREEZE", "")
+    pk = [l for l in open(freeze).read().splitlines() if l.strip()] if freeze and os.path.exists(freeze) else []
+    mac = platform.mac_ver()[0]
+    os_s = ("macOS %s %s" % (mac, platform.machine())) if mac else "%s %s %s" % (platform.system(), platform.release(), platform.machine())
+    return {"python": platform.python_version(), "os": os_s, "packages": pk, "gpu": None}
+
+
+def results_json(out, read, wall, prov=None):
+    metrics = dict(out)
+    metrics.update(read)
+    if prov is None:
+        sha, dirty, inputs = "0" * 40, True, {"src": "0" * 40, "run.sh": "0" * 40, "requirements.txt": "0" * 40}
+    else:
+        sha, dirty, inputs, _ = prov
+    return {
+        "schema": 1,
+        "experiment": EXP_ID,
+        "date": datetime.date.today().isoformat(),
+        "commits": [{"repo": "research", "sha": sha, "dirty": dirty}],
+        "inputs": inputs,
+        "exploratory": bool(dirty),
+        "tests": [],
+        "verdicts": {},
+        "metrics": metrics,
+        "seeds": SEEDS,
+        "wall_clock_s": round(wall, 1),
+        "env": env_block(),
+    }
+
+
+def fmt(v):
+    if isinstance(v, float):
+        return ("%.4f" % v).rstrip("0").rstrip(".") if v != int(v) or abs(v) < 1 else "%g" % v
+    return str(v)
+
+
+def metric_rows(ms, names):
+    rows = []
+    for k in names:
+        m = ms[k]
+        ci = "[%s, %s] at %s" % (fmt(m["ci"]["low"]), fmt(m["ci"]["high"]), m["ci"]["level"]) if "ci" in m else ""
+        rows.append("| %s | %s | %s | %s | %s |" % (k, fmt(m["value"]), m["unit"], m["n"], ci))
+    return rows
+
+
+def decision_lines(dec, out):
+    L = []
+    for g, d in dec["games"].items():
+        arms = ", ".join("%s F1 %s merge %s oversplit %s%s" % (a, fmt(v["f1"]), fmt(v["merge"]), fmt(v["oversplit"]), " (passes)" if v["passes"] else "")
+                         for a, v in d["arms"].items())
+        rule = d["R1_rule"]
+        L.append("| R1 grouping rule, %s | %s%s | %s |" % (g, rule if rule else "no passing arm: the next step is the user's call", " (marginal)" if d["R1_marginal"] else "", arms))
+        L.append("| R2 role tables, %s | %s%s | role_acc_motion_table_%s %s, unseen_code_rate_%s %s; criterion >= 0.90 and <= 0.10 |" % (
+            g, "use the code -> role table" if d["R2_role_tables"] else "role targets need more labelled frames", " (marginal)" if d["R2_marginal"] else "",
+            g, fmt(out["role_acc_motion_table_%s" % g]["value"]), g, fmt(out["unseen_code_rate_%s" % g]["value"])))
+        L.append("| R3 target semantics, %s | %s%s | hidden_rate_%s %s, unsprited_object_rate_%s %s; filter needed if either >= 0.05 |" % (
+            g, "visibility filter needed" if d["R3_visibility_filter_needed"] else "use the list's visible flag", " (marginal)" if d["R3_marginal"] else "",
+            g, fmt(out["hidden_rate_%s" % g]["value"]), g, fmt(out["unsprited_object_rate_%s" % g]["value"])))
+    L.append("| Psikyo per-hardware rule | %s | both games' R1 rules |" % (dec["per_hardware_rule"] or "none (games differ, or a table/no rule)"))
+    return L
+
+
+def tolerance_lines():
+    lines = []
+    for l in open(os.path.join(EXP, "plan.md")).read().splitlines():
+        if l.startswith("- tolerance "):
+            lines.append(l)
+    return lines
+
+
+def results_md(rj, out, read, dec, check_lines, deviations, notes, wall_note):
+    sha = rj["commits"][0]["sha"][:7]
+    L = ["# Grouping Psikyo hardware sprites into game objects (X3): results", "",
+         "Experiment `%s`, run on %s at research `%s` (code id `inputs.src` `%s`). Plan:" % (EXP_ID, rj["date"], sha, rj["inputs"]["src"][:7]),
+         "[plan.md](plan.md). Machine-readable results: [results.json](results.json).", "",
+         "## Verdicts", "",
+         "No claim is tested (`claims: []`); the plan's pre-registered decision rules give these decisions.",
+         "Label-noise margin (1 - relabel_object_f1): %s." % fmt(dec["noise_margin"]), "",
+         "| Decision | Outcome | Evidence |", "|---|---|---|"]
+    L += decision_lines(dec, out)
+    L += ["", "## Metrics", "", "Decision metrics (toleranced):", "", "| Metric | Value | Unit | n | CI |", "|---|---|---|---|---|"]
+    L += metric_rows(rj["metrics"], sorted(out))
+    L += ["", "Readouts (not decided on, not compared when reproducing):", "", "| Metric | Value | Unit | n | CI |", "|---|---|---|---|---|"]
+    L += metric_rows(rj["metrics"], sorted(read))
+    L += ["", "## Checks", ""] + check_lines
+    L += ["", "## Deviations from the plan", ""] + (deviations or ["- none"])
+    L += ["", "## Figures", "", "- none (frame overlays are ROM-derived and stay in `runs/`)"]
+    L += ["", "## Reproduce", "", "```sh", "X3_SHARD_DIR=~/code/.supervisor/scratch/attract-capture/shards experiments/%s/run.sh" % EXP_ID, "```", "",
+          wall_note + " Tolerances from plan.md:", ""] + tolerance_lines()
+    L += ["", "A rerun reproduces when every decision above is unchanged and each toleranced metric is within its tolerance.",
+          "", "## Notes", ""] + (notes or ["- none"])
+    return "\n".join(L) + "\n"
+
+
+# --- modes --------------------------------------------------------------------
+
+def smoke():
+    import synth
+    from labeller import server
+    from sample import sample_frames
+
+    t0 = time.time()
+    out_dir = runs_dir("smoke")
+    os.makedirs(out_dir, exist_ok=True)
+    for p in glob.glob(os.path.join(out_dir, "*")):
+        if os.path.isfile(p):
+            os.remove(p)
+    sd = os.path.join(out_dir, "shards")
+    os.makedirs(sd, exist_ok=True)
+    worlds = synth.make_smoke_shards(sd)
+    shards = {os.path.basename(p)[:-4] + ".gthrec": Shard(p) for p in sorted(glob.glob(os.path.join(sd, "*.npz")))}
+    lines = []
+    log_check(lines, "check_shard_format", "format", "synthetic shards", check_shard_format.run, list(shards.values()))
+    log_check(lines, "check_alignment", "data", "synthetic shards at offset 0", check_alignment.run, list(shards.values())[:1])
+    planted = os.path.join(out_dir, "planted.npz")
+    synth.write_shard(planted, "gunbird", "attract", 11, plant_offset=1)
+    log_check(lines, "check_alignment", "data", "a shard with a planted list offset of 1", check_alignment.run, [Shard(planted)], expect=1)
+    generic_checks(lines)
+    fj = sample_frames(list(shards.values()), min_sep=20)
+    fj_path = os.path.join(out_dir, "frames.json")
+    dump_json(fj, fj_path)
+    assert len(fj["frames"]) == 48 and len(fj["practice"]) == 2 and len(fj["repeats"]) == 6 and len(fj["order"]) == 56
+    labels = synth.smoke_labels(worlds, fj)
+    # labeller server: a post built from a truth label is stored as that label
+    store = server.Store(sd, fj_path, os.path.join(out_dir, "labelling"))
+    it0 = labels["frames"][0]
+    nb = (5, 200, 25, 212)
+    body = {"seconds": 30.0, "sprites": it0["sprites"], "objects": it0["objects"],
+            "drawn": [{"native": list(nb), "display": list(__import__("view").box_to_display(nb, "up", (320, 224))), "mode": "up", "role": "enemy"}]}
+    fl = server.label_from_post(store, 0, body)
+    assert fl["drawn"] == [{"box": [5, 200, 20, 12], "role": "enemy"}] and fl["sprites"] == it0["sprites"]
+    gw = {}
+    for game in ("gunbird", "s1945"):
+        sh = shards["%s-smoke-random-play.gthrec" % game]
+        t = R.pair_table(sh)
+        state = {"%d,%d" % (r["code"], r["palette"]): {"role": "enemy", "source": "gallery"} for r in t["rows"][:5]}
+        gw[game] = (sh, None, state)
+    log_check(lines, "check_labeller", "Hypothesis", "rotation exact both ways, labels and roles round-trip, role map total, coverage recomputed",
+              check_labeller.run, labels, shards, gw)
+    out, read, dec = analysis.analyse(shards, fj, labels)
+    # the synthetic scene is built so that motion separates the bullet fan and the table fixes the
+    # hull and the formation: check the pipeline sees that
+    for g in ("gunbird", "s1945"):
+        assert out["merge_rate_spatial_%s" % g]["value"] > 0, "spatial should merge the bullet fan"
+        assert out["oversplit_rate_singleton_%s" % g]["value"] > 0, "singleton should split the player"
+        assert out["merge_rate_motion_%s" % g]["value"] < out["merge_rate_spatial_%s" % g]["value"], "motion should separate the crossing bullets"
+        assert out["object_f1_motion_table_%s" % g]["value"] > out["object_f1_motion_%s" % g]["value"], "tables should help"
+    assert abs(out["relabel_object_f1"]["value"] - 1.0) < 1e-12
+    wall = time.time() - t0
+    rj = results_json(out, read, wall)
+    dump_json(rj, os.path.join(out_dir, "results.json"))
+    open(os.path.join(out_dir, "results.md"), "w").write(results_md(rj, out, read, dec, lines, [], [], "Smoke."))
+    print("smoke ok in %.1f s: %s" % (time.time() - t0, out_dir))
+    for g in ("gunbird", "s1945"):
+        print("  %s: R1 %s, F1 %s" % (g, dec["games"][g]["R1_rule"], {a: round(out["object_f1_%s_%s" % (a, g)]["value"], 3) for a in analysis.ARMS}))
+
+
+def sample_mode():
+    from sample import write_frames
+
+    d = shard_dir_or_die()
+    shards = [Shard(p) for p in sorted(glob.glob(os.path.join(d, "*.npz")))]
+    lines = []
+    log_check(lines, "check_shard_format", "format", "the four shards", check_shard_format.run, shards)
+    log_check(lines, "check_alignment", "data", "the four shards", check_alignment.run, shards)
+    os.makedirs(LABELS_DIR, exist_ok=True)
+    fj = write_frames(shards, os.path.join(LABELS_DIR, "frames.json"))
+    print("frames.json: %d frames, %d practice, %d repeats, %d in the labelling order" % (len(fj["frames"]), len(fj["practice"]), len(fj["repeats"]), len(fj["order"])))
+
+
+def label_mode(argv):
+    from labeller import server
+
+    d = shard_dir_or_die()
+    a = ["--shard-dir", d, "--frames", os.path.join(LABELS_DIR, "frames.json"), "--work", runs_dir("labelling"), "--labels-dir", LABELS_DIR] + argv
+    server.main(a)
+
+
+def full():
+    t0 = time.time()
+    prov = provenance()
+    if prov[1]:
+        print("WARNING: tree is dirty (%s): results are exploratory" % "; ".join(prov[3][:5]), flush=True)
+    d = shard_dir_or_die()
+    fj = load_json(os.path.join(LABELS_DIR, "frames.json"))
+    labels = load_json(os.path.join(LABELS_DIR, "labels.json"))
+    shards = open_by_frames_json(d, fj)
+    lines = []
+    log_check(lines, "check_shard_format", "format", "the four shards", check_shard_format.run, list(shards.values()))
+    log_check(lines, "check_alignment", "data", "the four shards", check_alignment.run, list(shards.values()))
+    generic_checks(lines)
+    by_cap = {sid: sh for sid, sh in shards.items()}
+    roles_paths = sorted(glob.glob(os.path.join(LABELS_DIR, "roles_*.json")))
+    log_check(lines, "check_labeller", "Hypothesis", "rotation exact both ways, labels round-trip, role map total", check_labeller.run, labels, shards, {})
+    res = check_labeller.check_roles_files(roles_paths, by_cap)
+    lines[-1] = lines[-1] + "; roles files valid with recomputed coverage %s" % ", ".join("%s %.3f (%d entries)" % r for r in res)
+    out, read, dec = analysis.analyse(shards, fj, labels)
+    for g, cov, n in res:
+        read["role_table_coverage_%s" % g] = analysis.metric(cov, n, unit="1")
+    wall = time.time() - t0
+    rj = results_json(out, read, wall, prov)
+    rj_path = os.path.join(EXP, "results.json")
+    with open(rj_path, "w") as f:
+        json.dump(rj, f, indent=2)
+        f.write("\n")
+    dump_json(dec, runs_dir("decisions.json"))
+    notes = []
+    md = results_md(rj, out, read, dec, lines, [], notes, "Expected wall clock about %d min on the M4 Mac (this run: %.0f s)." % (max(1, round(wall / 60)), wall))
+    open(os.path.join(EXP, "results.md"), "w").write(md)
+    print("full run done in %.0f s; results.json and results.md written" % wall)
+    print(json.dumps(dec, indent=1))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--smoke", action="store_true")
+    ap.add_argument("--sample", action="store_true")
+    ap.add_argument("--label", action="store_true")
+    a, rest = ap.parse_known_args()
+    if a.smoke:
+        smoke()
+    elif a.sample:
+        sample_mode()
+    elif a.label:
+        label_mode(rest)
+    else:
+        if rest:
+            raise SystemExit("unknown arguments %s" % rest)
+        full()
+
+
+if __name__ == "__main__":
+    main()
