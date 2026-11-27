@@ -1,0 +1,812 @@
+{
+ "frames": [
+  {
+   "capture": "gunbird-20261127T211358Z-25974-0000.gthrec",
+   "game": "gunbird",
+   "kind": "attract",
+   "list_index": 4982,
+   "tertile": 0,
+   "visible": 17
+  },
+  {
+   "capture": "gunbird-20261127T211358Z-25974-0000.gthrec",
+   "game": "gunbird",
+   "kind": "attract",
+   "list_index": 7204,
+   "tertile": 2,
+   "visible": 61
+  },
+  {
+   "capture": "gunbird-20261127T211358Z-25974-0000.gthrec",
+   "game": "gunbird",
+   "kind": "attract",
+   "list_index": 12837,
+   "tertile": 2,
+   "visible": 133
+  },
+  {
+   "capture": "gunbird-20261127T211358Z-25974-0000.gthrec",
+   "game": "gunbird",
+   "kind": "attract",
+   "list_index": 14133,
+   "tertile": 0,
+   "visible": 14
+  },
+  {
+   "capture": "gunbird-20261127T211358Z-25974-0000.gthrec",
+   "game": "gunbird",
+   "kind": "attract",
+   "list_index": 16772,
+   "tertile": 1,
+   "visible": 26
+  },
+  {
+   "capture": "gunbird-20261127T211358Z-25974-0000.gthrec",
+   "game": "gunbird",
+   "kind": "attract",
+   "list_index": 17760,
+   "tertile": 1,
+   "visible": 23
+  },
+  {
+   "capture": "gunbird-20261127T211358Z-25974-0000.gthrec",
+   "game": "gunbird",
+   "kind": "attract",
+   "list_index": 20841,
+   "tertile": 0,
+   "visible": 10
+  },
+  {
+   "capture": "gunbird-20261127T211358Z-25974-0000.gthrec",
+   "game": "gunbird",
+   "kind": "attract",
+   "list_index": 22013,
+   "tertile": 2,
+   "visible": 81
+  },
+  {
+   "capture": "gunbird-20261127T211358Z-25974-0000.gthrec",
+   "game": "gunbird",
+   "kind": "attract",
+   "list_index": 25494,
+   "tertile": 1,
+   "visible": 21
+  },
+  {
+   "capture": "gunbird-20261127T211358Z-25974-0000.gthrec",
+   "game": "gunbird",
+   "kind": "attract",
+   "list_index": 29249,
+   "tertile": 2,
+   "visible": 64
+  },
+  {
+   "capture": "gunbird-20261127T211358Z-25974-0000.gthrec",
+   "game": "gunbird",
+   "kind": "attract",
+   "list_index": 30986,
+   "tertile": 0,
+   "visible": 19
+  },
+  {
+   "capture": "gunbird-20261127T211358Z-25974-0000.gthrec",
+   "game": "gunbird",
+   "kind": "attract",
+   "list_index": 35892,
+   "tertile": 1,
+   "visible": 21
+  },
+  {
+   "capture": "gunbird-20261127T211420Z-26003-0000.gthrec",
+   "game": "gunbird",
+   "kind": "random-play",
+   "list_index": 586,
+   "tertile": 0,
+   "visible": 30
+  },
+  {
+   "capture": "gunbird-20261127T211420Z-26003-0000.gthrec",
+   "game": "gunbird",
+   "kind": "random-play",
+   "list_index": 5008,
+   "tertile": 1,
+   "visible": 36
+  },
+  {
+   "capture": "gunbird-20261127T211420Z-26003-0000.gthrec",
+   "game": "gunbird",
+   "kind": "random-play",
+   "list_index": 10090,
+   "tertile": 1,
+   "visible": 43
+  },
+  {
+   "capture": "gunbird-20261127T211420Z-26003-0000.gthrec",
+   "game": "gunbird",
+   "kind": "random-play",
+   "list_index": 15718,
+   "tertile": 2,
+   "visible": 58
+  },
+  {
+   "capture": "gunbird-20261127T211420Z-26003-0000.gthrec",
+   "game": "gunbird",
+   "kind": "random-play",
+   "list_index": 17417,
+   "tertile": 0,
+   "visible": 28
+  },
+  {
+   "capture": "gunbird-20261127T211420Z-26003-0000.gthrec",
+   "game": "gunbird",
+   "kind": "random-play",
+   "list_index": 19907,
+   "tertile": 1,
+   "visible": 38
+  },
+  {
+   "capture": "gunbird-20261127T211420Z-26003-0000.gthrec",
+   "game": "gunbird",
+   "kind": "random-play",
+   "list_index": 22898,
+   "tertile": 2,
+   "visible": 54
+  },
+  {
+   "capture": "gunbird-20261127T211420Z-26003-0000.gthrec",
+   "game": "gunbird",
+   "kind": "random-play",
+   "list_index": 23578,
+   "tertile": 2,
+   "visible": 50
+  },
+  {
+   "capture": "gunbird-20261127T211420Z-26003-0000.gthrec",
+   "game": "gunbird",
+   "kind": "random-play",
+   "list_index": 24723,
+   "tertile": 1,
+   "visible": 38
+  },
+  {
+   "capture": "gunbird-20261127T211420Z-26003-0000.gthrec",
+   "game": "gunbird",
+   "kind": "random-play",
+   "list_index": 26735,
+   "tertile": 0,
+   "visible": 32
+  },
+  {
+   "capture": "gunbird-20261127T211420Z-26003-0000.gthrec",
+   "game": "gunbird",
+   "kind": "random-play",
+   "list_index": 28689,
+   "tertile": 0,
+   "visible": 28
+  },
+  {
+   "capture": "gunbird-20261127T211420Z-26003-0000.gthrec",
+   "game": "gunbird",
+   "kind": "random-play",
+   "list_index": 32942,
+   "tertile": 2,
+   "visible": 65
+  },
+  {
+   "capture": "s1945-20261127T211442Z-26026-0000.gthrec",
+   "game": "s1945",
+   "kind": "attract",
+   "list_index": 1835,
+   "tertile": 0,
+   "visible": 31
+  },
+  {
+   "capture": "s1945-20261127T211442Z-26026-0000.gthrec",
+   "game": "s1945",
+   "kind": "attract",
+   "list_index": 5630,
+   "tertile": 2,
+   "visible": 115
+  },
+  {
+   "capture": "s1945-20261127T211442Z-26026-0000.gthrec",
+   "game": "s1945",
+   "kind": "attract",
+   "list_index": 8941,
+   "tertile": 0,
+   "visible": 23
+  },
+  {
+   "capture": "s1945-20261127T211442Z-26026-0000.gthrec",
+   "game": "s1945",
+   "kind": "attract",
+   "list_index": 14922,
+   "tertile": 1,
+   "visible": 49
+  },
+  {
+   "capture": "s1945-20261127T211442Z-26026-0000.gthrec",
+   "game": "s1945",
+   "kind": "attract",
+   "list_index": 17301,
+   "tertile": 1,
+   "visible": 81
+  },
+  {
+   "capture": "s1945-20261127T211442Z-26026-0000.gthrec",
+   "game": "s1945",
+   "kind": "attract",
+   "list_index": 19845,
+   "tertile": 0,
+   "visible": 43
+  },
+  {
+   "capture": "s1945-20261127T211442Z-26026-0000.gthrec",
+   "game": "s1945",
+   "kind": "attract",
+   "list_index": 24209,
+   "tertile": 0,
+   "visible": 42
+  },
+  {
+   "capture": "s1945-20261127T211442Z-26026-0000.gthrec",
+   "game": "s1945",
+   "kind": "attract",
+   "list_index": 25069,
+   "tertile": 2,
+   "visible": 119
+  },
+  {
+   "capture": "s1945-20261127T211442Z-26026-0000.gthrec",
+   "game": "s1945",
+   "kind": "attract",
+   "list_index": 27876,
+   "tertile": 2,
+   "visible": 106
+  },
+  {
+   "capture": "s1945-20261127T211442Z-26026-0000.gthrec",
+   "game": "s1945",
+   "kind": "attract",
+   "list_index": 31866,
+   "tertile": 2,
+   "visible": 90
+  },
+  {
+   "capture": "s1945-20261127T211442Z-26026-0000.gthrec",
+   "game": "s1945",
+   "kind": "attract",
+   "list_index": 34457,
+   "tertile": 1,
+   "visible": 68
+  },
+  {
+   "capture": "s1945-20261127T211442Z-26026-0000.gthrec",
+   "game": "s1945",
+   "kind": "attract",
+   "list_index": 35607,
+   "tertile": 1,
+   "visible": 46
+  },
+  {
+   "capture": "s1945-20261127T211503Z-26059-0000.gthrec",
+   "game": "s1945",
+   "kind": "random-play",
+   "list_index": 230,
+   "tertile": 0,
+   "visible": 21
+  },
+  {
+   "capture": "s1945-20261127T211503Z-26059-0000.gthrec",
+   "game": "s1945",
+   "kind": "random-play",
+   "list_index": 1085,
+   "tertile": 0,
+   "visible": 40
+  },
+  {
+   "capture": "s1945-20261127T211503Z-26059-0000.gthrec",
+   "game": "s1945",
+   "kind": "random-play",
+   "list_index": 3542,
+   "tertile": 1,
+   "visible": 55
+  },
+  {
+   "capture": "s1945-20261127T211503Z-26059-0000.gthrec",
+   "game": "s1945",
+   "kind": "random-play",
+   "list_index": 7192,
+   "tertile": 2,
+   "visible": 84
+  },
+  {
+   "capture": "s1945-20261127T211503Z-26059-0000.gthrec",
+   "game": "s1945",
+   "kind": "random-play",
+   "list_index": 10303,
+   "tertile": 1,
+   "visible": 50
+  },
+  {
+   "capture": "s1945-20261127T211503Z-26059-0000.gthrec",
+   "game": "s1945",
+   "kind": "random-play",
+   "list_index": 11265,
+   "tertile": 0,
+   "visible": 42
+  },
+  {
+   "capture": "s1945-20261127T211503Z-26059-0000.gthrec",
+   "game": "s1945",
+   "kind": "random-play",
+   "list_index": 12410,
+   "tertile": 2,
+   "visible": 68
+  },
+  {
+   "capture": "s1945-20261127T211503Z-26059-0000.gthrec",
+   "game": "s1945",
+   "kind": "random-play",
+   "list_index": 22754,
+   "tertile": 2,
+   "visible": 129
+  },
+  {
+   "capture": "s1945-20261127T211503Z-26059-0000.gthrec",
+   "game": "s1945",
+   "kind": "random-play",
+   "list_index": 24613,
+   "tertile": 1,
+   "visible": 55
+  },
+  {
+   "capture": "s1945-20261127T211503Z-26059-0000.gthrec",
+   "game": "s1945",
+   "kind": "random-play",
+   "list_index": 26679,
+   "tertile": 1,
+   "visible": 60
+  },
+  {
+   "capture": "s1945-20261127T211503Z-26059-0000.gthrec",
+   "game": "s1945",
+   "kind": "random-play",
+   "list_index": 31027,
+   "tertile": 0,
+   "visible": 31
+  },
+  {
+   "capture": "s1945-20261127T211503Z-26059-0000.gthrec",
+   "game": "s1945",
+   "kind": "random-play",
+   "list_index": 35215,
+   "tertile": 2,
+   "visible": 78
+  }
+ ],
+ "order": [
+  {
+   "capture": "gunbird-20261127T211420Z-26003-0000.gthrec",
+   "list_index": 1258,
+   "practice": true,
+   "repeat": false
+  },
+  {
+   "capture": "gunbird-20261127T211420Z-26003-0000.gthrec",
+   "list_index": 29354,
+   "practice": true,
+   "repeat": false
+  },
+  {
+   "capture": "gunbird-20261127T211420Z-26003-0000.gthrec",
+   "list_index": 15718,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "s1945-20261127T211442Z-26026-0000.gthrec",
+   "list_index": 5630,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "s1945-20261127T211503Z-26059-0000.gthrec",
+   "list_index": 10303,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "gunbird-20261127T211420Z-26003-0000.gthrec",
+   "list_index": 32942,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "s1945-20261127T211442Z-26026-0000.gthrec",
+   "list_index": 24209,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "gunbird-20261127T211358Z-25974-0000.gthrec",
+   "list_index": 20841,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "s1945-20261127T211442Z-26026-0000.gthrec",
+   "list_index": 14922,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "s1945-20261127T211503Z-26059-0000.gthrec",
+   "list_index": 1085,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "gunbird-20261127T211358Z-25974-0000.gthrec",
+   "list_index": 14133,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "s1945-20261127T211442Z-26026-0000.gthrec",
+   "list_index": 17301,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "gunbird-20261127T211358Z-25974-0000.gthrec",
+   "list_index": 29249,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "s1945-20261127T211442Z-26026-0000.gthrec",
+   "list_index": 31866,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "gunbird-20261127T211420Z-26003-0000.gthrec",
+   "list_index": 17417,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "s1945-20261127T211442Z-26026-0000.gthrec",
+   "list_index": 1835,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "gunbird-20261127T211358Z-25974-0000.gthrec",
+   "list_index": 4982,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "gunbird-20261127T211420Z-26003-0000.gthrec",
+   "list_index": 24723,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "gunbird-20261127T211420Z-26003-0000.gthrec",
+   "list_index": 28689,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "gunbird-20261127T211358Z-25974-0000.gthrec",
+   "list_index": 22013,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "s1945-20261127T211503Z-26059-0000.gthrec",
+   "list_index": 31027,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "s1945-20261127T211442Z-26026-0000.gthrec",
+   "list_index": 35607,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "gunbird-20261127T211420Z-26003-0000.gthrec",
+   "list_index": 19907,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "gunbird-20261127T211420Z-26003-0000.gthrec",
+   "list_index": 23578,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "s1945-20261127T211503Z-26059-0000.gthrec",
+   "list_index": 26679,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "s1945-20261127T211442Z-26026-0000.gthrec",
+   "list_index": 19845,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "s1945-20261127T211442Z-26026-0000.gthrec",
+   "list_index": 25069,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "gunbird-20261127T211420Z-26003-0000.gthrec",
+   "list_index": 26735,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "s1945-20261127T211503Z-26059-0000.gthrec",
+   "list_index": 22754,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "gunbird-20261127T211358Z-25974-0000.gthrec",
+   "list_index": 7204,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "gunbird-20261127T211358Z-25974-0000.gthrec",
+   "list_index": 35892,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "s1945-20261127T211503Z-26059-0000.gthrec",
+   "list_index": 35215,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "gunbird-20261127T211420Z-26003-0000.gthrec",
+   "list_index": 10090,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "gunbird-20261127T211358Z-25974-0000.gthrec",
+   "list_index": 16772,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "s1945-20261127T211503Z-26059-0000.gthrec",
+   "list_index": 24613,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "s1945-20261127T211503Z-26059-0000.gthrec",
+   "list_index": 7192,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "s1945-20261127T211503Z-26059-0000.gthrec",
+   "list_index": 12410,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "s1945-20261127T211442Z-26026-0000.gthrec",
+   "list_index": 8941,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "s1945-20261127T211442Z-26026-0000.gthrec",
+   "list_index": 8941,
+   "practice": false,
+   "repeat": true
+  },
+  {
+   "capture": "gunbird-20261127T211420Z-26003-0000.gthrec",
+   "list_index": 5008,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "s1945-20261127T211442Z-26026-0000.gthrec",
+   "list_index": 34457,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "gunbird-20261127T211420Z-26003-0000.gthrec",
+   "list_index": 22898,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "gunbird-20261127T211358Z-25974-0000.gthrec",
+   "list_index": 25494,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "s1945-20261127T211442Z-26026-0000.gthrec",
+   "list_index": 27876,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "gunbird-20261127T211420Z-26003-0000.gthrec",
+   "list_index": 586,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "gunbird-20261127T211358Z-25974-0000.gthrec",
+   "list_index": 17760,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "s1945-20261127T211503Z-26059-0000.gthrec",
+   "list_index": 11265,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "s1945-20261127T211442Z-26026-0000.gthrec",
+   "list_index": 34457,
+   "practice": false,
+   "repeat": true
+  },
+  {
+   "capture": "gunbird-20261127T211358Z-25974-0000.gthrec",
+   "list_index": 12837,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "s1945-20261127T211503Z-26059-0000.gthrec",
+   "list_index": 11265,
+   "practice": false,
+   "repeat": true
+  },
+  {
+   "capture": "gunbird-20261127T211358Z-25974-0000.gthrec",
+   "list_index": 12837,
+   "practice": false,
+   "repeat": true
+  },
+  {
+   "capture": "gunbird-20261127T211358Z-25974-0000.gthrec",
+   "list_index": 20841,
+   "practice": false,
+   "repeat": true
+  },
+  {
+   "capture": "gunbird-20261127T211420Z-26003-0000.gthrec",
+   "list_index": 22898,
+   "practice": false,
+   "repeat": true
+  },
+  {
+   "capture": "s1945-20261127T211503Z-26059-0000.gthrec",
+   "list_index": 230,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "gunbird-20261127T211358Z-25974-0000.gthrec",
+   "list_index": 30986,
+   "practice": false,
+   "repeat": false
+  },
+  {
+   "capture": "s1945-20261127T211503Z-26059-0000.gthrec",
+   "list_index": 3542,
+   "practice": false,
+   "repeat": false
+  }
+ ],
+ "params": {
+  "max_records": 1000,
+  "min_sep": 600,
+  "min_visible": 8,
+  "per_tertile": 4,
+  "practice": 2,
+  "repeats_per_game": 3
+ },
+ "practice": [
+  {
+   "capture": "gunbird-20261127T211420Z-26003-0000.gthrec",
+   "game": "gunbird",
+   "kind": "random-play",
+   "list_index": 1258,
+   "visible": 19
+  },
+  {
+   "capture": "gunbird-20261127T211420Z-26003-0000.gthrec",
+   "game": "gunbird",
+   "kind": "random-play",
+   "list_index": 29354,
+   "visible": 48
+  }
+ ],
+ "repeats": [
+  {
+   "capture": "gunbird-20261127T211358Z-25974-0000.gthrec",
+   "list_index": 12837
+  },
+  {
+   "capture": "gunbird-20261127T211358Z-25974-0000.gthrec",
+   "list_index": 20841
+  },
+  {
+   "capture": "gunbird-20261127T211420Z-26003-0000.gthrec",
+   "list_index": 22898
+  },
+  {
+   "capture": "s1945-20261127T211442Z-26026-0000.gthrec",
+   "list_index": 8941
+  },
+  {
+   "capture": "s1945-20261127T211442Z-26026-0000.gthrec",
+   "list_index": 34457
+  },
+  {
+   "capture": "s1945-20261127T211503Z-26059-0000.gthrec",
+   "list_index": 11265
+  }
+ ],
+ "seeds": {
+  "order": 1,
+  "repeats": 2,
+  "sampling": 0
+ },
+ "shards": [
+  {
+   "capture": "attract",
+   "file": "gunbird-20261127T211358Z-25974-0000.npz",
+   "game": "gunbird",
+   "sha256": "22214cfcd69527a526deeb51027568cc0ae89cff4b4beee30e242700ce3fc782",
+   "source_id": "gunbird-20261127T211358Z-25974-0000.gthrec"
+  },
+  {
+   "capture": "random-play",
+   "file": "gunbird-20261127T211420Z-26003-0000.npz",
+   "game": "gunbird",
+   "sha256": "2c11261a5c443bddc5d964c25ed56f9856c0a3a305bf294ac796f60076610f43",
+   "source_id": "gunbird-20261127T211420Z-26003-0000.gthrec"
+  },
+  {
+   "capture": "attract",
+   "file": "s1945-20261127T211442Z-26026-0000.npz",
+   "game": "s1945",
+   "sha256": "85f8cccbafcf36781216db0b895caf3ceda2667f7d6c56db83e8daef0388a39f",
+   "source_id": "s1945-20261127T211442Z-26026-0000.gthrec"
+  },
+  {
+   "capture": "random-play",
+   "file": "s1945-20261127T211503Z-26059-0000.npz",
+   "game": "s1945",
+   "sha256": "bd7a69c11b3a0cb5041d714a2a61d12a46782fb02e6599537baa00073af88fd3",
+   "source_id": "s1945-20261127T211503Z-26059-0000.gthrec"
+  }
+ ],
+ "version": 1
+}
