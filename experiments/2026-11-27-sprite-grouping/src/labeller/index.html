@@ -30,7 +30,7 @@
     <div class="panel" id="roles"></div>
     <div class="panel">
       <table>
-        <tr><td><span class="k">click</span> / <span class="k">drag</span></td><td>select sprites (box under the cursor, or every box whose centre is in the rectangle); <span class="k">Shift</span> adds; double-click selects a whole object</td></tr>
+        <tr><td><span class="k">click</span> / <span class="k">drag</span></td><td>select sprites (box under the cursor, or every box whose on-screen centre is in the rectangle); click the same spot again for the next box under it; <span class="k">Shift</span> adds; double-click selects a whole object</td></tr>
         <tr><td><span class="k">C</span></td><td>add every sprite with the same tile code as the selection</td></tr>
         <tr><td><span class="k">G</span></td><td>join the selection into one object</td></tr>
         <tr><td><span class="k">U</span></td><td>split the selection back into single sprites</td></tr>
@@ -181,14 +181,31 @@ function status() {
 }
 
 function pos(e) { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+// Every box under the point, smallest first; clicking the same spot again steps to the next one,
+// so a box covered by smaller ones (or with most of itself off screen) can still be picked.
+function hits(px, py) {
+  const u = px / SCALE, v = py / SCALE, out = [];
+  const inside = b => u >= b[0] && u < b[2] && v >= b[1] && v < b[3];
+  const area = b => (b[2]-b[0])*(b[3]-b[1]);
+  for (const s of sprites) { const b = boxD(s.box); if (inside(b)) out.push({sprite: s.i, a: area(b)}); }
+  L.drawn.forEach((d, k) => { const b = boxD(d.native); if (inside(b)) out.push({drawn: k, a: area(b)}); });
+  return out.sort((p, q) => p.a - q.a);
+}
+let lastClick = null;
 function hit(px, py) {
-  const u = px / SCALE, v = py / SCALE;
-  let best = null, area = Infinity;
-  for (const s of sprites) { const b = boxD(s.box);
-    if (u >= b[0] && u < b[2] && v >= b[1] && v < b[3]) { const a = (b[2]-b[0])*(b[3]-b[1]); if (a < area) { area = a; best = {sprite: s.i}; } } }
-  L.drawn.forEach((d, k) => { const b = boxD(d.native);
-    if (u >= b[0] && u < b[2] && v >= b[1] && v < b[3]) { const a = (b[2]-b[0])*(b[3]-b[1]); if (a < area) { area = a; best = {drawn: k}; } } });
-  return best;
+  const hs = hits(px, py); if (!hs.length) { lastClick = null; return null; }
+  const key = hs.map(h => h.sprite !== undefined ? "s" + h.sprite : "d" + h.drawn).join();
+  const again = lastClick && lastClick.key === key && Math.abs(lastClick.x - px) < 4 * SCALE && Math.abs(lastClick.y - py) < 4 * SCALE;
+  const k = again ? (lastClick.k + 1) % hs.length : 0;
+  lastClick = {x: px, y: py, key, k};
+  if (hs.length > 1) msg(`box ${k + 1} of ${hs.length} under the cursor: click again for the next`, true);
+  return hs[k];
+}
+// A box's centre for drag selection, clipped to the screen so a box partly off screen counts by its visible part.
+function centreD(bx) {
+  const b = boxD(bx), sz = S.modes[mode].size;
+  const x0 = Math.max(b[0], 0), x1 = Math.min(b[2], sz[0]), y0 = Math.max(b[1], 0), y1 = Math.min(b[3], sz[1]);
+  return x1 > x0 && y1 > y0 ? [(x0 + x1) / 2, (y0 + y1) / 2] : [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
 }
 
 cv.addEventListener("mousedown", e => { tick(); const [x, y] = pos(e); drag = {x0: x, y0: y, x1: x, y1: y, shift: e.shiftKey}; });
@@ -210,12 +227,15 @@ window.addEventListener("mouseup", e => {
   }
   if (!d.shift) { sel = new Set(); selDrawn = new Set(); }
   if (small) {
+    const prev = lastClick && lastClick.picked;
     const h = hit(d.x0, d.y0);
-    if (h && h.sprite !== undefined) { if (d.shift && sel.has(h.sprite)) sel.delete(h.sprite); else sel.add(h.sprite); }
+    if (d.shift && prev && lastClick.k > 0) { if (prev.sprite !== undefined) sel.delete(prev.sprite); if (prev.drawn !== undefined) selDrawn.delete(prev.drawn); }
+    if (lastClick) lastClick.picked = h;
+    if (h && h.sprite !== undefined) { if (d.shift && sel.has(h.sprite) && !(lastClick && lastClick.k > 0)) sel.delete(h.sprite); else sel.add(h.sprite); }
     if (h && h.drawn !== undefined) selDrawn.add(h.drawn);
   } else {
     const u0 = Math.min(d.x0, d.x1) / SCALE, u1 = Math.max(d.x0, d.x1) / SCALE, v0 = Math.min(d.y0, d.y1) / SCALE, v1 = Math.max(d.y0, d.y1) / SCALE;
-    for (const s of sprites) { const b = boxD(s.box), cu = (b[0] + b[2]) / 2, cvv = (b[1] + b[3]) / 2;
+    for (const s of sprites) { const [cu, cvv] = centreD(s.box);
       if (cu >= u0 && cu <= u1 && cvv >= v0 && cvv <= v1) sel.add(s.i); }
   }
   render();
