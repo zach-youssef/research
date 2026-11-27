@@ -39,6 +39,7 @@
         <tr><td><span class="k">D</span> then drag</td><td>draw a box for a visible object with no sprite, then a role key; <span class="k">Del</span> removes a selected drawn box</td></tr>
         <tr><td><span class="k">Space</span></td><td>flip to frame f-1 and back (<span class="k">Shift</span>+<span class="k">Space</span>: f-2)</td></tr>
         <tr><td><span class="k">B</span></td><td>hide / show the outlines</td></tr>
+        <tr><td><span class="k">L</span></td><td>brighten the view (x1, x2, x3, x5) for dark or fading frames; display only</td></tr>
         <tr><td><span class="k">R</span></td><td>rotate the view (upright, the other way, native)</td></tr>
         <tr><td><span class="k">Esc</span></td><td>clear the selection</td></tr>
         <tr><td><span class="k">Ctrl/Cmd-Z</span></td><td>undo</td></tr>
@@ -65,7 +66,8 @@ let img = new Image(), imgKey = "";
 let drag = null;
 let seconds = 0, lastT = 0;
 let dirty = false;
-let flashUntil = 0, flashRaf = 0;    // refused save: unlabelled boxes flash until this time (ms)
+let flashUntil = 0, flashRaf = 0;
+const GAINS = [1, 2, 3, 5]; let gain = 0;  // L: display brightness only, labels unaffected    // refused save: unlabelled boxes flash until this time (ms)
 
 function aff() { return S.modes[mode].affine; }
 function toD(x, y) { const a = aff(); return [a[0]*x + a[1]*y + a[2], a[3]*x + a[4]*y + a[5]]; }
@@ -129,7 +131,9 @@ function render() {
   const sz = S.modes[mode].size;
   cv.width = sz[0] * SCALE; cv.height = sz[1] * SCALE;
   ctx.imageSmoothingEnabled = false;
+  ctx.filter = GAINS[gain] > 1 ? `brightness(${GAINS[gain]})` : "none";
   ctx.drawImage(img, 0, 0, cv.width, cv.height);
+  ctx.filter = "none";
   if (outlines) {
     // multi-sprite objects: union boxes
     const ids = new Set(Object.values(L.obj));
@@ -188,7 +192,7 @@ function status() {
   document.getElementById("status").innerHTML =
     `<b>Frame ${n + 1} / ${S.order.length}</b> ${it.practice ? "<span class='ok'>(practice)</span>" : ""} ${it.done ? "<span class='ok'>saved</span>" : ""}<br>`
     + `${done} saved of ${S.order.length} (${S.order.length - prog} practice)<br>`
-    + `view: ${prevView ? "<b style='color:#ff9e3d'>frame f-" + prevView + "</b>" : "frame f"} &middot; ${mode}${drawMode ? " &middot; <b style='color:#ff00ff'>draw a box</b>" : ""}<br>`
+    + `view: ${prevView ? "<b style='color:#ff9e3d'>frame f-" + prevView + "</b>" : "frame f"} &middot; ${mode}${GAINS[gain] > 1 ? " &middot; <b>brightness x" + GAINS[gain] + "</b>" : ""}${drawMode ? " &middot; <b style='color:#ff00ff'>draw a box</b>" : ""}<br>`
     + `sprites: ${sprites.length}, still to do: <b>${todo()}</b>, drawn boxes: ${L.drawn.length}<br>`
     + `<span class="dim">active time on this frame: ${Math.round(seconds)} s</span>`;
   const codes = new Set([...sel].map(i => spriteById(i).code));
@@ -335,6 +339,7 @@ window.addEventListener("keydown", async e => {
   else if (lk === "c") { const codes = new Set([...sel].map(i => spriteById(i).code)); for (const s of sprites) if (codes.has(s.code)) sel.add(s.i); }
   else if (lk === "d") { drawMode = true; msg("drag a box around the object", true); }
   else if (lk === "b") outlines = !outlines;
+  else if (lk === "l") gain = (gain + 1) % GAINS.length;
   else if (lk === "r") { const m = ["up", "cw", "native"]; mode = m[(m.indexOf(mode) + 1) % 3]; loadImage(); return; }
   else if (k === "Escape") { sel = new Set(); selDrawn = new Set(); drawMode = false; msg(""); }
   else if (k === "Delete" || k === "Backspace") { if (selDrawn.size) { snapshot(); L.drawn = L.drawn.filter((d, j) => !selDrawn.has(j)); selDrawn = new Set(); } e.preventDefault(); }
