@@ -1,0 +1,6 @@
+{
+  "gunbird": {"file": "gunbird-20261127T211420Z-26003-0000.npz", "player": "random-play-v1 seed=0",
+              "sha256": "2c11261a5c443bddc5d964c25ed56f9856c0a3a305bf294ac796f60076610f43"},
+  "s1945": {"file": "s1945-20261127T211503Z-26059-0000.npz", "player": "random-play-v1 seed=0",
+            "sha256": "bd7a69c11b3a0cb5041d714a2a61d12a46782fb02e6599537baa00073af88fd3"}
+}
