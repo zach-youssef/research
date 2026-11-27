@@ -3,12 +3,12 @@ id: 2026-11-27-sprite-grouping
 title: Grouping Psikyo hardware sprites into game objects (X3) - a per-hardware heuristic against the user's labels, per-game tile tables where it fails
 claims: []
 assumptions: []
-status: proposed
+status: approved
 gpu: no
 budget_wall_min: 60
 budget_downloads_mb: 80
 ci_smoke: true
-approved:
+approved: zyoussef 2026-11-27
 ---
 
 # Grouping Psikyo hardware sprites into game objects (X3) - a per-hardware heuristic against the user's labels, per-game tile tables where it fails
