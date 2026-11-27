@@ -42,7 +42,7 @@
         <tr><td><span class="k">R</span></td><td>rotate the view (upright, the other way, native)</td></tr>
         <tr><td><span class="k">Esc</span></td><td>clear the selection</td></tr>
         <tr><td><span class="k">Ctrl/Cmd-Z</span></td><td>undo</td></tr>
-        <tr><td><span class="k">Enter</span></td><td>save and go to the next frame (refused while a sprite has no role and isn't H)</td></tr>
+        <tr><td><span class="k">Enter</span></td><td>save and go to the next frame (refused while a sprite has no role and isn't H; those boxes flash)</td></tr>
         <tr><td><span class="k">&larr;</span> <span class="k">&rarr;</span></td><td>previous / next frame without saving</td></tr>
       </table>
       <p class="dim">An object is one thing the game treats as a unit: it moves together and is hit or destroyed as one. A boss turret destroyed separately is its own enemy; the player's ship is one object, each option pod another; a shadow is a separate effect; HUD text is one object per word or number.</p>
@@ -65,6 +65,7 @@ let img = new Image(), imgKey = "";
 let drag = null;
 let seconds = 0, lastT = 0;
 let dirty = false;
+let flashUntil = 0, flashRaf = 0;    // refused save: unlabelled boxes flash until this time (ms)
 
 function aff() { return S.modes[mode].affine; }
 function toD(x, y) { const a = aff(); return [a[0]*x + a[1]*y + a[2], a[3]*x + a[4]*y + a[5]]; }
@@ -157,6 +158,18 @@ function render() {
       ctx.setLineDash([]);
     });
   }
+  const now = performance.now();
+  if (now < flashUntil) {
+    // unlabelled sprites and roleless drawn boxes blink magenta/white, drawn over everything
+    const on = Math.floor(now / 150) % 2 === 0;
+    ctx.lineWidth = 4; ctx.strokeStyle = on ? "#ff00ff" : "#ffffff";
+    ctx.fillStyle = on ? "rgba(255,0,255,0.35)" : "rgba(255,255,255,0.25)";
+    const mark = b => { ctx.fillRect(b[0]*SCALE, b[1]*SCALE, (b[2]-b[0])*SCALE, (b[3]-b[1])*SCALE);
+      ctx.strokeRect(b[0]*SCALE - 3, b[1]*SCALE - 3, (b[2]-b[0])*SCALE + 6, (b[3]-b[1])*SCALE + 6); };
+    for (const s of unlabelled()) mark(boxD(s.box));
+    for (const d of L.drawn) if (!d.role) mark(boxD(d.native));
+    if (!flashRaf) flashRaf = requestAnimationFrame(() => { flashRaf = 0; render(); });
+  }
   if (drag) {
     ctx.lineWidth = 1; ctx.strokeStyle = drawMode ? "#ff00ff" : "#ffd400"; ctx.setLineDash([4, 4]);
     ctx.strokeRect(Math.min(drag.x0, drag.x1), Math.min(drag.y0, drag.y1), Math.abs(drag.x1 - drag.x0), Math.abs(drag.y1 - drag.y0));
@@ -165,7 +178,9 @@ function render() {
   status();
 }
 
-function todo() { return sprites.filter(s => !L.hidden[s.i] && (L.obj[s.i] === undefined || !L.objects[L.obj[s.i]])).length; }
+function unlabelled() { return sprites.filter(s => !L.hidden[s.i] && (L.obj[s.i] === undefined || !L.objects[L.obj[s.i]])); }
+function todo() { return unlabelled().length; }
+function flash() { const was = performance.now() < flashUntil; flashUntil = performance.now() + 2500; if (!was) render(); }
 
 function status() {
   const it = S.order[n], done = S.order.filter(o => o.done).length;
@@ -287,8 +302,8 @@ function hide() {
 
 async function save() {
   const left = todo(), roleless = L.drawn.filter(d => !d.role).length;
-  if (left) { msg(`${left} sprite(s) still need a role or H`); return false; }
-  if (roleless) { msg("a drawn box has no role"); return false; }
+  if (left) { msg(`${left} sprite(s) still need a role or H (flashing)`); flash(); return false; }
+  if (roleless) { msg("a drawn box has no role (flashing)"); flash(); return false; }
   cleanObjects();
   const body = {
     seconds,
