@@ -3,12 +3,12 @@ id: 2026-11-27-gw-couplings
 title: Gromov-Wasserstein couplings between gunbird and s1945 sprite trajectories: role pairing and solver cost
 claims: [fickinger2022cross#C2, fickinger2022cross#C10]
 assumptions: [fickinger2022cross#A3, fickinger2022cross#A4, fickinger2022cross#A5, fickinger2022cross#A6, fickinger2022cross#A9]
-status: proposed
+status: approved
 gpu: no
 budget_wall_min: 120
 budget_downloads_mb: 100
 ci_smoke: true
-approved:
+approved: zyoussef 2026-11-27
 ---
 
 # Gromov-Wasserstein couplings between gunbird and s1945 sprite trajectories: role pairing and solver cost
