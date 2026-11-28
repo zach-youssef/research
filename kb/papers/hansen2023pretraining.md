@@ -87,6 +87,8 @@ LfS baselines in the three papers' own setups, and asks when pretraining actuall
 
 ## Related
 
+- contradicts [[parisi2022pvr]]: its [[parisi2022pvr#C1]] (frozen PVR clearly beats scratch) used an unaugmented scratch baseline ([[parisi2022pvr#A8]]); on PVR's Adroit and DMControl BC tasks a shallow augmented LfS is competitive (Habitat and Kitchen not tested).
+- related [[nair2022r3m]]: its [[nair2022r3m#C2]] (scratch poor in the low-data regime) uses an unaugmented ResNet50 scratch ([[nair2022r3m#A8]]) on other benchmarks; on PVR's Adroit and DMControl tasks at 100 demonstrations augmented LfS is competitive with frozen R3M, while at 10 demonstrations frozen R3M is marginally better ([[hansen2023pretraining#C7]]), so R3M's low-data setup is untested here.
 - related [[srinivas2020curl]]: auxiliary-loss scratch learning that this paper cites as a strong LfS family, with augmentation.
 - related [[farebrother2020generalization]]: also finds fine-tuning or regularisation of the whole network decides generalisation in pixel RL.
 - related [[yoon2023investigation]]: mixed: end-to-end CNNs are on par with pretrained slots on Object Interaction ([[yoon2023investigation#C2]]) but near 50% on the comparison tasks where pretrained slots match ground truth ([[yoon2023investigation#C3]]); synthetic object tasks, not control from images.
