@@ -1,0 +1,52 @@
+# Checks the knowledge base: the kb tool's unit tests, `kb.py check` and `kb.py index --check`
+# (docs/knowledge-base.md, "Tools").
+name: kb
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  kb:
+    # Pinned: setup-python has no 3.9 build for ubuntu-latest (26.04); the tools target 3.9.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The stability check reads the base's notes from git history.
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - name: Unit tests
+        run: python -m unittest discover -s tools/kb/tests -t tools
+      - name: Choose the stability base
+        id: base
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          BEFORE: ${{ github.event.before }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          # Pull requests compare with their target branch. A push to main compares with the
+          # commit main was at before the push (nothing to compare with when main is new); a
+          # push to any other branch compares with main, at the branch's merge base.
+          if [ "$EVENT" = pull_request ]; then
+            base="origin/$BASE_REF"
+          elif [ "$REF" = refs/heads/main ]; then
+            if [ -z "$BEFORE" ] || [ "$BEFORE" = 0000000000000000000000000000000000000000 ]; then
+              base=none
+            else
+              base="$BEFORE"
+            fi
+          else
+            base=origin/main
+          fi
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+      - name: kb.py check
+        run: python kb.py check --base "${{ steps.base.outputs.base }}"
+      - name: kb.py index --check
+        run: python kb.py index --check
