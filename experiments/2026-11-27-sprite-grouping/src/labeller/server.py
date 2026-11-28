@@ -229,8 +229,12 @@ def export(store, labels_dir, min_coverage=0.9):
         raise SystemExit("export: %d frames not labelled yet (order positions %s)" % (len(missing), missing[:10]))
     dump_json({"version": LABELS_VERSION, "frames": frames}, os.path.join(labels_dir, "labels.json"))
     for g in store.games():
+        state = store.gallery_state(g)
+        if not state:
+            print("roles_%s.json: not written (no gallery entries saved)" % g)
+            continue
         sh, info = store.gallery_shard(g)
-        r = rolesmod.roles_file(g, sh, info["sha256"], store.table(g), store.gallery_state(g))
+        r = rolesmod.roles_file(g, sh, info["sha256"], store.table(g), state)
         validate_roles(r)
         dump_json(r, os.path.join(labels_dir, "roles_%s.json" % g))
         print("roles_%s.json: %d entries, coverage %.3f%s" % (g, len(r["entries"]), r["coverage"],

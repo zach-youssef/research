@@ -25,7 +25,7 @@ LABELS_DIR = os.path.join(SRC, "labels")
 SEEDS = [0, 1, 2]
 # Experimenter wall clock spent so far (results.md Deviations), against plan.md's
 # budget_wall_min 60 (45 the run's share); update it before each results commit.
-BUDGET_SPENT_MIN = 100
+BUDGET_SPENT_MIN = 110
 
 
 def runs_dir(*p):
@@ -184,6 +184,7 @@ def results_md(rj, out, read, dec, check_lines, deviations, notes, wall_note):
 
 
 def deviations(out, read, labels, have_roles):
+    """have_roles: [(game, coverage, entries)] of the committed roles files."""
     v = lambda k: read[k]["value"]  # noqa: E731
     games = sorted(k[len("label_forced_hidden_share_"):] for k in read if k.startswith("label_forced_hidden_share_"))
     first = int(v("label_first_suggestion_order_position"))
@@ -240,18 +241,26 @@ def deviations(out, read, labels, have_roles):
         "on these labels (readout `legacy_hidden_only_matches_<arm>_<g>`): %s. This changes decision-metric code after the "
         "results were seen, to make it follow the plan; the thresholds and decision rules are unchanged." % leg,
         "- **Budget overrun.** About %d min of experimenter wall clock so far (build, labeller changes during labelling, five "
-        "40 s full runs, review-1 fixes) against plan.md's `budget_wall_min` 60 (45 the run's share)"
-        "; the 2x stop on the run's share (90 min) was reached during the review-1 fixes the supervisor asked for, and "
-        "reported to the supervisor. The full run itself takes under a minute, not the planned 10." % BUDGET_SPENT_MIN,
+        "40 s full runs, review-1 fixes, the post-gallery export and rerun) against plan.md's `budget_wall_min` 60 (45 the "
+        "run's share); the 2x stop on the run's share (90 min) was reached during the review-1 fixes the supervisor asked "
+        "for and reported, and the user approved about 5-10 more minutes for the post-gallery export, roles commit and "
+        "rerun. The full run itself takes under a minute, not the planned 10." % BUDGET_SPENT_MIN,
         "- **Labeller usability fixes during labelling** (click cycling through overlapping boxes, drag on the clipped "
         "centre, flashing the unlabelled boxes on a refused save, L to brighten dark frames): display only, no effect on "
         "what a label means.",
     ]
-    if not have_roles:
-        L.append("- **No `roles_<game>.json` yet.** X6's role gallery is done after the frames and is not finished, so the "
-                 "labels commit holds `labels.json` only; `role_table_coverage_<g>` is not reported. X3's decision metrics "
-                 "never read the gallery. Committing the roles files later changes `src/`, so the analysis is rerun then "
-                 "(results should be identical, as nothing the metrics read changes).")
+    games_all = sorted(k[len("hidden_rate_"):] for k in out if k.startswith("hidden_rate_"))
+    cov = {g: c for g, c, _ in have_roles}
+    ents = {g: n for g, _, n in have_roles}
+    L.append("- **The role gallery (X6's hand-off) is partial.** The user stopped it during gunbird (2026-11-28, "
+             "\"Yeah lets go for it\", agreeing to no more labelling, X3 finishing on the saved labels; her reason: the full "
+             "encoder will learn groupings unsupervised across games, so hand labels become a small fixed evaluation anchor, "
+             "not training targets). Exported from what the gallery saved: %s; no other game's gallery was started, so it "
+             "gets no file. The coverage is of the random-play capture's visible sprite instances (readout "
+             "`role_table_coverage_<g>`), against the plan's 0.90 for X6. The plan's single labels-and-roles commit became "
+             "two (labels first, roles after the gallery), and the analysis was rerun on the roles commit. X3's decision "
+             "metrics never read the gallery (R2's table is learned from the frame labels), so no decision depends on it."
+             % ("; ".join("`roles_%s.json` %d entries, coverage %s" % (g, ents[g], fmt(cov[g])) for g in games_all if g in cov) or "nothing",))
     return L
 
 
@@ -297,8 +306,9 @@ def notes_lines(out, read, dec):
              "readouts)." % (len(lower), len(analysis.ARMS) * len(games)))
     L.append("- Next (the user's call under R1): `singleton` plus a visibility filter, tested on these labels as a new "
              "pre-registered experiment with a multi-sprite criterion it can meet (see the R1 note above), for instance with a "
-             "code-pair merge table only for the few multi-sprite objects; and the X6 role gallery (whole-capture coverage) as "
-             "the role source instead of frame-learned tables.")
+             "code-pair merge table only for the few multi-sprite objects. X4 no longer plans role targets (the user, "
+             "2026-11-28: the encoder learns groupings unsupervised, and the hand labels are an evaluation anchor only), so "
+             "R2's \"more labelled frames\" branch is not being pursued.")
     return L
 
 
@@ -403,7 +413,7 @@ def smoke():
         if k.startswith(("relabel_role_agreement_", "relabel_hidden_agreement_", "relabel_sprite_agreement_")):
             assert read[k]["n"] == 0 or abs(read[k]["value"] - 1.0) < 1e-12, k
     # the generated Deviations and Notes, and the readouts split by origin, build on smoke output too
-    md = results_md(rj, out, read, dec, lines, deviations(out, read, labels, False), notes_lines(out, read, dec), "Smoke.")
+    md = results_md(rj, out, read, dec, lines, deviations(out, read, labels, []), notes_lines(out, read, dec), "Smoke.")
     open(os.path.join(out_dir, "results.md"), "w").write(md)
     print("smoke ok in %.1f s: %s" % (time.time() - t0, out_dir))
     for g in ("gunbird", "s1945"):
@@ -463,7 +473,7 @@ def full():
         f.write("\n")
     dump_json(dec, runs_dir("decisions.json"))
     notes = notes_lines(out, read, dec)
-    md = results_md(rj, out, read, dec, lines, deviations(out, read, labels, bool(res)), notes, "Expected wall clock about %d min on the M4 Mac (this run: %.0f s)." % (max(1, round(wall / 60)), wall))
+    md = results_md(rj, out, read, dec, lines, deviations(out, read, labels, res), notes, "Expected wall clock about %d min on the M4 Mac (this run: %.0f s)." % (max(1, round(wall / 60)), wall))
     open(os.path.join(EXP, "results.md"), "w").write(md)
     print("full run done in %.0f s; results.json and results.md written" % wall)
     print(json.dumps(dec, indent=1))
