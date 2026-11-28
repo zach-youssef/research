@@ -4,7 +4,7 @@ import argparse
 import os
 import sys
 
-from . import check, index
+from . import check, index, new, search, show
 from .repo import Repo
 
 DEFAULT_BASE = "origin/main"
@@ -26,7 +26,29 @@ def main(argv=None, root=None, out=None):
                     help="the ref ids must stay stable against (default %s; `none` skips)" % DEFAULT_BASE)
     pi = sub.add_parser("index", help="regenerate INDEX.md and the notes' Experiments blocks")
     pi.add_argument("--check", action="store_true", help="exit 1 when they are stale; write nothing")
+    pn = sub.add_parser("new", help="scaffold a note or plan from templates/")
+    pn.add_argument("kind", choices=("paper", "experiment"))
+    pn.add_argument("name", help="the paper id, or the experiment slug")
+    ps = sub.add_parser("search", help="lines containing every term")
+    ps.add_argument("query", nargs="+")
+    ps.add_argument("--tag")
+    ps.add_argument("--status")
+    ps.add_argument("--limit", type=int, default=search.DEFAULT_LIMIT, help="0 for no limit")
+    pw = sub.add_parser("show", help="a note's frontmatter, outline, claims and backlinks")
+    pw.add_argument("id")
     args = p.parse_args(argv)
+
+    if args.command == "new":
+        try:
+            if args.kind == "paper":
+                path = new.new_paper(root, args.name)
+            else:
+                path = new.new_experiment(root, args.name)
+        except new.NewError as e:
+            print("kb.py new: %s" % e, file=sys.stderr)
+            return 1
+        print(path, file=out)
+        return 0
 
     repo = Repo(root)
     if args.command == "check":
@@ -47,5 +69,20 @@ def main(argv=None, root=None, out=None):
         index.write(repo, changes)
         for path, _ in changes:
             print("wrote %s" % path, file=out)
+        return 0
+    if args.command == "search":
+        if args.limit < 0:
+            print("kb.py search: --limit is 0 (no limit) or more, not %d" % args.limit, file=sys.stderr)
+            return 2
+        hits = search.search(repo, " ".join(args.query), args.tag, args.status, args.limit or None)
+        for h in hits:
+            print(search.format_hit(h), file=out)
+        return 0
+    if args.command == "show":
+        lines = show.show(repo, args.id)
+        if lines is None:
+            print("kb.py show: no note or topic %s" % args.id, file=sys.stderr)
+            return 1
+        print("\n".join(lines), file=out)
         return 0
     return 2
