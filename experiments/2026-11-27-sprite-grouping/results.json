@@ -1,0 +1,1403 @@
+{
+  "schema": 1,
+  "experiment": "2026-11-27-sprite-grouping",
+  "date": "2026-11-28",
+  "commits": [
+    {
+      "repo": "research",
+      "sha": "85ed99b2da845ec2d665c0ceb274bae98adfeb34",
+      "dirty": false
+    }
+  ],
+  "inputs": {
+    "src": "d38232ab4b4a4e073f590be1a7575f9a06f2bbf7",
+    "run.sh": "25b587f543dbed760dfab8de740fbc97640c8a96",
+    "requirements.txt": "d43118923f3a5c5f1b76b60a866a43f854a73ae9"
+  },
+  "exploratory": false,
+  "tests": [],
+  "verdicts": {},
+  "metrics": {
+    "object_f1_singleton_gunbird": {
+      "value": 0.61944,
+      "unit": "1",
+      "n": 24,
+      "ci": {
+        "low": 0.424397,
+        "high": 0.784671,
+        "level": 0.95
+      }
+    },
+    "oversplit_rate_singleton_gunbird": {
+      "value": 1.0,
+      "unit": "1",
+      "n": 7,
+      "ci": {
+        "low": 1.0,
+        "high": 1.0,
+        "level": 0.95
+      }
+    },
+    "merge_rate_singleton_gunbird": {
+      "value": 0.0,
+      "unit": "1",
+      "n": 399,
+      "ci": {
+        "low": 0.0,
+        "high": 0.0,
+        "level": 0.95
+      }
+    },
+    "object_f1_spatial_gunbird": {
+      "value": 0.568,
+      "unit": "1",
+      "n": 24,
+      "ci": {
+        "low": 0.4677,
+        "high": 0.65188,
+        "level": 0.95
+      }
+    },
+    "oversplit_rate_spatial_gunbird": {
+      "value": 0.571429,
+      "unit": "1",
+      "n": 7,
+      "ci": {
+        "low": 0.166667,
+        "high": 1.0,
+        "level": 0.95
+      }
+    },
+    "merge_rate_spatial_gunbird": {
+      "value": 0.227273,
+      "unit": "1",
+      "n": 242,
+      "ci": {
+        "low": 0.169487,
+        "high": 0.299551,
+        "level": 0.95
+      }
+    },
+    "object_f1_motion_gunbird": {
+      "value": 0.606218,
+      "unit": "1",
+      "n": 24,
+      "ci": {
+        "low": 0.487135,
+        "high": 0.701604,
+        "level": 0.95
+      }
+    },
+    "oversplit_rate_motion_gunbird": {
+      "value": 0.571429,
+      "unit": "1",
+      "n": 7,
+      "ci": {
+        "low": 0.166667,
+        "high": 1.0,
+        "level": 0.95
+      }
+    },
+    "merge_rate_motion_gunbird": {
+      "value": 0.198473,
+      "unit": "1",
+      "n": 262,
+      "ci": {
+        "low": 0.141659,
+        "high": 0.27119,
+        "level": 0.95
+      }
+    },
+    "object_f1_motion_table_gunbird": {
+      "value": 0.604651,
+      "unit": "1",
+      "n": 24,
+      "ci": {
+        "low": 0.490138,
+        "high": 0.692397,
+        "level": 0.95
+      }
+    },
+    "oversplit_rate_motion_table_gunbird": {
+      "value": 0.571429,
+      "unit": "1",
+      "n": 7,
+      "ci": {
+        "low": 0.166667,
+        "high": 1.0,
+        "level": 0.95
+      }
+    },
+    "merge_rate_motion_table_gunbird": {
+      "value": 0.198473,
+      "unit": "1",
+      "n": 262,
+      "ci": {
+        "low": 0.139903,
+        "high": 0.268671,
+        "level": 0.95
+      }
+    },
+    "role_acc_motion_table_gunbird": {
+      "value": 0.059829,
+      "unit": "1",
+      "n": 234
+    },
+    "unseen_code_rate_gunbird": {
+      "value": 0.914787,
+      "unit": "1",
+      "n": 399
+    },
+    "hidden_rate_gunbird": {
+      "value": 0.442424,
+      "unit": "1",
+      "n": 990,
+      "ci": {
+        "low": 0.257591,
+        "high": 0.628931,
+        "level": 0.95
+      }
+    },
+    "unsprited_object_rate_gunbird": {
+      "value": 0.0,
+      "unit": "1",
+      "n": 377,
+      "ci": {
+        "low": 0.0,
+        "high": 0.0,
+        "level": 0.95
+      }
+    },
+    "object_f1_singleton_s1945": {
+      "value": 0.660532,
+      "unit": "1",
+      "n": 24,
+      "ci": {
+        "low": 0.542147,
+        "high": 0.745418,
+        "level": 0.95
+      }
+    },
+    "oversplit_rate_singleton_s1945": {
+      "value": 1.0,
+      "unit": "1",
+      "n": 15,
+      "ci": {
+        "low": 1.0,
+        "high": 1.0,
+        "level": 0.95
+      }
+    },
+    "merge_rate_singleton_s1945": {
+      "value": 0.0,
+      "unit": "1",
+      "n": 704,
+      "ci": {
+        "low": 0.0,
+        "high": 0.0,
+        "level": 0.95
+      }
+    },
+    "object_f1_spatial_s1945": {
+      "value": 0.477399,
+      "unit": "1",
+      "n": 24,
+      "ci": {
+        "low": 0.396381,
+        "high": 0.546834,
+        "level": 0.95
+      }
+    },
+    "oversplit_rate_spatial_s1945": {
+      "value": 0.133333,
+      "unit": "1",
+      "n": 15,
+      "ci": {
+        "low": 0.0,
+        "high": 0.428571,
+        "level": 0.95
+      }
+    },
+    "merge_rate_spatial_s1945": {
+      "value": 0.293194,
+      "unit": "1",
+      "n": 382,
+      "ci": {
+        "low": 0.238805,
+        "high": 0.359411,
+        "level": 0.95
+      }
+    },
+    "object_f1_motion_s1945": {
+      "value": 0.518919,
+      "unit": "1",
+      "n": 24,
+      "ci": {
+        "low": 0.427348,
+        "high": 0.599678,
+        "level": 0.95
+      }
+    },
+    "oversplit_rate_motion_s1945": {
+      "value": 0.133333,
+      "unit": "1",
+      "n": 15,
+      "ci": {
+        "low": 0.0,
+        "high": 0.428571,
+        "level": 0.95
+      }
+    },
+    "merge_rate_motion_s1945": {
+      "value": 0.258537,
+      "unit": "1",
+      "n": 410,
+      "ci": {
+        "low": 0.205882,
+        "high": 0.323735,
+        "level": 0.95
+      }
+    },
+    "object_f1_motion_table_s1945": {
+      "value": 0.47255,
+      "unit": "1",
+      "n": 24,
+      "ci": {
+        "low": 0.37945,
+        "high": 0.557116,
+        "level": 0.95
+      }
+    },
+    "oversplit_rate_motion_table_s1945": {
+      "value": 0.133333,
+      "unit": "1",
+      "n": 15,
+      "ci": {
+        "low": 0.0,
+        "high": 0.4,
+        "level": 0.95
+      }
+    },
+    "merge_rate_motion_table_s1945": {
+      "value": 0.252427,
+      "unit": "1",
+      "n": 412,
+      "ci": {
+        "low": 0.196073,
+        "high": 0.316338,
+        "level": 0.95
+      }
+    },
+    "role_acc_motion_table_s1945": {
+      "value": 0.170588,
+      "unit": "1",
+      "n": 340
+    },
+    "unseen_code_rate_s1945": {
+      "value": 0.802557,
+      "unit": "1",
+      "n": 704
+    },
+    "hidden_rate_s1945": {
+      "value": 0.392529,
+      "unit": "1",
+      "n": 1526,
+      "ci": {
+        "low": 0.317198,
+        "high": 0.480607,
+        "level": 0.95
+      }
+    },
+    "unsprited_object_rate_s1945": {
+      "value": 0.0,
+      "unit": "1",
+      "n": 653,
+      "ci": {
+        "low": 0.0,
+        "high": 0.0,
+        "level": 0.95
+      }
+    },
+    "relabel_object_f1": {
+      "value": 0.871795,
+      "unit": "1",
+      "n": 6
+    },
+    "table_merge_pairs_gunbird_attract": {
+      "value": 4.0,
+      "unit": "pairs",
+      "n": 12
+    },
+    "table_split_pairs_gunbird_attract": {
+      "value": 28.0,
+      "unit": "pairs",
+      "n": 12
+    },
+    "table_merge_pairs_gunbird_random-play": {
+      "value": 0.0,
+      "unit": "pairs",
+      "n": 12
+    },
+    "table_split_pairs_gunbird_random-play": {
+      "value": 140.0,
+      "unit": "pairs",
+      "n": 12
+    },
+    "fail_singleton_gunbird_fn_multi": {
+      "value": 1.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "fail_singleton_gunbird_fn_single": {
+      "value": 0.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "fail_singleton_gunbird_fp_hidden_only": {
+      "value": 438.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "fail_singleton_gunbird_fp_other": {
+      "value": 0.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "fail_singleton_gunbird_fp_with_gt": {
+      "value": 23.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "oracle_vis_object_f1_singleton_gunbird": {
+      "value": 0.969072,
+      "unit": "1",
+      "n": 24,
+      "ci": {
+        "low": 0.922221,
+        "high": 0.995475,
+        "level": 0.95
+      }
+    },
+    "oracle_vis_merge_rate_singleton_gunbird": {
+      "value": 0.0,
+      "unit": "1",
+      "n": 399
+    },
+    "oracle_vis_oversplit_rate_singleton_gunbird": {
+      "value": 1.0,
+      "unit": "1",
+      "n": 7
+    },
+    "object_f1_singleton_gunbird_attract": {
+      "value": 0.314779,
+      "unit": "1",
+      "n": 12
+    },
+    "object_f1_singleton_gunbird_random-play": {
+      "value": 0.848485,
+      "unit": "1",
+      "n": 12
+    },
+    "recall_singleton_gunbird_player": {
+      "value": 1.0,
+      "unit": "1",
+      "n": 14
+    },
+    "recall_singleton_gunbird_player_shot": {
+      "value": 1.0,
+      "unit": "1",
+      "n": 38
+    },
+    "recall_singleton_gunbird_enemy": {
+      "value": 0.984615,
+      "unit": "1",
+      "n": 65
+    },
+    "recall_singleton_gunbird_enemy_bullet": {
+      "value": 1.0,
+      "unit": "1",
+      "n": 77
+    },
+    "recall_singleton_gunbird_pickup": {
+      "value": 1.0,
+      "unit": "1",
+      "n": 63
+    },
+    "recall_singleton_gunbird_effect": {
+      "value": 1.0,
+      "unit": "1",
+      "n": 114
+    },
+    "recall_singleton_gunbird_other": {
+      "value": 1.0,
+      "unit": "1",
+      "n": 6
+    },
+    "fail_spatial_gunbird_fn_multi": {
+      "value": 0.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "fail_spatial_gunbird_fn_single": {
+      "value": 164.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "fail_spatial_gunbird_fp_hidden_only": {
+      "value": 127.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "fail_spatial_gunbird_fp_other": {
+      "value": 3.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "fail_spatial_gunbird_fp_with_gt": {
+      "value": 30.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "oracle_vis_object_f1_spatial_gunbird": {
+      "value": 0.691438,
+      "unit": "1",
+      "n": 24,
+      "ci": {
+        "low": 0.603112,
+        "high": 0.784938,
+        "level": 0.95
+      }
+    },
+    "oracle_vis_merge_rate_spatial_gunbird": {
+      "value": 0.194215,
+      "unit": "1",
+      "n": 242
+    },
+    "oracle_vis_oversplit_rate_spatial_gunbird": {
+      "value": 0.571429,
+      "unit": "1",
+      "n": 7
+    },
+    "object_f1_spatial_gunbird_attract": {
+      "value": 0.331754,
+      "unit": "1",
+      "n": 12
+    },
+    "object_f1_spatial_gunbird_random-play": {
+      "value": 0.660482,
+      "unit": "1",
+      "n": 12
+    },
+    "recall_spatial_gunbird_player": {
+      "value": 0.928571,
+      "unit": "1",
+      "n": 14
+    },
+    "recall_spatial_gunbird_player_shot": {
+      "value": 0.342105,
+      "unit": "1",
+      "n": 38
+    },
+    "recall_spatial_gunbird_enemy": {
+      "value": 0.753846,
+      "unit": "1",
+      "n": 65
+    },
+    "recall_spatial_gunbird_enemy_bullet": {
+      "value": 0.649351,
+      "unit": "1",
+      "n": 77
+    },
+    "recall_spatial_gunbird_pickup": {
+      "value": 0.634921,
+      "unit": "1",
+      "n": 63
+    },
+    "recall_spatial_gunbird_effect": {
+      "value": 0.394737,
+      "unit": "1",
+      "n": 114
+    },
+    "recall_spatial_gunbird_other": {
+      "value": 0.5,
+      "unit": "1",
+      "n": 6
+    },
+    "fail_motion_gunbird_fn_multi": {
+      "value": 0.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "fail_motion_gunbird_fn_single": {
+      "value": 143.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "fail_motion_gunbird_fp_hidden_only": {
+      "value": 129.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "fail_motion_gunbird_fp_other": {
+      "value": 3.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "fail_motion_gunbird_fp_with_gt": {
+      "value": 29.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "oracle_vis_object_f1_motion_gunbird": {
+      "value": 0.735524,
+      "unit": "1",
+      "n": 24,
+      "ci": {
+        "low": 0.636666,
+        "high": 0.832716,
+        "level": 0.95
+      }
+    },
+    "oracle_vis_merge_rate_motion_gunbird": {
+      "value": 0.167939,
+      "unit": "1",
+      "n": 262
+    },
+    "oracle_vis_oversplit_rate_motion_gunbird": {
+      "value": 0.571429,
+      "unit": "1",
+      "n": 7
+    },
+    "object_f1_motion_gunbird_attract": {
+      "value": 0.345794,
+      "unit": "1",
+      "n": 12
+    },
+    "object_f1_motion_gunbird_random-play": {
+      "value": 0.706093,
+      "unit": "1",
+      "n": 12
+    },
+    "recall_motion_gunbird_player": {
+      "value": 0.928571,
+      "unit": "1",
+      "n": 14
+    },
+    "recall_motion_gunbird_player_shot": {
+      "value": 0.394737,
+      "unit": "1",
+      "n": 38
+    },
+    "recall_motion_gunbird_enemy": {
+      "value": 0.753846,
+      "unit": "1",
+      "n": 65
+    },
+    "recall_motion_gunbird_enemy_bullet": {
+      "value": 0.74026,
+      "unit": "1",
+      "n": 77
+    },
+    "recall_motion_gunbird_pickup": {
+      "value": 0.730159,
+      "unit": "1",
+      "n": 63
+    },
+    "recall_motion_gunbird_effect": {
+      "value": 0.447368,
+      "unit": "1",
+      "n": 114
+    },
+    "recall_motion_gunbird_other": {
+      "value": 0.5,
+      "unit": "1",
+      "n": 6
+    },
+    "fail_motion_table_gunbird_fn_multi": {
+      "value": 0.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "fail_motion_table_gunbird_fn_single": {
+      "value": 143.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "fail_motion_table_gunbird_fp_hidden_only": {
+      "value": 131.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "fail_motion_table_gunbird_fp_other": {
+      "value": 3.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "fail_motion_table_gunbird_fp_with_gt": {
+      "value": 29.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "oracle_vis_object_f1_motion_table_gunbird": {
+      "value": 0.735524,
+      "unit": "1",
+      "n": 24,
+      "ci": {
+        "low": 0.631797,
+        "high": 0.831506,
+        "level": 0.95
+      }
+    },
+    "oracle_vis_merge_rate_motion_table_gunbird": {
+      "value": 0.167939,
+      "unit": "1",
+      "n": 262
+    },
+    "oracle_vis_oversplit_rate_motion_table_gunbird": {
+      "value": 0.571429,
+      "unit": "1",
+      "n": 7
+    },
+    "object_f1_motion_table_gunbird_attract": {
+      "value": 0.345794,
+      "unit": "1",
+      "n": 12
+    },
+    "object_f1_motion_table_gunbird_random-play": {
+      "value": 0.703571,
+      "unit": "1",
+      "n": 12
+    },
+    "recall_motion_table_gunbird_player": {
+      "value": 0.928571,
+      "unit": "1",
+      "n": 14
+    },
+    "recall_motion_table_gunbird_player_shot": {
+      "value": 0.394737,
+      "unit": "1",
+      "n": 38
+    },
+    "recall_motion_table_gunbird_enemy": {
+      "value": 0.753846,
+      "unit": "1",
+      "n": 65
+    },
+    "recall_motion_table_gunbird_enemy_bullet": {
+      "value": 0.74026,
+      "unit": "1",
+      "n": 77
+    },
+    "recall_motion_table_gunbird_pickup": {
+      "value": 0.730159,
+      "unit": "1",
+      "n": 63
+    },
+    "recall_motion_table_gunbird_effect": {
+      "value": 0.447368,
+      "unit": "1",
+      "n": 114
+    },
+    "recall_motion_table_gunbird_other": {
+      "value": 0.5,
+      "unit": "1",
+      "n": 6
+    },
+    "hidden_pure_code_share_gunbird": {
+      "value": 0.885845,
+      "unit": "1",
+      "n": 438
+    },
+    "hidden_top_code_share_gunbird": {
+      "value": 0.070776,
+      "unit": "1",
+      "n": 438
+    },
+    "codes_mixed_visibility_gunbird": {
+      "value": 32.0,
+      "unit": "codes",
+      "n": 387
+    },
+    "sweep_object_f1_motion_gunbird_gap0_vel0": {
+      "value": 0.653216,
+      "unit": "1",
+      "n": 24
+    },
+    "sweep_object_f1_motion_gunbird_gap0_vel1": {
+      "value": 0.609819,
+      "unit": "1",
+      "n": 24
+    },
+    "sweep_object_f1_motion_gunbird_gap0_vel2": {
+      "value": 0.587927,
+      "unit": "1",
+      "n": 24
+    },
+    "sweep_object_f1_motion_gunbird_gap1_vel0": {
+      "value": 0.648101,
+      "unit": "1",
+      "n": 24
+    },
+    "sweep_object_f1_motion_gunbird_gap1_vel1": {
+      "value": 0.606218,
+      "unit": "1",
+      "n": 24
+    },
+    "sweep_object_f1_motion_gunbird_gap1_vel2": {
+      "value": 0.57971,
+      "unit": "1",
+      "n": 24
+    },
+    "sweep_object_f1_motion_gunbird_gap2_vel0": {
+      "value": 0.642948,
+      "unit": "1",
+      "n": 24
+    },
+    "sweep_object_f1_motion_gunbird_gap2_vel1": {
+      "value": 0.596354,
+      "unit": "1",
+      "n": 24
+    },
+    "sweep_object_f1_motion_gunbird_gap2_vel2": {
+      "value": 0.569536,
+      "unit": "1",
+      "n": 24
+    },
+    "sweep_object_f1_motion_gunbird_gap4_vel0": {
+      "value": 0.616967,
+      "unit": "1",
+      "n": 24
+    },
+    "sweep_object_f1_motion_gunbird_gap4_vel1": {
+      "value": 0.569921,
+      "unit": "1",
+      "n": 24
+    },
+    "sweep_object_f1_motion_gunbird_gap4_vel2": {
+      "value": 0.539597,
+      "unit": "1",
+      "n": 24
+    },
+    "gt_objects_gunbird": {
+      "value": 377.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "gt_multi_sprite_objects_gunbird": {
+      "value": 7.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "labelled_visible_sprites_gunbird": {
+      "value": 990.0,
+      "unit": "sprites",
+      "n": 24
+    },
+    "table_merge_pairs_s1945_attract": {
+      "value": 0.0,
+      "unit": "pairs",
+      "n": 12
+    },
+    "table_split_pairs_s1945_attract": {
+      "value": 53.0,
+      "unit": "pairs",
+      "n": 12
+    },
+    "table_merge_pairs_s1945_random-play": {
+      "value": 23.0,
+      "unit": "pairs",
+      "n": 12
+    },
+    "table_split_pairs_s1945_random-play": {
+      "value": 93.0,
+      "unit": "pairs",
+      "n": 12
+    },
+    "fail_singleton_s1945_fn_multi": {
+      "value": 7.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "fail_singleton_s1945_fn_single": {
+      "value": 0.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "fail_singleton_s1945_fp_hidden_only": {
+      "value": 598.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "fail_singleton_s1945_fp_other": {
+      "value": 0.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "fail_singleton_s1945_fp_with_gt": {
+      "value": 59.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "oracle_vis_object_f1_singleton_s1945": {
+      "value": 0.9521,
+      "unit": "1",
+      "n": 24,
+      "ci": {
+        "low": 0.887918,
+        "high": 0.986755,
+        "level": 0.95
+      }
+    },
+    "oracle_vis_merge_rate_singleton_s1945": {
+      "value": 0.0,
+      "unit": "1",
+      "n": 704
+    },
+    "oracle_vis_oversplit_rate_singleton_s1945": {
+      "value": 1.0,
+      "unit": "1",
+      "n": 15
+    },
+    "object_f1_singleton_s1945_attract": {
+      "value": 0.530955,
+      "unit": "1",
+      "n": 12
+    },
+    "object_f1_singleton_s1945_random-play": {
+      "value": 0.783649,
+      "unit": "1",
+      "n": 12
+    },
+    "recall_singleton_s1945_player": {
+      "value": 1.0,
+      "unit": "1",
+      "n": 50
+    },
+    "recall_singleton_s1945_player_shot": {
+      "value": 0.982609,
+      "unit": "1",
+      "n": 115
+    },
+    "recall_singleton_s1945_enemy": {
+      "value": 0.9875,
+      "unit": "1",
+      "n": 160
+    },
+    "recall_singleton_s1945_enemy_bullet": {
+      "value": 1.0,
+      "unit": "1",
+      "n": 156
+    },
+    "recall_singleton_s1945_pickup": {
+      "value": 1.0,
+      "unit": "1",
+      "n": 57
+    },
+    "recall_singleton_s1945_effect": {
+      "value": 1.0,
+      "unit": "1",
+      "n": 105
+    },
+    "recall_singleton_s1945_other": {
+      "value": 0.7,
+      "unit": "1",
+      "n": 10
+    },
+    "fail_spatial_s1945_fn_multi": {
+      "value": 4.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "fail_spatial_s1945_fn_single": {
+      "value": 348.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "fail_spatial_s1945_fp_hidden_only": {
+      "value": 153.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "fail_spatial_s1945_fp_other": {
+      "value": 72.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "fail_spatial_s1945_fp_with_gt": {
+      "value": 82.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "oracle_vis_object_f1_spatial_s1945": {
+      "value": 0.602899,
+      "unit": "1",
+      "n": 24,
+      "ci": {
+        "low": 0.505776,
+        "high": 0.697721,
+        "level": 0.95
+      }
+    },
+    "oracle_vis_merge_rate_spatial_s1945": {
+      "value": 0.26178,
+      "unit": "1",
+      "n": 382
+    },
+    "oracle_vis_oversplit_rate_spatial_s1945": {
+      "value": 0.133333,
+      "unit": "1",
+      "n": 15
+    },
+    "object_f1_spatial_s1945_attract": {
+      "value": 0.346516,
+      "unit": "1",
+      "n": 12
+    },
+    "object_f1_spatial_s1945_random-play": {
+      "value": 0.572603,
+      "unit": "1",
+      "n": 12
+    },
+    "recall_spatial_s1945_player": {
+      "value": 0.46,
+      "unit": "1",
+      "n": 50
+    },
+    "recall_spatial_s1945_player_shot": {
+      "value": 0.565217,
+      "unit": "1",
+      "n": 115
+    },
+    "recall_spatial_s1945_enemy": {
+      "value": 0.2875,
+      "unit": "1",
+      "n": 160
+    },
+    "recall_spatial_s1945_enemy_bullet": {
+      "value": 0.525641,
+      "unit": "1",
+      "n": 156
+    },
+    "recall_spatial_s1945_pickup": {
+      "value": 0.54386,
+      "unit": "1",
+      "n": 57
+    },
+    "recall_spatial_s1945_effect": {
+      "value": 0.447619,
+      "unit": "1",
+      "n": 105
+    },
+    "recall_spatial_s1945_other": {
+      "value": 0.7,
+      "unit": "1",
+      "n": 10
+    },
+    "fail_motion_s1945_fn_multi": {
+      "value": 4.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "fail_motion_s1945_fn_single": {
+      "value": 313.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "fail_motion_s1945_fp_hidden_only": {
+      "value": 158.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "fail_motion_s1945_fp_other": {
+      "value": 73.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "fail_motion_s1945_fp_with_gt": {
+      "value": 75.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "oracle_vis_object_f1_motion_s1945": {
+      "value": 0.650988,
+      "unit": "1",
+      "n": 24,
+      "ci": {
+        "low": 0.541328,
+        "high": 0.753797,
+        "level": 0.95
+      }
+    },
+    "oracle_vis_merge_rate_motion_s1945": {
+      "value": 0.229268,
+      "unit": "1",
+      "n": 410
+    },
+    "oracle_vis_oversplit_rate_motion_s1945": {
+      "value": 0.133333,
+      "unit": "1",
+      "n": 15
+    },
+    "object_f1_motion_s1945_attract": {
+      "value": 0.397086,
+      "unit": "1",
+      "n": 12
+    },
+    "object_f1_motion_s1945_random-play": {
+      "value": 0.608579,
+      "unit": "1",
+      "n": 12
+    },
+    "recall_motion_s1945_player": {
+      "value": 0.5,
+      "unit": "1",
+      "n": 50
+    },
+    "recall_motion_s1945_player_shot": {
+      "value": 0.643478,
+      "unit": "1",
+      "n": 115
+    },
+    "recall_motion_s1945_enemy": {
+      "value": 0.325,
+      "unit": "1",
+      "n": 160
+    },
+    "recall_motion_s1945_enemy_bullet": {
+      "value": 0.576923,
+      "unit": "1",
+      "n": 156
+    },
+    "recall_motion_s1945_pickup": {
+      "value": 0.701754,
+      "unit": "1",
+      "n": 57
+    },
+    "recall_motion_s1945_effect": {
+      "value": 0.457143,
+      "unit": "1",
+      "n": 105
+    },
+    "recall_motion_s1945_other": {
+      "value": 0.7,
+      "unit": "1",
+      "n": 10
+    },
+    "fail_motion_table_s1945_fn_multi": {
+      "value": 4.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "fail_motion_table_s1945_fn_single": {
+      "value": 309.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "fail_motion_table_s1945_fp_hidden_only": {
+      "value": 327.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "fail_motion_table_s1945_fp_other": {
+      "value": 46.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "fail_motion_table_s1945_fp_with_gt": {
+      "value": 73.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "oracle_vis_object_f1_motion_table_s1945": {
+      "value": 0.655399,
+      "unit": "1",
+      "n": 24,
+      "ci": {
+        "low": 0.549842,
+        "high": 0.756704,
+        "level": 0.95
+      }
+    },
+    "oracle_vis_merge_rate_motion_table_s1945": {
+      "value": 0.225728,
+      "unit": "1",
+      "n": 412
+    },
+    "oracle_vis_oversplit_rate_motion_table_s1945": {
+      "value": 0.133333,
+      "unit": "1",
+      "n": 15
+    },
+    "object_f1_motion_table_s1945_attract": {
+      "value": 0.315186,
+      "unit": "1",
+      "n": 12
+    },
+    "object_f1_motion_table_s1945_random-play": {
+      "value": 0.620783,
+      "unit": "1",
+      "n": 12
+    },
+    "recall_motion_table_s1945_player": {
+      "value": 0.5,
+      "unit": "1",
+      "n": 50
+    },
+    "recall_motion_table_s1945_player_shot": {
+      "value": 0.643478,
+      "unit": "1",
+      "n": 115
+    },
+    "recall_motion_table_s1945_enemy": {
+      "value": 0.35,
+      "unit": "1",
+      "n": 160
+    },
+    "recall_motion_table_s1945_enemy_bullet": {
+      "value": 0.576923,
+      "unit": "1",
+      "n": 156
+    },
+    "recall_motion_table_s1945_pickup": {
+      "value": 0.701754,
+      "unit": "1",
+      "n": 57
+    },
+    "recall_motion_table_s1945_effect": {
+      "value": 0.457143,
+      "unit": "1",
+      "n": 105
+    },
+    "recall_motion_table_s1945_other": {
+      "value": 0.7,
+      "unit": "1",
+      "n": 10
+    },
+    "hidden_pure_code_share_s1945": {
+      "value": 0.193656,
+      "unit": "1",
+      "n": 599
+    },
+    "hidden_top_code_share_s1945": {
+      "value": 0.669449,
+      "unit": "1",
+      "n": 599
+    },
+    "codes_mixed_visibility_s1945": {
+      "value": 35.0,
+      "unit": "codes",
+      "n": 378
+    },
+    "sweep_object_f1_motion_s1945_gap0_vel0": {
+      "value": 0.593681,
+      "unit": "1",
+      "n": 24
+    },
+    "sweep_object_f1_motion_s1945_gap0_vel1": {
+      "value": 0.53681,
+      "unit": "1",
+      "n": 24
+    },
+    "sweep_object_f1_motion_s1945_gap0_vel2": {
+      "value": 0.513975,
+      "unit": "1",
+      "n": 24
+    },
+    "sweep_object_f1_motion_s1945_gap1_vel0": {
+      "value": 0.580502,
+      "unit": "1",
+      "n": 24
+    },
+    "sweep_object_f1_motion_s1945_gap1_vel1": {
+      "value": 0.518919,
+      "unit": "1",
+      "n": 24
+    },
+    "sweep_object_f1_motion_s1945_gap1_vel2": {
+      "value": 0.494523,
+      "unit": "1",
+      "n": 24
+    },
+    "sweep_object_f1_motion_s1945_gap2_vel0": {
+      "value": 0.564217,
+      "unit": "1",
+      "n": 24
+    },
+    "sweep_object_f1_motion_s1945_gap2_vel1": {
+      "value": 0.501943,
+      "unit": "1",
+      "n": 24
+    },
+    "sweep_object_f1_motion_s1945_gap2_vel2": {
+      "value": 0.477165,
+      "unit": "1",
+      "n": 24
+    },
+    "sweep_object_f1_motion_s1945_gap4_vel0": {
+      "value": 0.52536,
+      "unit": "1",
+      "n": 24
+    },
+    "sweep_object_f1_motion_s1945_gap4_vel1": {
+      "value": 0.441413,
+      "unit": "1",
+      "n": 24
+    },
+    "sweep_object_f1_motion_s1945_gap4_vel2": {
+      "value": 0.412388,
+      "unit": "1",
+      "n": 24
+    },
+    "gt_objects_s1945": {
+      "value": 653.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "gt_multi_sprite_objects_s1945": {
+      "value": 15.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "labelled_visible_sprites_s1945": {
+      "value": 1526.0,
+      "unit": "sprites",
+      "n": 24
+    },
+    "label_seconds_median": {
+      "value": 48.5,
+      "unit": "s",
+      "n": 56
+    },
+    "label_seconds_total": {
+      "value": 3228.9,
+      "unit": "s",
+      "n": 56
+    },
+    "label_first_suggestion_order_position": {
+      "value": 12.0,
+      "unit": "position",
+      "n": 56
+    },
+    "label_frames_with_suggestions": {
+      "value": 38.0,
+      "unit": "frames",
+      "n": 56
+    },
+    "label_suggestions_offered": {
+      "value": 584.0,
+      "unit": "sprites",
+      "n": 1992
+    },
+    "label_suggestions_unchanged_share": {
+      "value": 0.958904,
+      "unit": "1",
+      "n": 584
+    },
+    "label_suggestions_accepted_with_a_share": {
+      "value": 0.811644,
+      "unit": "1",
+      "n": 584
+    },
+    "label_forced_hidden_gunbird": {
+      "value": 0.0,
+      "unit": "sprites",
+      "n": 591
+    },
+    "label_forced_hidden_share_gunbird": {
+      "value": 0.0,
+      "unit": "1",
+      "n": 591
+    },
+    "label_forced_hidden_s1945": {
+      "value": 0.0,
+      "unit": "sprites",
+      "n": 658
+    },
+    "label_forced_hidden_share_s1945": {
+      "value": 0.0,
+      "unit": "1",
+      "n": 658
+    },
+    "capture_mean_visible_gunbird_attract": {
+      "value": 33.023894,
+      "unit": "sprites",
+      "n": 8998
+    },
+    "capture_mean_motion_objects_gunbird_attract": {
+      "value": 13.463436,
+      "unit": "objects",
+      "n": 8998
+    },
+    "capture_flicker_share_gunbird_attract": {
+      "value": 0.038095,
+      "unit": "1",
+      "n": 297149
+    },
+    "capture_mean_visible_gunbird_random-play": {
+      "value": 39.474661,
+      "unit": "sprites",
+      "n": 8998
+    },
+    "capture_mean_motion_objects_gunbird_random-play": {
+      "value": 21.966326,
+      "unit": "objects",
+      "n": 8998
+    },
+    "capture_flicker_share_gunbird_random-play": {
+      "value": 0.080807,
+      "unit": "1",
+      "n": 355193
+    },
+    "capture_mean_visible_s1945_attract": {
+      "value": 72.629584,
+      "unit": "sprites",
+      "n": 8998
+    },
+    "capture_mean_motion_objects_s1945_attract": {
+      "value": 22.017893,
+      "unit": "objects",
+      "n": 8998
+    },
+    "capture_flicker_share_s1945_attract": {
+      "value": 0.048643,
+      "unit": "1",
+      "n": 653521
+    },
+    "capture_mean_visible_s1945_random-play": {
+      "value": 55.548455,
+      "unit": "sprites",
+      "n": 8998
+    },
+    "capture_mean_motion_objects_s1945_random-play": {
+      "value": 27.720716,
+      "unit": "objects",
+      "n": 8998
+    },
+    "capture_flicker_share_s1945_random-play": {
+      "value": 0.06262,
+      "unit": "1",
+      "n": 499825
+    }
+  },
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "wall_clock_s": 40.1,
+  "env": {
+    "python": "3.9.6",
+    "os": "macOS 26.6.2 arm64",
+    "packages": [
+      "attrs==26.1.0",
+      "exceptiongroup==1.3.2",
+      "hypothesis==6.141.1",
+      "numpy==2.0.2",
+      "scipy==1.13.1",
+      "sortedcontainers==2.4.0",
+      "typing_extensions==4.16.0",
+      "zstandard==0.25.0"
+    ],
+    "gpu": null
+  }
+}
