@@ -51,7 +51,7 @@ present and in this order. `templates/paper-note.md` is the starting point, and
 
 A section with nothing to say holds `- none`. A `skimmed` note may hold `- not read yet` in
 `Problem`, `Method`, `Assumptions`, `Implementation notes` and `Limitations / open questions`;
-`TL;DR` and `Claims` are always filled in. When `Assumptions` holds `- not read yet`, the claims
+`TL;DR` and `Claims` are always filled in (never `- none` or `- not read yet`). When `Assumptions` holds `- not read yet`, the claims
 carry no assumption lists: their conditions are unrecorded, not absent, so nothing may treat
 those claims as unconditional. A later full reading fills the section in and adds the lists.
 
@@ -109,7 +109,8 @@ YAML library (and the same subset is used by experiment plans, `docs/experiments
 - a value wrapped in double quotes has them removed (`\"` inside is a literal quote); quote a
   value that starts with `[` or `"` but isn't a list;
 - a value starting with `[` and ending with `]` is a list; items are separated by commas and
-  trimmed, and an item containing a comma is double-quoted; `[]` is the empty list;
+  trimmed, and an item containing a comma is double-quoted; a `"` opens a quoted item only at
+  the item's start, so elsewhere it is literal (`Linxi "Jim" Fan`); `[]` is the empty list;
 - there are no comments: `#` is an ordinary character (`example2000jittered#C1`).
 
 ### Assumptions
@@ -153,7 +154,8 @@ One claim per line under `## Claims`:
 - C1: <the claim, paraphrased with its numbers and conditions> [<assumption ids>] (<reference>)
 ```
 The line ends with the assumption list and the reference group, optionally followed by a
-single `.`.
+single `.`. A long line may wrap at about 100 columns: an indented line that doesn't start with
+`- ` continues the item above it, here and in every `- ` list of a note (Assumptions, Related).
 - **The assumption list** is the bracketed group just before the reference group: the ids from
   `## Assumptions` that this claim relies on, comma-separated in id order (`[A1, A3]`), or `[]`
   when it rests on no condition another setting could break. Every claim that isn't withdrawn
@@ -170,10 +172,12 @@ single `.`.
 - **The reference** is the last parenthesized group on the line (it contains no parentheses
   itself; the claim text before it may) and holds at least a page or a section. Its parts are
   separated by commas, from: `p. N`, `pp. N–M` (or `N-M`), `Sec. X`, `Eq. X`, `Fig. X`, `Table X`,
-  `Alg. X`, `App. X`. `kb.py check` rejects a claim without one. Page numbers `N` and `M` are
+  `Alg. X`, `App. X`, `Prop. X`, `Thm. X`, `Lemma X`, `footnote X`, `Abstract`. A page, a `Sec.`
+  or `Abstract` counts as the page or section. `kb.py check` rejects a claim without one. Page numbers `N` and `M` are
   digits. A label `X` is written as the paper prints it: arabic or Roman numerals and capital
-  letters, joined by `.` or `-`, with an optional lowercase sub-label (`Sec. 3.2.1`,
-  `Sec. VI-E`, `Sec. III-C7`, `Table III`, `Table 1c`, `Fig. 9a`, `App. A.2`).
+  letters, joined by `.` or `-`, with an optional one-letter sub-label (`Sec. 3.2.1`,
+  `Sec. VI-E`, `Sec. III-C7`, `Table III`, `Table 1c`, `Fig. 9a`, `Fig. 3A`, `App. A.2`). A
+  caption is cited as its figure or table (`Fig. 6`).
 - **Page numbers** are PDF pages counted from 1, the numbers the Read tool's `pages` parameter
   takes, not the page numbers printed on the paper; a reviewer must be able to open the page
   directly.
@@ -187,7 +191,8 @@ Reference examples (`kb.py check` rejects the right-hand column):
 | `(Sec. 3, p. 3)`: parts separated by commas | `(Sec. 3; p. 3)`: no `;` anywhere in the group |
 | `(p. 16, p. 19)`: two pages that aren't adjacent | `(pp. 16, 19)` |
 | `(Fig. 3a, Fig. 3b)`, `(Sec. 3, Sec. 4)`: one singular keyword per part | `(Figs. 3a-b)`, `(Fig. 3a-b)`, `(Secs. 3-4)` |
-| `Theorem 2 bounds … (Sec. 3.3, p. 7)`: name the theorem in the text | `(Theorem 2)`, `(Thm. 2)`, `(Lemma 1)`: not keywords |
+| `(Thm. 2, Sec. 3.3, p. 7)`, `(Lemma 1, p. 4)`, `(Prop. 1, p. 4)` | `(Theorem 2, p. 7)`, `(Thm. 2)`: `Thm.` is the keyword, and a page or section is needed |
+| `(Fig. 6, p. 5)` for its caption | `(Fig. 6 caption, p. 5)` |
 | `(p. 7)` for a section the paper doesn't number | `(Sec. Related Work)` |
 
 A range between numbered labels is one part (`Sec. 5.1.3-5.1.4`, `Eq. 16-18`); a range of
@@ -204,7 +209,9 @@ its source:
 ```
 - <value or decision> (source: <reference in this paper | [[other-id]] | authors' code <url>@<commit> | assumption>)
 ```
-A value with `source: assumption` is the reader's guess and is labelled as one.
+A value with `source: assumption` is the reader's guess and is labelled as one. `kb.py check`
+rejects an item without `(source: `; an indented `- ` sub-item shares its parent's source, and a
+parent with no source of its own passes only when each of its sub-items gives one.
 
 ### Links and Related
 
@@ -222,7 +229,8 @@ with it), `related` (anything else worth following). Reverse links aren't writte
 
 **Notes written in parallel.** Notes from one batch are on separate branches, and a link must
 resolve when its note is checked, so link only notes already on `main` (or on your branch).
-Mention an unmerged sibling in plain text (`Kurin et al. 2021, kurin2021cage, not on main yet`).
+Mention an unmerged sibling in plain text (`Kurin et al. 2021, kurin2021cage, not on main yet`);
+under `## Related` that is a `- ` line with no `[[`, which `kb.py check` accepts as it is.
 One direction is enough, since backlinks show the other: once both are merged, a follow-up
 commit adds the link and its `Related` line to one of them.
 
@@ -254,7 +262,7 @@ It contains, in order:
    by id. Tags are comma-separated; the TL;DR lines are joined with spaces; `|` in a cell is
    escaped as `\|`;
 3. `## Experiments`: a table `| experiment | status | claims | verdicts |`, one row per
-   experiment, sorted by id. `claims` lists full claim ids; `verdicts` lists
+   experiment, sorted by id. `claims` lists full claim ids in id order; `verdicts` lists
    `<claim id> <verdict>` pairs from `results.json`, or is empty.
 
 `_*.md` examples are left out of both tables.
@@ -334,24 +342,42 @@ except that its id needn't match the file name and its links needn't resolve; `k
 
 ## Tools
 
-`tools/kb` (entry point `kb.py` at the repo root) is stdlib-only Python for 3.9 and later. It is
-not written yet; until it is, follow these formats by hand. Planned commands:
-- `kb.py check`: validates the frontmatter, ids, links, claim references and their stability
-  (against `origin/main`), the assumptions (unique ids in order, stable against `origin/main`
+`tools/kb` (entry point `kb.py` at the repo root) is stdlib-only Python for 3.9 and later. Its
+tests are `python3 -m unittest discover -s tools/kb/tests -t tools`; they use `_example.md` as the
+known-good note and edit it into one bad fixture per rejection. Commands:
+- `kb.py check [--base <ref>]`: validates the frontmatter, ids, links, claim references and their stability
+  (against the base), the assumptions (unique ids in order, stable against the base
   like claim ids; every claim that isn't withdrawn has a list, unless the section holds
   `- not read yet`; lists name only defined ids, and none withdrawn unless the claim is; a note
   without the section fails, "Note format"), topics'
-  compatibility blocks (each claim's assumptions match its note's list, the union line is the
-  table's assumptions plus the `Assume` entries, gap rows name union members or `<claim> / all`
-  and have a valid status and closing kind, "Combining claims"), note length, the
-  `verified` rule, experiment plans and results (including their input fingerprints,
-  `docs/experiments.md`), and that generated content is current;
-- `kb.py index [--check]`: regenerates `INDEX.md` and the `Experiments` blocks; `--check` exits
-  non-zero when they are stale;
-- `kb.py new paper <id>`, `kb.py new experiment <slug>`: scaffold from `templates/`;
-- `kb.py search <query> [--tag t] [--status s] [--limit n]`: prints `id §section L<line>: snippet`;
-- `kb.py show <id>`: frontmatter, heading outline with line numbers, claims and backlinks,
-  without the body.
+  compatibility blocks (an `Assume:` list, each claim's assumptions match its note's list, the
+  union line is the table's assumptions plus the `Assume` entries, gap rows name union members
+  from different sources or `<claim> / all` and have a valid status and closing kind, every
+  `not read yet` claim has its `/ all` row with status `unverified`, and a gaps table has rows,
+  "Combining claims"; whether a pair left out is plainly compatible is the reviewer's call),
+  implementation notes' sources, note length, the
+  `verified` rule, experiment plans and results (including their input fingerprints and `eval`
+  blocks, `docs/experiments.md`), and that generated content is current. It prints
+  `path:line: message` per problem and a count, and exits 1 on any error (warnings, such as a
+  long note, don't fail). The base defaults to `origin/main`; ids are compared at the merge
+  base of `HEAD` and the base, so notes that reached the base after the branch forked don't
+  count as deleted; `--base none` skips the stability check;
+- `kb.py index [--check]`: regenerates `INDEX.md` and the `Experiments` blocks; `--check` writes
+  nothing, prints `stale: <path>` per out-of-date file and exits 1 when any is stale;
+- `kb.py new paper <id>`, `kb.py new experiment <slug>`: scaffold from `templates/` with the id
+  filled in (an experiment's is today's date plus the slug), refusing a bad id or an existing file;
+- `kb.py search <query> [--tag t] [--status s] [--limit n]`: prints `id §section L<line>: snippet`
+  for lines of notes and topics that hold every term (case-insensitive); the section is the
+  nearest `##` or `###` heading, `frontmatter` or `title`; `--limit` defaults to 20, 0 for all;
+- `kb.py show <id>`: frontmatter, heading outline with line numbers, claims and backlinks (from
+  notes, topics and experiment plans), without the body.
+
+CI (`.github/workflows/kb.yml`) runs the tests, `kb.py check` and `kb.py index --check` on every
+push and pull request with Python 3.9 and full history. A pull request's base is its target
+branch; a push to `main` compares with the commit `main` was at before the push (and skips the
+stability check when there is none; after a force-push to `main` that commit may be unreachable,
+and the check then fails on the base until the next push); a push to another branch compares
+with `origin/main`.
 
 To find something without loading notes whole: read `INDEX.md`, then `kb.py search`, then
 `kb.py show`, then only the line ranges you need (Grep works as a fallback).

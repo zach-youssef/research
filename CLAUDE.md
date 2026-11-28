@@ -33,5 +33,6 @@ Rules that apply everywhere:
 - Tools target Python 3.9 (the system `python3`) with the standard library only; experiments
   and `lib/gthbaselines` pin their own dependencies.
 
-Open items: `tools/kb`, `tools/fetch_paper.py`, `tools/pdf_pages.swift`, `tools/lab` and CI are
-not written yet. Until they are, follow the formats by hand.
+Check and index with `python3 kb.py check` and `python3 kb.py index` (docs/knowledge-base.md,
+"Tools"); CI runs both. Open items: `tools/fetch_paper.py`, `tools/pdf_pages.swift` and
+`tools/lab` are not written yet.

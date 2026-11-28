@@ -87,7 +87,8 @@ and still reproduce it, either absolute or relative (with `%`):
 - tolerance <metric>: <number>%
 ```
 The tolerance is fixed with the criteria, before the run, so reproduction isn't judged after the
-numbers are known. `kb.py check` rejects a plan missing one. Metrics that no criterion names
+numbers are known. `kb.py check` rejects a plan missing one, except when its `results.json` is
+exploratory: an exploratory run is never reproduced. Metrics that no criterion names
 are reported but not compared when reproducing.
 
 ## results.json
@@ -144,7 +145,8 @@ Written by the run (never by hand-copying numbers), and validated by `kb.py chec
 for a tested claim, has a dirty commit without `exploratory: true`, belongs to a plan
 without `approved:`, or, unless `exploratory: true`, whose `inputs` differ from the current
 commit's (`git rev-parse HEAD:experiments/<id>/<path>`): code changed after the run, so the
-results must be rerun.
+results must be rerun. An `env.gpu` of `null` under a `gpu: yes` plan is an error, and only a
+warning once the plan is `done`, since a finished run's record isn't rewritten.
 
 ### The eval block
 
@@ -189,7 +191,7 @@ The normalisation (`normalisation`):
 |---|---|
 | `name` | `hns` for human-normalised (the HNS analogue on our games), `dns` for DQN-normalised, another name for another pair. |
 | `low_source`, `high_source` | Where each reference comes from: a claim id for a published table (`mnih2015human#C8` and `badia2020agent57#C10` differ for some games), an arm of the block (`runs.random-v1`: the reference is the mean of that arm's `raw` runs), or a `gth reference-scores` output committed in the block's directory (`eval/<key>/human-reference.json`). |
-| `high_statistic` | With a `gth reference-scores` source, which of its per-game values is `high`: `mean` or `median`. Required then, `null` otherwise. |
+| `high_statistic` | With a `gth reference-scores` source for `high`, which of its per-game values is `high`: `mean` or `median`. Required then, `null` otherwise. A reference-scores file as `low_source` always gives its per-game `mean`, as an arm does. |
 | `sha256` | By path, the SHA-256 of every source that is a file in the experiment; `{}` when none is. |
 | `games` | Per game of the protocol, `low` and `high`. |
 
@@ -198,17 +200,27 @@ same name, with `value` the aggregate's `point`, `n` the number of scores it rea
 its arms (runs times games per arm: 12 for a probability of improvement between two arms of 3
 runs on 2 games), and `ci` the aggregate's `low`, `high` and `confidence` as `level`.
 
-`kb.py check` (once written) also rejects an `eval` block whose files don't match their
+`kb.py check` also rejects an `eval` block whose files don't match their
 `sha256`; whose `run.json` has another `protocol_sha1` or `harness`, has `recorded: true`, or
 has an absolute path in `kwargs`; whose `protocol_sha1`, under a preset key, isn't the
 preset's at `harness.git_sha`; whose `raw` scores differ from `run_scores` over the run;
 whose `low` or `high` differ from their source (an arm's mean, or a reference file's
 `high_statistic`, whose `protocol.sha1` must be the block's `protocol_sha1`); whose
-`normalised` scores differ from the table's rescale; or whose `published` entries cite a
-claim that doesn't exist, name another `protocol_sha1`, or, for a `reproduction`, an arm
-whose `variant` isn't the entry's `model`. It also rejects an entry that doesn't match a row
-of the published-numbers table ("Comparisons with published numbers" below), as its rules
-say.
+`normalised` scores differ from the table's rescale; whose aggregate has a null `ci` with more
+than one run per game, or a `ci` with one; whose criterion metrics taken from an aggregate
+aren't copied into `metrics` as above; or whose `published` entries cite a claim that doesn't
+exist, name another `protocol_sha1`, an `aggregate` other than their `compare`'s `statistic`
+or a `normalisation` other than the block's `name` (`raw` when the `compare` reads raw
+scores), or, for a `reproduction`, an arm whose `variant` isn't the entry's `model`. It also
+rejects an entry that doesn't match a row of the published-numbers table ("Comparisons with
+published numbers" below), as its rules say.
+
+The reviewer checks the rest by hand: recomputing `raw` from `run_scores` and the preset's
+`protocol_sha1` at `harness.git_sha` (both need the harness); that every aggregate covers all
+of the protocol's games (the game list is in `protocol.toml`, and Python 3.9's standard library
+has no TOML parser); when the block is required, that an "about" row is never a criterion's
+threshold, and what `results.md` must say (these are in prose: criteria, verdicts and
+`results.md`).
 
 ## Comparisons with published numbers
 
