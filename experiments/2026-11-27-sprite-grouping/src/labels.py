@@ -17,6 +17,15 @@ X6_MAP = {
     "other": "other",
 }
 LABELS_VERSION = 1
+# Role suggestions (added mid-labelling at the user's request, 2026-11-27): a frame label's
+# "suggestions" says whether the labeller offered them on that frame ("on"), withheld them
+# ("off": the blind repeats), or predates them ("before"; filled in by the export for frames
+# saved earlier). Each sprite in an object has "role_source": "user" (a role key) or
+# "suggested" (an accepted suggestion, unchanged), and "suggested": the role offered on it,
+# if any. Gallery entries' "source" is "frames", "gallery" or "suggested" (a neighbour's role).
+SUGGESTIONS = ("on", "off", "before")
+ROLE_SOURCES = ("user", "suggested")
+GALLERY_SOURCES = ("frames", "gallery", "suggested")
 ROLES_VERSION = 1
 
 
@@ -74,6 +83,17 @@ def validate_frame_label(fl, visible_ids):
     for o in fl["objects"]:
         if o["role"] not in ROLES:
             raise ValueError("unknown role %r" % o["role"])
+    role_of = {o["id"]: o["role"] for o in fl["objects"]}
+    if fl.get("suggestions", "before") not in SUGGESTIONS:
+        raise ValueError("bad suggestions %r" % fl.get("suggestions"))
+    for s in fl["sprites"]:
+        src, sug = s.get("role_source", "user"), s.get("suggested")
+        if src not in ROLE_SOURCES or (sug is not None and sug not in ROLES):
+            raise ValueError("sprite %s: bad role_source or suggested" % s["i"])
+        if src == "suggested" and (s.get("hidden") or sug != role_of.get(s.get("object"))):
+            raise ValueError("sprite %s: role_source suggested but its role is not the suggestion" % s["i"])
+        if sug is not None and fl.get("suggestions") != "on":
+            raise ValueError("sprite %s: a suggestion on a frame without suggestions" % s["i"])
     if used != obj_ids:
         raise ValueError("empty object")
     for d in fl.get("drawn", []):
@@ -100,7 +120,7 @@ def validate_roles(r):
             raise ValueError("roles: missing %s" % k)
     seen = set()
     for e in r["entries"]:
-        if e["role"] not in ROLES or e["x6_role"] != X6_MAP[e["role"]] or e["source"] not in ("frames", "gallery"):
+        if e["role"] not in ROLES or e["x6_role"] != X6_MAP[e["role"]] or e["source"] not in GALLERY_SOURCES:
             raise ValueError("roles: bad entry %r" % e)
         k = (int(e["code"]), int(e["palette"]))
         if k in seen:

@@ -211,7 +211,29 @@ def smoke():
     body = {"seconds": 30.0, "sprites": it0["sprites"], "objects": it0["objects"],
             "drawn": [{"native": list(nb), "display": list(__import__("view").box_to_display(nb, "up", (320, 224))), "mode": "up", "role": "enemy"}]}
     fl = server.label_from_post(store, 0, body)
-    assert fl["drawn"] == [{"box": [5, 200, 20, 12], "role": "enemy"}] and fl["sprites"] == it0["sprites"]
+    assert fl["drawn"] == [{"box": [5, 200, 20, 12], "role": "enemy"}]
+    assert fl["sprites"] == [dict(s, role_source="user") if not s["hidden"] else s for s in it0["sprites"]]
+    # role suggestions: with the truth labels as the saved frames, the server suggests each
+    # sprite's own role from the other frames, never on a repeat, and a post that accepts them
+    # is stored with role_source suggested
+    store.saved = lambda k: labels["frames"][k]
+    rep = next(k for k, it in enumerate(fj["order"]) if it["repeat"])
+    recs, ids = store.visible(rep)
+    assert store.suggestions(rep, recs, ids) == {}
+    k0 = next(k for k, it in enumerate(fj["order"]) if not it["repeat"] and not it["practice"])
+    recs, ids = store.visible(k0)
+    sug = store.suggestions(k0, recs, ids)
+    truth = labels["frames"][k0]
+    role_of = {o["id"]: o["role"] for o in truth["objects"]}
+    tr = {s["i"]: role_of[s["object"]] for s in truth["sprites"] if s["object"] is not None}
+    assert sug and sum(sug[i] == tr.get(i) for i in sug) >= 0.9 * len(sug), "suggestions disagree with the truth"
+    post = {"seconds": 1.0, "suggestions": "on", "objects": truth["objects"], "drawn": [],
+            "sprites": [dict(s, role_source="suggested" if s["i"] in sug and sug[s["i"]] == tr.get(s["i"]) else "user",
+                             suggested=sug.get(s["i"])) for s in truth["sprites"]]}
+    fl = server.label_from_post(store, k0, post)
+    assert fl["suggestions"] == "on" and any(s.get("role_source") == "suggested" for s in fl["sprites"])
+    assert server.with_suggestion_fields({"repeat": False, "sprites": [{"i": 0, "object": 1, "hidden": False}]}) == \
+        {"repeat": False, "suggestions": "before", "sprites": [{"i": 0, "object": 1, "hidden": False, "role_source": "user"}]}
     gw = {}
     for game in ("gunbird", "s1945"):
         sh = shards["%s-smoke-random-play.gthrec" % game]

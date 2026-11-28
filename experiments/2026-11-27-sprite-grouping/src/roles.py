@@ -66,19 +66,104 @@ def majority(votes):
 
 def prefill_from_frames(frame_labels, shards_by_id):
     """(code, palette) -> majority role over the game's labelled sprites in objects."""
+    return {k: majority(v) for k, v in frame_votes(frame_labels, shards_by_id).items()}
+
+
+def strict_majority(votes):
+    """votes: list of roles; the most common role, or None when two roles tie for it."""
+    if not votes:
+        return None
+    c = {r: votes.count(r) for r in set(votes)}
+    best = max(c.values())
+    top = [r for r in c if c[r] == best]
+    return top[0] if len(top) == 1 else None
+
+
+HIDDEN = "hidden"
+
+
+def frame_votes(frame_labels, shards_by_id, hidden=False):
+    """(code, palette) -> roles of the labelled sprites in objects, over non-practice frames;
+    with hidden, sprites marked as showing nothing vote HIDDEN."""
     votes = {}
     for fl in frame_labels:
         if fl.get("practice"):
             continue
-        sh = shards_by_id[fl["capture"]]
-        recs = sh.sprites(int(fl["list_index"]))
+        recs = shards_by_id[fl["capture"]].sprites(int(fl["list_index"]))
         role_of = {o["id"]: o["role"] for o in fl["objects"]}
         for s in fl["sprites"]:
             if s.get("object") is None:
+                if hidden and s.get("hidden"):
+                    r = recs[int(s["i"])]
+                    votes.setdefault((int(r["code"]), int(r["palette"])), []).append(HIDDEN)
                 continue
             r = recs[int(s["i"])]
             votes.setdefault((int(r["code"]), int(r["palette"])), []).append(role_of[s["object"]])
-    return {k: majority(v) for k, v in votes.items()}
+    return votes
+
+
+def sprite_suggestions(frame_labels, shards_by_id, gallery):
+    """Role suggestions for the frame labeller: (code, palette) -> the strict majority role of the
+    user's frame labels (ties: none). Her H marks (shows nothing) vote too, so a code she
+    mostly marks H gets no suggestion (H itself is never suggested). Where the frames have no
+    vote, the role confirmed in the gallery (gallery: {(code, palette): role})."""
+    votes = frame_votes(frame_labels, shards_by_id, hidden=True)
+    out = {}
+    for k, v in votes.items():
+        r = strict_majority(v)
+        if r is not None and r != HIDDEN:
+            out[k] = r
+    for k, r in gallery.items():
+        if k not in votes:
+            out[k] = r
+    return out
+
+
+def group_spans(frame_labels, shards_by_id):
+    """The user's multi-sprite objects as (palette, lo code, hi code, role) spans."""
+    spans = []
+    for fl in frame_labels:
+        if fl.get("practice"):
+            continue
+        recs = shards_by_id[fl["capture"]].sprites(int(fl["list_index"]))
+        role_of = {o["id"]: o["role"] for o in fl["objects"]}
+        mem = {}
+        for s in fl["sprites"]:
+            if s.get("object") is not None:
+                mem.setdefault(s["object"], []).append(recs[int(s["i"])])
+        for oid, rs in mem.items():
+            if len(rs) < 2:
+                continue
+            for pal in sorted({int(r["palette"]) for r in rs}):
+                codes = [int(r["code"]) for r in rs if int(r["palette"]) == pal]
+                spans.append((pal, min(codes), max(codes), role_of[oid]))
+    return spans
+
+
+def neighbour_suggestions(keys, known, spans, reach=2):
+    """Gallery suggestions for rows with no role yet. keys: the (code, palette) rows to suggest
+    for; known: {(code, palette): role} from confirmed rows and frame pre-fills. A row takes the
+    role of a user group of the same palette whose code span covers its code, else of the
+    nearest known code of the same palette within +/-reach; disagreeing candidates at the same
+    step give no suggestion. Returns {(code, palette): (role, why)}."""
+    out = {}
+    for code, pal in keys:
+        if (code, pal) in known:
+            continue
+        cand = {r for p, lo, hi, r in spans if p == pal and lo <= code <= hi}
+        if len(cand) == 1:
+            out[(code, pal)] = (cand.pop(), "in a group's code span")
+            continue
+        if cand:
+            continue
+        for d in range(1, reach + 1):
+            near = {(c, known[(c, pal)]) for c in (code - d, code + d) if (c, pal) in known}
+            if len({r for _, r in near}) == 1:
+                out[(code, pal)] = (next(iter(near))[1], "like code %s" % "/".join(str(c) for c, _ in sorted(near)))
+                break
+            if near:
+                break
+    return out
 
 
 def roles_file(game, shard, sha256, table, state):

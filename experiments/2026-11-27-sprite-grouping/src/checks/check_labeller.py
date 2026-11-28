@@ -1,7 +1,10 @@
 """check_labeller (Hypothesis): the display rotation maps native coordinates to the upright view
 and back exactly (and agrees with the rotated image); labels.json and roles_<game>.json
 round-trip through the exporter and loader, every role is in the vocabulary, the X3 -> X6 role
-map is total, and coverage recomputed from the capture equals the stored value."""
+map is total, and coverage recomputed from the capture equals the stored value. Role
+suggestions: strict majority (ties give none), gallery neighbours (group span first, then the
+nearest known code of the palette, disagreement gives none, no chaining), and the label
+validator's rules for role_source / suggested."""
 
 import os
 import tempfile
@@ -40,6 +43,30 @@ def _rotation(mode, x, y, w, h):
 def _vocab():
     assert set(X6_MAP) == set(ROLES), "X3 -> X6 map not total"
     assert set(X6_MAP.values()) <= set(X6_ROLES)
+
+
+def _suggest():
+    assert R.strict_majority(["enemy", "enemy", "effect"]) == "enemy"
+    assert R.strict_majority(["enemy", "effect"]) is None and R.strict_majority([]) is None
+    assert R.strict_majority(["hud", R.HIDDEN, R.HIDDEN]) == R.HIDDEN
+    known = {(10, 1): "enemy", (15, 1): "effect", (40, 1): "enemy", (42, 1): "effect", (19, 2): "hud"}
+    spans = [(2, 18, 22, "player")]
+    keys = [(10, 1), (11, 1), (12, 1), (13, 1), (20, 2), (30, 1), (41, 1), (17, 1)]
+    got = {k: v[0] for k, v in R.neighbour_suggestions(keys, known, spans).items()}
+    assert got == {(11, 1): "enemy", (12, 1): "enemy", (13, 1): "effect", (20, 2): "player", (17, 1): "effect"}, got
+    base = {"capture": "c", "list_index": 0, "suggestions": "on", "objects": [{"id": 1, "role": "enemy"}], "drawn": []}
+    ok = dict(base, sprites=[{"i": 0, "object": 1, "role_source": "suggested", "suggested": "enemy"},
+                             {"i": 1, "hidden": True, "object": None, "suggested": "effect"}])
+    validate_frame_label(ok, [0, 1])
+    bad = [dict(base, sprites=[{"i": 0, "object": 1, "role_source": "suggested", "suggested": "effect"}]),
+           dict(base, suggestions="off", sprites=[{"i": 0, "object": 1, "role_source": "user", "suggested": "enemy"}]),
+           dict(base, sprites=[{"i": 0, "object": 1, "role_source": "guess"}])]
+    for b in bad:
+        try:
+            validate_frame_label(b, [0])
+        except ValueError:
+            continue
+        raise AssertionError("accepted %r" % b)
 
 
 def _roundtrip(labels, shards_by_id, roles_states, tmp):
@@ -82,7 +109,8 @@ def check_roles_files(paths, shards_by_capture):
 def run(labels=None, shards_by_id=None, roles_states=None):
     _rotation()
     _vocab()
-    msg = "%d rotation examples, role map total" % N_EXAMPLES
+    _suggest()
+    msg = "%d rotation examples, role map total, suggestion rules" % N_EXAMPLES
     if labels is not None:
         with tempfile.TemporaryDirectory() as tmp:
             _roundtrip(labels, shards_by_id, roles_states or {}, tmp)

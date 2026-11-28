@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 
 import roles as rolesmod  # noqa: E402
 import view  # noqa: E402
-from labels import LABELS_VERSION, ROLES, dump_json, frame_key, load_json, validate_frame_label, validate_roles  # noqa: E402
+from labels import GALLERY_SOURCES, LABELS_VERSION, ROLES, dump_json, frame_key, load_json, validate_frame_label, validate_roles  # noqa: E402
 from pngio import encode_png  # noqa: E402
 from shard_io import FLAG_VISIBLE, Shard  # noqa: E402
 
@@ -106,9 +106,35 @@ class Store:
                 out.append(s)
         return out
 
+    def game_frames(self, game, skip=None):
+        """The game's saved frame labels, without the blind repeats (and without order position skip)."""
+        out = []
+        for k in range(len(self.fj["order"])):
+            if k == skip:
+                continue
+            f = self.saved(k)
+            if f is not None and self.info[f["capture"]]["game"] == game and not f.get("repeat"):
+                out.append(f)
+        return out
+
     def prefill(self, game):
-        fls = [f for f in self.frame_labels() if self.info[f["capture"]]["game"] == game and not f.get("repeat")]
-        return rolesmod.prefill_from_frames(fls, self.shards)
+        return rolesmod.prefill_from_frames(self.game_frames(game), self.shards)
+
+    def suggestions(self, n, recs, ids):
+        """Suggested roles for frame n's visible sprites from the user's other labels of the same
+        game; none on the blind repeats, which measure relabel consistency."""
+        it = self.item(n)
+        if it["repeat"]:
+            return {}
+        game = self.info[it["capture"]]["game"]
+        gal = {tuple(int(v) for v in k.split(",")): e["role"] for k, e in self.gallery_state(game).items()}
+        sug = rolesmod.sprite_suggestions(self.game_frames(game, skip=n), self.shards, gal)
+        out = {}
+        for i in ids.tolist():
+            r = sug.get((int(recs[i]["code"]), int(recs[i]["palette"])))
+            if r is not None:
+                out[i] = r
+        return out
 
     def crop_png(self, game, code, pal, k, context):
         sh, _ = self.gallery_shard(game)
@@ -161,14 +187,30 @@ def label_from_post(store, n, body):
         "repeat": bool(it["repeat"]),
         "practice": bool(it["practice"]),
         "seconds": round(float(body.get("seconds", 0.0)), 1),
-        "sprites": [{"i": int(s["i"]), "object": s.get("object"), "hidden": bool(s.get("hidden"))} for s in body["sprites"]],
+        "suggestions": "off" if it["repeat"] else body.get("suggestions", "before"),
+        "sprites": [],
         "objects": [{"id": int(o["id"]), "role": o["role"]} for o in body["objects"]],
         "drawn": drawn,
     }
-    for s in fl["sprites"]:
-        if s["object"] is not None:
-            s["object"] = int(s["object"])
+    for s in body["sprites"]:
+        e = {"i": int(s["i"]), "object": None if s.get("object") is None else int(s["object"]), "hidden": bool(s.get("hidden"))}
+        if not e["hidden"]:
+            e["role_source"] = s.get("role_source", "user")
+        if s.get("suggested") is not None:
+            e["suggested"] = s["suggested"]
+        fl["sprites"].append(e)
     validate_frame_label(fl, ids.tolist())
+    return fl
+
+
+def with_suggestion_fields(fl):
+    """A frame saved before role suggestions existed, with their fields filled in (the saved file
+    is left as it is): suggestions "before", every sprite in an object role_source "user"."""
+    fl = json.loads(json.dumps(fl))
+    fl.setdefault("suggestions", "off" if fl.get("repeat") else "before")
+    for s in fl["sprites"]:
+        if not s.get("hidden"):
+            s.setdefault("role_source", "user")
     return fl
 
 
@@ -180,7 +222,7 @@ def export(store, labels_dir, min_coverage=0.9):
         if s is None:
             missing.append(n)
         else:
-            frames.append(s)
+            frames.append(with_suggestion_fields(s))
     if missing:
         raise SystemExit("export: %d frames not labelled yet (order positions %s)" % (len(missing), missing[:10]))
     dump_json({"version": LABELS_VERSION, "frames": frames}, os.path.join(labels_dir, "labels.json"))
@@ -240,17 +282,24 @@ def make_handler(store):
                             r = recs[i]
                             sp.append({"i": i, "box": [int(r["x"]), int(r["y"]), int(r["x"]) + int(r["width"]), int(r["y"]) + int(r["height"])],
                                        "code": int(r["code"]), "palette": int(r["palette"])})
-                        return self._json({"sprites": sp, "saved": store.saved(n)})
+                        sug = store.suggestions(n, recs, ids)
+                        return self._json({"sprites": sp, "saved": store.saved(n), "suggest": {str(i): r for i, r in sug.items()}})
                     if parts[:2] == ["api", "gallery"]:
                         g = parts[2]
                         t = store.table(g)
                         pre = store.prefill(g)
                         st = store.gallery_state(g)
+                        known = dict(pre)
+                        known.update({tuple(int(v) for v in k.split(",")): e["role"] for k, e in st.items()})
+                        nb = rolesmod.neighbour_suggestions([(r["code"], r["palette"]) for r in t["rows"]], known,
+                                                            rolesmod.group_spans(store.game_frames(g), store.shards))
                         rows = []
                         for r in t["rows"]:
                             k = "%d,%d" % (r["code"], r["palette"])
+                            s = nb.get((r["code"], r["palette"]))
                             rows.append({"key": k, "code": r["code"], "palette": r["palette"], "instances": r["instances"],
                                          "n_examples": len(r["examples"]), "prefill": pre.get((r["code"], r["palette"])),
+                                         "suggest": None if s is None else {"role": s[0], "why": s[1]},
                                          "label": st.get(k)})
                         return self._json({"rows": rows, "total": t["total"], "roles": ROLES})
                     if parts[:2] == ["api", "crop"] or parts[:2] == ["api", "context"]:
@@ -274,7 +323,7 @@ def make_handler(store):
                         g = parts[2]
                         st = {}
                         for k, e in body["state"].items():
-                            if e["role"] not in ROLES or e["source"] not in ("frames", "gallery"):
+                            if e["role"] not in ROLES or e["source"] not in GALLERY_SOURCES:
                                 raise ValueError("bad gallery entry")
                             st[k] = {"role": e["role"], "source": e["source"]}
                         dump_json(st, store.gallery_path(g))

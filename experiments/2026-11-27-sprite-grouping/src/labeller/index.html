@@ -35,6 +35,7 @@
         <tr><td><span class="k">G</span></td><td>join the selection into one object</td></tr>
         <tr><td><span class="k">U</span></td><td>split the selection back into single sprites</td></tr>
         <tr><td><span class="k">1</span>-<span class="k">8</span></td><td>set the role of the selected objects</td></tr>
+        <tr><td><span class="k">A</span></td><td>accept the suggested roles (dashed, dim, with a ?) of the selection, or of the whole frame when nothing is selected; a role key overrides a suggestion. Suggestions come from your own earlier labels of the same tile code and palette; groups are never suggested, and some frames get none</td></tr>
         <tr><td><span class="k">H</span></td><td>the selection shows nothing this frame</td></tr>
         <tr><td><span class="k">D</span> then drag</td><td>draw a box for a visible object with no sprite, then a role key; <span class="k">Del</span> removes a selected drawn box</td></tr>
         <tr><td><span class="k">Space</span></td><td>flip to frame f-1 and back (<span class="k">Shift</span>+<span class="k">Space</span>: f-2)</td></tr>
@@ -66,8 +67,8 @@ let img = new Image(), imgKey = "";
 let drag = null;
 let seconds = 0, lastT = 0;
 let dirty = false;
-let flashUntil = 0, flashRaf = 0;
-const GAINS = [1, 2, 3, 5]; let gain = 0;  // L: display brightness only, labels unaffected    // refused save: unlabelled boxes flash until this time (ms)
+let flashUntil = 0, flashRaf = 0;  // refused save: unlabelled boxes flash until this time (ms)
+const GAINS = [1, 2, 3, 5]; let gain = 0;  // L: display brightness only, labels unaffected
 
 function aff() { return S.modes[mode].affine; }
 function toD(x, y) { const a = aff(); return [a[0]*x + a[1]*y + a[2], a[3]*x + a[4]*y + a[5]]; }
@@ -93,7 +94,8 @@ async function init() {
   S = await api("/api/state");
   const rl = document.getElementById("roles");
   rl.innerHTML = S.roles.map((r, k) => `<div class="role"><span class="k">${k+1}</span><span class="sw" style="background:${COLORS[k]}"></span>${r.replace("_", " ")}</div>`).join("")
-    + `<div class="role"><span class="k">H</span><span class="sw" style="background:#555"></span>shows nothing</div>`;
+    + `<div class="role"><span class="k">H</span><span class="sw" style="background:#555"></span>shows nothing</div>`
+    + `<div class="role"><span class="k">A</span><span class="sw" style="border:1px dashed #9aa0a6;opacity:.7"></span>dashed, dim, ? = suggested role, not yet yours</div>`;
   const firstTodo = S.order.findIndex(o => !o.done);
   await load(firstTodo < 0 ? 0 : firstTodo);
 }
@@ -102,13 +104,21 @@ async function load(k) {
   n = Math.max(0, Math.min(S.order.length - 1, k));
   const j = await api("/api/sprites/" + n);
   sprites = j.sprites;
-  L = {obj: {}, hidden: {}, objects: {}, drawn: [], nextId: 1};
+  // sug: the role suggested on each sprite when the frame was first shown (fixed); src[i]: its role is an accepted suggestion
+  L = {obj: {}, hidden: {}, objects: {}, drawn: [], nextId: 1, sug: {}, src: {}, suggestions: "on"};
   seconds = 0; lastT = 0;
   if (j.saved) {
-    for (const s of j.saved.sprites) { if (s.hidden) L.hidden[s.i] = true; else if (s.object !== null) L.obj[s.i] = s.object; }
+    L.suggestions = j.saved.suggestions || "before";
+    for (const s of j.saved.sprites) {
+      if (s.hidden) L.hidden[s.i] = true; else if (s.object !== null) L.obj[s.i] = s.object;
+      if (s.suggested) L.sug[s.i] = s.suggested;
+      if (s.role_source === "suggested") L.src[s.i] = true;
+    }
     for (const o of j.saved.objects) { L.objects[o.id] = o.role; L.nextId = Math.max(L.nextId, o.id + 1); }
     for (const d of j.saved.drawn) L.drawn.push({native: [d.box[0], d.box[1], d.box[0] + d.box[2], d.box[1] + d.box[3]], role: d.role});
     seconds = j.saved.seconds || 0;
+  } else {
+    for (const [i, r] of Object.entries(j.suggest || {})) L.sug[+i] = r;
   }
   sel = new Set(); selDrawn = new Set(); undo = []; prevView = 0; dirty = false; drawMode = false;
   msg(""); loadImage();
@@ -123,6 +133,7 @@ function loadImage() {
   img.src = `/api/frame/${n}?prev=${prevView}&rot=${mode}`;
 }
 
+function suggestionOf(i) { return roleOfSprite(i) === null || roleOfSprite(i) === undefined ? (L.sug[i] || null) : null; }
 function roleOfSprite(i) { if (L.hidden[i]) return "hidden"; const o = L.obj[i]; return o === undefined ? null : L.objects[o]; }
 function members(id) { return sprites.filter(s => L.obj[s.i] === id).map(s => s.i); }
 function spriteById(i) { return sprites.find(s => s.i === i); }
@@ -147,7 +158,16 @@ function render() {
     }
     ctx.setLineDash([]);
     for (const s of sprites) {
-      const b = boxD(s.box), r = roleOfSprite(s.i);
+      const b = boxD(s.box), r = roleOfSprite(s.i), sg = suggestionOf(s.i);
+      if (sg) {
+        // a suggestion not yet accepted: dashed, dimmed, with a "?" in its corner
+        ctx.globalAlpha = sel.has(s.i) ? 1 : 0.6; ctx.setLineDash([3, 3]);
+        ctx.lineWidth = sel.has(s.i) ? 3 : 1.5; ctx.strokeStyle = sel.has(s.i) ? "#ffd400" : COLORS[S.roles.indexOf(sg)];
+        ctx.strokeRect(b[0]*SCALE + 0.5, b[1]*SCALE + 0.5, (b[2]-b[0])*SCALE - 1, (b[3]-b[1])*SCALE - 1);
+        ctx.setLineDash([]); ctx.font = "bold 11px sans-serif"; ctx.fillStyle = COLORS[S.roles.indexOf(sg)];
+        ctx.fillText("?", b[0]*SCALE + 3, b[1]*SCALE + 11); ctx.globalAlpha = 1;
+        continue;
+      }
       ctx.lineWidth = sel.has(s.i) ? 3 : 1;
       ctx.strokeStyle = sel.has(s.i) ? "#ffd400" : r === "hidden" ? "#555" : r ? COLORS[S.roles.indexOf(r)] : "#ffffff";
       if (r === "hidden") ctx.setLineDash([2, 3]);
@@ -184,6 +204,7 @@ function render() {
 
 function unlabelled() { return sprites.filter(s => !L.hidden[s.i] && (L.obj[s.i] === undefined || !L.objects[L.obj[s.i]])); }
 function todo() { return unlabelled().length; }
+function nSuggested() { return unlabelled().filter(s => suggestionOf(s.i)).length; }
 function flash() { const was = performance.now() < flashUntil; flashUntil = performance.now() + 2500; if (!was) render(); }
 
 function status() {
@@ -193,7 +214,7 @@ function status() {
     `<b>Frame ${n + 1} / ${S.order.length}</b> ${it.practice ? "<span class='ok'>(practice)</span>" : ""} ${it.done ? "<span class='ok'>saved</span>" : ""}<br>`
     + `${done} saved of ${S.order.length} (${S.order.length - prog} practice)<br>`
     + `view: ${prevView ? "<b style='color:#ff9e3d'>frame f-" + prevView + "</b>" : "frame f"} &middot; ${mode}${GAINS[gain] > 1 ? " &middot; <b>brightness x" + GAINS[gain] + "</b>" : ""}${drawMode ? " &middot; <b style='color:#ff00ff'>draw a box</b>" : ""}<br>`
-    + `sprites: ${sprites.length}, still to do: <b>${todo()}</b>, drawn boxes: ${L.drawn.length}<br>`
+    + `sprites: ${sprites.length}, still to do: <b>${todo()}</b>${nSuggested() ? ` (<b>${nSuggested()}</b> suggested: <span class="k">A</span> accepts)` : ""}, drawn boxes: ${L.drawn.length}<br>`
     + `<span class="dim">active time on this frame: ${Math.round(seconds)} s</span>`;
   const codes = new Set([...sel].map(i => spriteById(i).code));
   document.getElementById("sel").textContent = sel.size || selDrawn.size ? `selected: ${sel.size} sprite(s), ${codes.size} tile code(s)${selDrawn.size ? ", " + selDrawn.size + " drawn box(es)" : ""}` : "";
@@ -276,7 +297,30 @@ function setRole(r) {
     if (L.obj[i] === undefined) { const id = L.nextId++; L.obj[i] = id; L.objects[id] = r; }
     else L.objects[L.obj[i]] = r;
   }
+  for (const i of sel) for (const m of members(L.obj[i])) delete L.src[m];
   for (const k of selDrawn) L.drawn[k].role = r;
+}
+
+// A: accept the shown suggestions of the selection, or of the frame when nothing is selected.
+// A sprite on its own becomes a one-sprite object; a roleless group takes a suggestion only
+// when all its members carry the same one (groups themselves are never suggested).
+function accept() {
+  const targets = sel.size ? [...sel] : sprites.map(s => s.i);
+  const todoNow = targets.filter(i => suggestionOf(i));
+  if (!todoNow.length) { msg(sel.size ? "no suggestions in the selection" : "no suggestions on this frame"); return; }
+  snapshot();
+  let acc = 0, skipped = 0;
+  const groups = new Set();
+  for (const i of todoNow) {
+    if (L.obj[i] === undefined) { const id = L.nextId++; L.obj[i] = id; L.objects[id] = L.sug[i]; L.src[i] = true; acc++; }
+    else groups.add(L.obj[i]);
+  }
+  for (const id of groups) {
+    const m = members(id), rs = new Set(m.map(i => L.sug[i] || null));
+    if (rs.size === 1 && !rs.has(null)) { L.objects[id] = [...rs][0]; for (const i of m) L.src[i] = true; acc += m.length; }
+    else skipped += m.filter(i => suggestionOf(i)).length;
+  }
+  msg(`accepted ${acc} suggestion(s)` + (skipped ? `; ${skipped} in groups whose members disagree, give those a role key` : ""), !skipped);
 }
 
 function join() {
@@ -286,6 +330,7 @@ function join() {
   const id = L.nextId++;
   for (const i of sel) { delete L.hidden[i]; L.obj[i] = id; }
   L.objects[id] = roles.size === 1 ? [...roles][0] : null;
+  if (!L.objects[id]) for (const i of sel) delete L.src[i];
   cleanObjects();
 }
 
@@ -300,18 +345,20 @@ function split() {
 
 function hide() {
   snapshot();
-  for (const i of sel) { delete L.obj[i]; L.hidden[i] = true; }
+  for (const i of sel) { delete L.obj[i]; delete L.src[i]; L.hidden[i] = true; }
   cleanObjects();
 }
 
 async function save() {
   const left = todo(), roleless = L.drawn.filter(d => !d.role).length;
-  if (left) { msg(`${left} sprite(s) still need a role or H (flashing)`); flash(); return false; }
+  if (left) { const sg = nSuggested(); msg(`${left} sprite(s) still need a role or H (flashing)` + (sg ? `; ${sg} have a suggestion: A accepts` : "")); flash(); return false; }
   if (roleless) { msg("a drawn box has no role (flashing)"); flash(); return false; }
   cleanObjects();
   const body = {
     seconds,
-    sprites: sprites.map(s => ({i: s.i, object: L.hidden[s.i] ? null : L.obj[s.i], hidden: !!L.hidden[s.i]})),
+    suggestions: L.suggestions,
+    sprites: sprites.map(s => ({i: s.i, object: L.hidden[s.i] ? null : L.obj[s.i], hidden: !!L.hidden[s.i],
+                                role_source: L.src[s.i] ? "suggested" : "user", suggested: L.sug[s.i] || null})),
     objects: Object.entries(L.objects).map(([id, role]) => ({id: +id, role})),
     drawn: L.drawn.map(d => ({native: d.native, display: boxD(d.native), mode, role: d.role})),
   };
@@ -333,6 +380,7 @@ window.addEventListener("keydown", async e => {
   }
   const lk = k.toLowerCase();
   if (k >= "1" && k <= "8") { if (!sel.size && !selDrawn.size) { msg("select something first"); return; } setRole(S.roles[+k - 1]); msg(""); }
+  else if (lk === "a") accept();
   else if (lk === "g") join();
   else if (lk === "u") split();
   else if (lk === "h") { if (sel.size) hide(); }

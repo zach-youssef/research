@@ -21,6 +21,7 @@
   .role { font-weight: 600; }
   .dim { color: var(--dim); }
   .pre { color: var(--dim); font-style: italic; }
+  .sug { color: var(--dim); font-style: italic; border-bottom: 1px dashed var(--dim); }
   #ctx { position: fixed; right: 12px; bottom: 12px; image-rendering: pixelated; height: 640px; border: 1px solid #555; display: none; z-index: 3; }
   #legend span { margin-right: 10px; }
 </style>
@@ -31,7 +32,7 @@
   <div id="legend" style="margin-top:6px"></div>
   <div class="dim" style="margin-top:4px">
     <span class="k">&uarr;</span><span class="k">&darr;</span> move &middot; click / <span class="k">Shift</span>-click a range / <span class="k">Cmd</span>-click toggles &middot;
-    <span class="k">1</span>-<span class="k">8</span> set the role of the selected rows &middot; <span class="k">Enter</span> confirm the pre-filled role ("from frames") and move on &middot;
+    <span class="k">1</span>-<span class="k">8</span> set the role of the selected rows &middot; <span class="k">Enter</span> confirm the pre-filled role ("from frames", or the dashed "suggested" one taken from a neighbouring code of the same palette) and move on &middot;
     <span class="k">0</span> clear &middot; hover a crop for the whole frame. Rows are (tile code, palette) pairs from the random-play capture, most frequent first.
   </div>
 </header>
@@ -81,8 +82,9 @@ async function loadGame(g) {
 function paint(k) {
   const r = G.rows[k], tr = document.querySelector(`tr.row[data-k="${k}"]`);
   const lab = state[r.key], td = tr.querySelector("td.lab");
-  if (lab) td.innerHTML = `<span class="role" style="color:${COLORS[roles.indexOf(lab.role)]}">${lab.role.replace("_", " ")}</span><br><span class="dim">${lab.source === "frames" ? "from frames, confirmed" : "gallery"}</span>`;
+  if (lab) td.innerHTML = `<span class="role" style="color:${COLORS[roles.indexOf(lab.role)]}">${lab.role.replace("_", " ")}</span><br><span class="dim">${lab.source === "frames" ? "from frames, confirmed" : lab.source === "suggested" ? "suggested, confirmed" : "gallery"}</span>`;
   else if (r.prefill) td.innerHTML = `<span class="pre">${r.prefill.replace("_", " ")}?</span><br><span class="dim">from frames: <span class="k">Enter</span> confirms</span>`;
+  else if (r.suggest) td.innerHTML = `<span class="sug">${r.suggest.role.replace("_", " ")}?</span><br><span class="dim">suggested (${r.suggest.why}): <span class="k">Enter</span> confirms</span>`;
   else td.innerHTML = `<span class="dim">-</span>`;
   tr.classList.toggle("cur", k === cur); tr.classList.toggle("sel", sel.has(k));
 }
@@ -122,13 +124,18 @@ window.addEventListener("keydown", e => {
   if (k === "ArrowDown" || k === "ArrowUp") { setCur(cur + (k === "ArrowDown" ? 1 : -1), e.shiftKey ? e : null); e.preventDefault(); return; }
   if (k >= "1" && k <= "8") {
     const role = roles[+k - 1];
-    for (const j of sel) { const r = G.rows[j]; state[r.key] = {role, source: r.prefill === role ? "frames" : "gallery"}; paint(j); }
+    for (const j of sel) { const r = G.rows[j]; state[r.key] = {role, source: r.prefill === role ? "frames" : !r.prefill && r.suggest && r.suggest.role === role ? "suggested" : "gallery"}; paint(j); }
     coverage(); save();
     if (sel.size === 1) setCur(cur + 1);
     return;
   }
   if (k === "Enter") {
-    for (const j of sel) { const r = G.rows[j]; if (r.prefill && !state[r.key]) { state[r.key] = {role: r.prefill, source: "frames"}; paint(j); } }
+    for (const j of sel) {
+      const r = G.rows[j]; if (state[r.key]) continue;
+      if (r.prefill) state[r.key] = {role: r.prefill, source: "frames"};
+      else if (r.suggest) state[r.key] = {role: r.suggest.role, source: "suggested"};
+      paint(j);
+    }
     coverage(); save(); setCur(cur + 1); e.preventDefault(); return;
   }
   if (k === "0" || k === "Delete" || k === "Backspace") {
