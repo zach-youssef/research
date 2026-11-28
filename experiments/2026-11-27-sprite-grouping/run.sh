@@ -6,8 +6,8 @@
 set -euo pipefail
 
 EXP_ID=2026-11-27-sprite-grouping
-HERE="$(cd "$(dirname "$0")" && pwd)"
-REPO="$(cd "$HERE/../.." && pwd)"
+HERE="$(cd "$(dirname "$0")" && pwd -P)"
+REPO="$(cd "$HERE/../.." && pwd -P)"
 RUNS="$REPO/runs/$EXP_ID"
 mkdir -p "$RUNS"
 

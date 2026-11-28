@@ -20,6 +20,7 @@ N_BOOT = 2000
 class LabelledFrame:
     def __init__(self, fl, shard):
         self.gt = FrameGT(fl)
+        self.suggestions = fl.get("suggestions") or "before"
         self.shard = shard
         li = self.gt.list_index
         recs = shard.sprites(li)
@@ -43,6 +44,9 @@ class LabelledFrame:
 
     def score(self, preds):
         return M.score_frame(self.gt.gt, self.gt.hidden, self.gt.hud_sprites, preds, self.box, self.screen)
+
+    def hidden_only_matches_unmasked(self, preds):
+        return M.hidden_only_matches_unmasked(self.gt.gt, self.gt.hidden, self.gt.hud_sprites, preds, self.box, self.screen)
 
     def failures(self, preds, s):
         """Failing objects by kind (plan R1, "lists the failing objects by kind"): unmatched GT
@@ -129,6 +133,48 @@ def relabel_f1(primary, repeat):
     return len(m), len(b) - len(m), len(a) - len(m)
 
 
+def relabel_agreement(primary, repeat):
+    """Post-hoc readout (review 1): what relabel_object_f1 can't see. Returns counts for
+    (matched sprite objects with the same role, matched sprite objects), (sprites with the same
+    hidden mark, sprites), (sprites with the same label: hidden in both, or the same role, sprites)."""
+    pa = [M.clip_box(M.union_box(primary.box[i] for i in o), primary.screen) for o, _ in primary.gt.objects]
+    ra = [M.clip_box(M.union_box(repeat.box[i] for i in o), repeat.screen) for o, _ in repeat.gt.objects]
+    m = M.match(pa, ra)
+    role_same = sum(1 for i, j in m if primary.gt.objects[i][1] == repeat.gt.objects[j][1])
+    ids = sorted(set(primary.gt.sprite_ids) & set(repeat.gt.sprite_ids))
+    hid_same = sum(1 for i in ids if (i in primary.gt.hidden) == (i in repeat.gt.hidden))
+
+    def lab(f, i):
+        return "hidden" if i in f.gt.hidden else f.gt.sprite_role.get(i)
+
+    lab_same = sum(1 for i in ids if lab(primary, i) == lab(repeat, i))
+    return (role_same, len(m)), (hid_same, len(ids)), (lab_same, len(ids))
+
+
+# Where each readout comes from (results.md splits the readouts table by it; review 1). The
+# first matching prefix wins; a readout matching none is an error, so a new one must be placed.
+READOUT_ORIGINS = (
+    ("planned", "named in plan.md \"Scoring\" or \"The user's labelling\"",
+     ("recall_", "sweep_object_f1_", "label_seconds_", "capture_", "role_table_coverage_")),
+    ("before", "written before the first full run (adb0e62) but not named in the plan: counts, table sizes, labelling provenance",
+     ("gt_objects_", "gt_multi_sprite_objects_", "labelled_visible_sprites_", "table_merge_pairs_", "table_split_pairs_", "label_")),
+    ("post_hoc", "added after seeing the first full run's results (post hoc; R1 asked for failures by kind, but fail_* was written only then)",
+     ("fail_", "oracle_vis_", "hidden_pure_code_share_", "hidden_top_code_share_", "codes_mixed_visibility_",
+      "relabel_role_agreement_", "relabel_hidden_agreement_", "relabel_sprite_agreement_", "relabel_repeats_",
+      "legacy_hidden_only_matches_")),
+)
+
+
+def readout_origin(name):
+    if name.startswith("object_f1_"):
+        # object_f1_<arm>_<g>_<capture>: the plan's per-capture F1
+        return "planned"
+    for origin, _, prefixes in READOUT_ORIGINS:
+        if name.startswith(prefixes):
+            return origin
+    raise ValueError("readout %s has no origin in analysis.READOUT_ORIGINS" % name)
+
+
 def analyse(shards_by_id, frames_json, labels, readouts=True, n_boot=N_BOOT, log=print):
     games = sorted({s["game"] for s in frames_json["shards"]})
     kind = {s["source_id"]: s["capture"] for s in frames_json["shards"]}
@@ -203,6 +249,8 @@ def analyse(shards_by_id, frames_json, labels, readouts=True, n_boot=N_BOOT, log
                     fk[kk] = fk.get(kk, 0) + vv
             for kk, vv in sorted(fk.items()):
                 read["fail_%s_%s_%s" % (arm, g, kk)] = metric(vv, len(sc), unit="objects")
+            leg = sum(f.hidden_only_matches_unmasked(per_arm_preds[arm][id(f)]) for f, _ in per_arm[arm])
+            read["legacy_hidden_only_matches_%s_%s" % (arm, g)] = metric(leg, len(sc), unit="objects")
             so = [f.score_oracle_visibility(per_arm_preds[arm][id(f)]) for f, _ in per_arm[arm]]
             po = M.pooled(so)
             read["oracle_vis_object_f1_%s_%s" % (arm, g)] = metric(po["object_f1"], len(so), ci=M.bootstrap_f1(so, n_boot=n_boot, seed=0))
@@ -262,6 +310,22 @@ def analyse(shards_by_id, frames_json, labels, readouts=True, n_boot=N_BOOT, log
         a, b, c = relabel_f1(by_key[(r.gt.capture, r.gt.list_index)], r)
         tp, fp, fn = tp + a, fp + b, fn + c
     out["relabel_object_f1"] = metric(M.f1_of(tp, fp, fn), len(reps))
+    # post-hoc relabel readouts (review 1): role and hidden-mark agreement, split by whether the
+    # primary labelling had role suggestions on
+    agg = {}
+    for r in reps:
+        p = by_key[(r.gt.capture, r.gt.list_index)]
+        for state in ("all", p.suggestions):
+            a = agg.setdefault(state, [[0, 0], [0, 0], [0, 0], 0])
+            for k, (num, den) in enumerate(relabel_agreement(p, r)):
+                a[k][0] += num
+                a[k][1] += den
+            a[3] += 1
+    for state, (ro, hi, la, nf) in sorted(agg.items()):
+        read["relabel_role_agreement_%s" % state] = metric(ro[0] / ro[1] if ro[1] else 0.0, ro[1])
+        read["relabel_hidden_agreement_%s" % state] = metric(hi[0] / hi[1] if hi[1] else 0.0, hi[1])
+        read["relabel_sprite_agreement_%s" % state] = metric(la[0] / la[1] if la[1] else 0.0, la[1])
+        read["relabel_repeats_%s" % state] = metric(nf, nf, unit="frames")
     # labelling time
     secs = [float(fl.get("seconds", 0.0)) for fl in labels["frames"]]
     read["label_seconds_median"] = metric(float(np.median(secs)) if secs else 0.0, len(secs), unit="s")

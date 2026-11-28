@@ -10,7 +10,7 @@ import subprocess
 import sys
 import time
 
-SRC = os.path.dirname(os.path.abspath(__file__))
+SRC = os.path.dirname(os.path.realpath(__file__))  # realpath: provenance() fails through a symlinked $TMPDIR
 EXP = os.path.dirname(SRC)
 EXP_ID = os.path.basename(EXP)
 sys.path.insert(0, SRC)
@@ -23,6 +23,9 @@ from shard_io import Shard, sha256_file  # noqa: E402
 
 LABELS_DIR = os.path.join(SRC, "labels")
 SEEDS = [0, 1, 2]
+# Experimenter wall clock spent so far (results.md Deviations), against plan.md's
+# budget_wall_min 60 (45 the run's share); update it before each results commit.
+BUDGET_SPENT_MIN = 100
 
 
 def runs_dir(*p):
@@ -40,7 +43,7 @@ def log_check(lines, name, kind, what, fn, *a, **kw):
 
 def generic_checks(lines):
     log_check(lines, "check_grouping", "Hypothesis", "arm partitions invariant to list permutation, symmetric links, singleton merge rate 0", check_grouping.run)
-    log_check(lines, "check_metrics", "Hypothesis", "Hungarian = brute-force maximum matching, metrics invariant to id renaming and frame order, self-score F1 1", check_metrics.run)
+    log_check(lines, "check_metrics", "Hypothesis", "Hungarian = brute-force maximum matching (with and without a prediction mask), metrics invariant to id renaming and frame order, self-score F1 1, hidden-only predictions never match", check_metrics.run)
 
 
 def shard_dir_or_die():
@@ -163,8 +166,13 @@ def results_md(rj, out, read, dec, check_lines, deviations, notes, wall_note):
     L += decision_lines(dec, out)
     L += ["", "## Metrics", "", "Decision metrics (toleranced):", "", "| Metric | Value | Unit | n | CI |", "|---|---|---|---|---|"]
     L += metric_rows(rj["metrics"], sorted(out))
-    L += ["", "Readouts (not decided on, not compared when reproducing):", "", "| Metric | Value | Unit | n | CI |", "|---|---|---|---|---|"]
-    L += metric_rows(rj["metrics"], sorted(read))
+    L += ["", "Readouts (not decided on, not compared when reproducing), split by where they come from:"]
+    for origin, what, _ in analysis.READOUT_ORIGINS:
+        names = sorted(k for k in read if analysis.readout_origin(k) == origin)
+        if not names:
+            continue
+        L += ["", "Readouts %s:" % what, "", "| Metric | Value | Unit | n | CI |", "|---|---|---|---|---|"]
+        L += metric_rows(rj["metrics"], names)
     L += ["", "## Checks", ""] + check_lines
     L += ["", "## Deviations from the plan", ""] + (deviations or ["- none"])
     L += ["", "## Figures", "", "- none (frame overlays are ROM-derived and stay in `runs/`)"]
@@ -181,6 +189,16 @@ def deviations(out, read, labels, have_roles):
     first = int(v("label_first_suggestion_order_position"))
     n_rep = sum(1 for f in labels["frames"] if f.get("repeat"))
     rep_off = all(f.get("suggestions") == "off" for f in labels["frames"] if f.get("repeat"))
+
+    def by_state(prefix):
+        st = [k[len(prefix):] for k in sorted(read) if k.startswith(prefix)]
+        return ", ".join("%s %s (n %d, %d repeat%s)" % ("primary " + s_ if s_ != "all" else "all",
+                                                         fmt(v(prefix + s_)) if read[prefix + s_]["n"] else "n/a", read[prefix + s_]["n"],
+                                                         int(v("relabel_repeats_" + s_)), "" if v("relabel_repeats_" + s_) == 1 else "s") for s_ in st)
+
+    games_r = sorted(k[len("object_f1_singleton_"):] for k in out if k.startswith("object_f1_singleton_"))
+    leg = ", ".join("%s %s %d" % (a, g, int(v("legacy_hidden_only_matches_%s_%s" % (a, g)))) for g in games_r for a in analysis.ARMS)
+    post_fams = [p_.rstrip("_") for o_, _, ps in analysis.READOUT_ORIGINS if o_ == "post_hoc" for p_ in ps if p_ != "fail_"]
     L = [
         "- **check_alignment compensates for background scroll.** The plan compares changed pixels (frame f vs f - 1) "
         "inside the sprite boxes at list offsets -2..2. On the real captures the scrolling background made those shares "
@@ -192,19 +210,39 @@ def deviations(out, read, labels, have_roles):
         "were never suggested. They were on from labelling-order position %d (0-based; positions 0-1 are the practice frames) "
         "on %d frames; the frames before had none (`suggestions: \"before\"`), and the %d blind repeats had none (%s). "
         "Of %d sprites offered a suggestion, a share of %s ended with the suggested role (%s accepted with A) and the rest "
-        "got another role or were marked hidden. Bias check: `relabel_object_f1` on the repeats, labelled without "
-        "suggestions, is %s against the primary labels (the primary of a repeat may have had suggestions). Suggestions "
+        "got another role or were marked hidden. `relabel_object_f1` (%s on the repeats, labelled without suggestions, "
+        "against their primaries) compares object boxes only, so it measures grouping and visibility noise, not role bias. "
+        "The post-hoc relabel readouts (added after review 1) split agreement by the primary's suggestions state: role "
+        "agreement on matched objects %s, hidden-mark agreement %s and per-sprite label agreement %s. Suggestions "
         "touch roles only, so the grouping metrics (`object_f1`, `merge_rate`, `oversplit_rate`) can be affected only through "
         "which sprites she marked hidden; `role_acc_motion_table` and the role recalls rest partly on accepted suggestions."
         % (first, int(v("label_frames_with_suggestions")), n_rep, "all `off`" if rep_off else "NOT all off",
            int(v("label_suggestions_offered")), fmt(v("label_suggestions_unchanged_share")),
-           fmt(v("label_suggestions_accepted_with_a_share")), fmt(out["relabel_object_f1"]["value"])),
+           fmt(v("label_suggestions_accepted_with_a_share")), fmt(out["relabel_object_f1"]["value"]),
+           by_state("relabel_role_agreement_"), by_state("relabel_hidden_agreement_"), by_state("relabel_sprite_agreement_")),
         "- **Force save (Shift+Enter) was added** at the user's request (2026-11-28): it marks every still-unlabelled "
         "sprite hidden with `forced: true`, a weaker label than a manual H. Forced-hidden sprites in the scored and repeat "
         "frames: %s%s."
         % (", ".join("%s %d (share %s of hidden)" % (g, int(v("label_forced_hidden_%s" % g)), fmt(v("label_forced_hidden_share_%s" % g))) for g in games),
            ", so no sensitivity run without them is needed" if all(v("label_forced_hidden_%s" % g) == 0 for g in games)
            else "; the forced sprites count as hidden in every metric, and no sensitivity run excluding them was planned"),
+        "- **Changes made after seeing the first full run (adb0e62, 2026-11-28).** (1) `decide()`'s marginal flag: it "
+        "had flagged a decision as marginal when any of its metrics was within the noise margin of its threshold, even one "
+        "that passed comfortably, so the adb0e62 run marked R1 and R3 marginal in both games. It now flags a decision only "
+        "when noise could flip it (plan: \"a decision whose deciding metric is within ... of its threshold\"); the "
+        "decisions themselves never depended on the flag (\"the decision stands\"). (2) The failures by kind (`fail_*`), "
+        "which R1 asks for when no arm passes, were missing and were written then. (3) Post-hoc readouts chosen after "
+        "seeing the results: %s. They are in their own readouts table above, and no decision uses them."
+        % ", ".join("`%s_*`" % f_ for f_ in post_fams),
+        "- **Scoring fix after review 1 (hidden-only predictions).** plan.md \"Scoring\" makes a prediction made only of "
+        "user-hidden sprites a false positive; the matcher up to 63a7ea5 let such a prediction match a GT box. It now never "
+        "matches (a Hypothesis property in `check_metrics` covers it). Hidden-only predictions the old matcher would match "
+        "on these labels (readout `legacy_hidden_only_matches_<arm>_<g>`): %s. This changes decision-metric code after the "
+        "results were seen, to make it follow the plan; the thresholds and decision rules are unchanged." % leg,
+        "- **Budget overrun.** About %d min of experimenter wall clock so far (build, labeller changes during labelling, five "
+        "40 s full runs, review-1 fixes) against plan.md's `budget_wall_min` 60 (45 the run's share)"
+        "; the 2x stop on the run's share (90 min) was reached during the review-1 fixes the supervisor asked for, and "
+        "reported to the supervisor. The full run itself takes under a minute, not the planned 10." % BUDGET_SPENT_MIN,
         "- **Labeller usability fixes during labelling** (click cycling through overlapping boxes, drag on the clipped "
         "centre, flashing the unlabelled boxes on a refused save, L to brighten dark frames): display only, no effect on "
         "what a label means.",
@@ -225,12 +263,12 @@ def notes_lines(out, read, dec):
         f = lambda a: fmt(v("object_f1_%s_%s" % (a, g)))  # noqa: E731
         o = lambda a: fmt(v("oracle_vis_object_f1_%s_%s" % (a, g)))  # noqa: E731
         L.append(
-            "- **%s: the misses are visibility, not grouping.** `singleton` has %d false positives made only of sprites "
+            "- **%s: singleton's misses are visibility, not grouping.** `singleton` has %d false positives made only of sprites "
             "she marked hidden and %d holding GT sprites (the parts of %d multi-sprite objects), and misses %d GT object(s). "
             "With the hidden sprites removed after grouping (post-hoc readout `oracle_vis_object_f1`, not a decision "
             "metric), `singleton` scores %s (vs %s as planned), `spatial` %s, `motion` %s, `motion_table` %s: the linking "
             "rules merge separate same-palette objects (`spatial` leaves %d one-sprite GT objects unmatched), which costs "
-            "more than the few multi-sprite objects they join."
+            "more than the few multi-sprite objects they join, so their misses are grouping (over-merging) errors."
             % (g, int(v("fail_singleton_%s_fp_hidden_only" % g)), int(v("fail_singleton_%s_fp_with_gt" % g)),
                int(v("gt_multi_sprite_objects_%s" % g)), int(v("fail_singleton_%s_fn_single" % g) + v("fail_singleton_%s_fn_multi" % g)),
                o("singleton"), f("singleton"), o("spatial"), o("motion"), o("motion_table"), int(v("fail_spatial_%s_fn_single" % g))))
@@ -242,16 +280,25 @@ def notes_lines(out, read, dec):
             % (g, fmt(v("hidden_pure_code_share_%s" % g)), fmt(v("hidden_top_code_share_%s" % g)), int(v("codes_mixed_visibility_%s" % g))))
         L.append(
             "- **%s: role tables do not transfer between captures.** %s of the test capture's GT sprites have a code never "
-            "seen in the other capture's 12 labelled frames, so `role_acc_motion_table` is %s; the attract and random-play "
-            "captures show different stages."
+            "seen in the other capture's 12 labelled frames, so `role_acc_motion_table` is %s: the two captures' labelled "
+            "frames share few codes."
             % (g, fmt(v("unseen_code_rate_%s" % g)), fmt(v("role_acc_motion_table_%s" % g))))
+    for g in games:
+        L.append(
+            "- **%s: R1 can't pick `singleton` while multi-sprite objects exist.** `singleton` puts every sprite in its own "
+            "object, so `oversplit_rate_singleton_%s` is %s by construction (n = %d multi-sprite GT objects) and fails "
+            "R1's oversplit <= 0.10 whatever its F1; R1's \"starting with singleton\" clause can't fire here. A follow-up that "
+            "tries `singleton` plus a visibility filter has to pre-register a different multi-sprite criterion, for example "
+            "`singleton` plus a code-pair merge table judged on the multi-sprite objects only, or an F1-only R1."
+            % (g, g, fmt(v("oversplit_rate_singleton_%s" % g)), int(v("gt_multi_sprite_objects_%s" % g))))
     lower = [(a, g) for a in analysis.ARMS for g in games
              if v("object_f1_%s_%s_attract" % (a, g)) < v("object_f1_%s_%s_random-play" % (a, g))]
     L.append("- Attract frames score below random-play ones for %d of %d arm-game pairs (`object_f1_<arm>_<g>_<capture>` "
              "readouts)." % (len(lower), len(analysis.ARMS) * len(games)))
-    L.append("- Next (the user's call under R1): `singleton` plus a visibility filter, tested on these labels; a code-pair "
-             "merge table only for the few multi-sprite objects; and the X6 role gallery (whole-capture coverage) as the "
-             "role source instead of frame-learned tables.")
+    L.append("- Next (the user's call under R1): `singleton` plus a visibility filter, tested on these labels as a new "
+             "pre-registered experiment with a multi-sprite criterion it can meet (see the R1 note above), for instance with a "
+             "code-pair merge table only for the few multi-sprite objects; and the X6 role gallery (whole-capture coverage) as "
+             "the role source instead of frame-learned tables.")
     return L
 
 
@@ -351,7 +398,13 @@ def smoke():
     wall = time.time() - t0
     rj = results_json(out, read, wall)
     dump_json(rj, os.path.join(out_dir, "results.json"))
-    open(os.path.join(out_dir, "results.md"), "w").write(results_md(rj, out, read, dec, lines, [], [], "Smoke."))
+    # the synthetic repeats are the truth labels again: every relabel agreement is 1
+    for k in read:
+        if k.startswith(("relabel_role_agreement_", "relabel_hidden_agreement_", "relabel_sprite_agreement_")):
+            assert read[k]["n"] == 0 or abs(read[k]["value"] - 1.0) < 1e-12, k
+    # the generated Deviations and Notes, and the readouts split by origin, build on smoke output too
+    md = results_md(rj, out, read, dec, lines, deviations(out, read, labels, False), notes_lines(out, read, dec), "Smoke.")
+    open(os.path.join(out_dir, "results.md"), "w").write(md)
     print("smoke ok in %.1f s: %s" % (time.time() - t0, out_dir))
     for g in ("gunbird", "s1945"):
         print("  %s: R1 %s, F1 %s" % (g, dec["games"][g]["R1_rule"], {a: round(out["object_f1_%s_%s" % (a, g)]["value"], 3) for a in analysis.ARMS}))
