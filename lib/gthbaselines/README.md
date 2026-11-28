@@ -13,6 +13,7 @@ This package is not one of the repo's `tools/`: it has pinned third-party depend
 | Part | Licence | Where it lives |
 |---|---|---|
 | This package's code | the research repo's (no LICENSE file yet) | here |
+| BC-CNN checkpoints | ours; trained on whatever shards they name (check those shards' licences before sharing one) | the run's directory under `runs/`, never committed |
 | Upstream JOWA code ([CJReinforce/JOWA](https://github.com/CJReinforce/JOWA) at `8cb02c5`) | GPL-3.0 | a clone under `runs/gthbaselines/JOWA`, fetched by `check.sh`, never vendored or edited |
 | JOWA weights (`tokenizer.pt`, `JOWA_40M.pt`, `JOWA_150M.pt`, from the README's Google Drive folder) | **unknown**: the upstream repo states none for them | `$JOWA_WEIGHTS_DIR` (default `~/.cache/jowa`), outside the checkout |
 
@@ -70,6 +71,49 @@ Fetch the weights (151 MB for the tokenizer and 40M, plus 511 MB for 150M):
 `jowa_smoke.py` runs `gth evaluate` on the harness's test core under the `jowa2025` protocol
 (only the game, episode length and count changed), as the end-to-end check.
 
+## BC-CNN (`bc_cnn.BcCnnPolicy`)
+
+The baseline-comparison plan's D6 baseline: behaviour cloning with a CNN over the last `k`
+observations, per frame, with one flat head of 144 logits (the harness's flat actions,
+`direction * 16 + buttons`, harness docs/actions.md) and cross-entropy. Pure PyTorch, no
+upstream code. The model (`bc_cnn.build_model`):
+
+| Part | What |
+|---|---|
+| Input | `uint8[k, H, W, C]`, oldest first (the runner's stack and a `Windows` window), scaled to [0, 1] and stacked on the channel axis: `k * C` channels |
+| Torso `nature` | Mnih et al. 2015's DQN: conv 32x8x8 stride 4, 64x4x4/2, 64x3x3/1, linear 512, ReLUs |
+| Torso `impala` | Espeholt et al. 2018's ResNet: three stacks (16, 32, 32 channels) of conv 3x3, max-pool 3/2 and two residual blocks, then linear 256 |
+| Head | linear to 144 logits |
+| Mask | `mapped_slots`, explicit: a flat action pressing a slot outside them gets logit -inf |
+
+Any observation size works (the torso's output size is measured at construction). A
+checkpoint (`bc_cnn.save`) is one `torch.save` file, loaded with `weights_only=True`: the
+`ModelConfig` (torso, `frame_stack`, and the training shards' `obs_size`, `channels`,
+`grayscale`, `maxpool`, `frameskip`, `crop`, `orientation` and `interpolation`), the weights
+and the trainer's summary. The policy's `obs_requirements` carry all but `crop`, `orientation`
+and `interpolation`, which the harness's `ObsRequirements` has no fields for: evaluate under a
+protocol whose `obs.crop`, `obs.orientation` and `obs.interpolation` give the checkpoint's
+(every preset resizes with `area`, as the shards' default is; with `crop` and `orientation`
+`game` on both sides they match per game).
+
+The policy's keywords, all required:
+
+| Keyword | Values |
+|---|---|
+| `checkpoints` | `{"<policy seed>": path}`: one checkpoint per training run (the protocol's policy seeds stand for runs) |
+| `action_set` | `harness` (flat actions, any game) or `atari_full` (ALE's 18: the head's logits at the 18 flat actions ALE's actions map to, direction and `shot` only, `bc_cnn.ATARI_FLAT`; it returns the ALE number) |
+| `mask` | `game` (only the actions within the game's `GameInfo.mapped_slots`) or `none`; under `atari_full` the 18 actions are the mask, so `none` |
+| `sampling` | `greedy` (argmax) or `sample` (the masked softmax, numpy PCG64 seeded at each seeded reset) |
+| `device`, `threads` | `cpu` or `mps`; torch's CPU threads |
+
+A checkpoint trained with a mask never had its masked actions' logits trained, so the policy
+refuses to play it with `mask="none"`, on a game that maps a slot the training mask lacked, or
+under `atari_full` when that mask lacks `shot`. `obs_requirements` are the checkpoint's: its
+observation settings, `frame_stack = k` and the `action_set`, so the runner refuses a protocol
+the model wasn't trained for. The policy id names the torso, `k`, the action set, mask,
+sampling and device, as JOWA's does: CPU and MPS differ numerically, so one checkpoint played
+on each is two policies in the results; `checkpoint_sha256` is the checkpoint file's.
+
 ## Testing
 
 The research repo has no CI, so `check.sh` is the check: run it on every commit that touches
@@ -85,7 +129,11 @@ pinned commits (`GTH_HARNESS_URL` overrides the harness's remote, for a local cl
 harness's extension module and test core. It fetches the tokenizer and JOWA-40M into
 `$JOWA_WEIGHTS_DIR` when missing. The first run takes about 10 minutes and 1.5 GB.
 
-The tests (`tests/`) check the weights' hashes, loading upstream JOWA, the argument refusals,
+The BC-CNN tests check the mask, the Atari table against the harness's
+`GameConfig.from_atari`, both torsos' shapes, checkpoints, the policy's refusals, masking,
+sampling and action sets.
+
+The JOWA tests (`tests/`) check the weights' hashes, loading upstream JOWA, the argument refusals,
 and the real JOWA-40M on the CPU: the same actions as upstream's own `Agent.act` loop,
 determinism, the seeded epsilon and dropout draws, the action mask, the sliding
 context, beam search, bfloat16 autocast, and the testcore smoke through `gth evaluate`.
