@@ -56,7 +56,7 @@ Three modules plus a loop (Fig. 2, p. 2; Pseudocode 1, App. A.1, p. 19):
 
 - A1: Observations are text (inventory, nearby blocks and entities, chat-log feedback), not pixels,
   and the agent acts through a high-level Mineflayer code API that provides pathfinding and control
-  (Sec. 3.2, p. 6; App. B.1, p. 38).
+  (Sec. 3.2, p. 6, App. B.1, p. 38).
 - A2: Minecraft is already well represented in the LLM's pretraining; the wiki is optional because GPT-3.5 knows the game
   (App. A.3.2, p. 20).
 - A3: Tasks are checkable by a GPT-4 critic from the text state; there is no hand-written success checker

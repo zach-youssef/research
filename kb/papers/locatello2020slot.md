@@ -77,13 +77,13 @@ object (Sec. 1, p. 1).
 
 ## Implementation notes
 
-- D = D_slots = 64, GRU hidden 64, residual MLP with one hidden layer of 128 and ReLU, T=3, attn epsilon 1e-8 (App. E, p. 23, Table 11a, p. 26)
-- CNN encoder: four 5x5 conv layers (64 channels for CLEVR, 32 for Tetrominoes/Multi-dSprites), strides 1 (stride 2 on two layers for CLEVR10 property prediction), position embedding, flatten, LayerNorm, two per-location MLP layers (Tables 4-5, p. 23)
-- Decoder: spatial broadcast (8x8 grid for CLEVR, full resolution for the others), five/three 5x5 deconvs, 4 output channels (Tables 6-7, p. 24)
-- Adam lr 4e-4, beta (0.9, 0.999), exponential decay rate 0.5 over 100K steps (object discovery) / 50K (property prediction), warmup 10K / 1K iterations, 500K / 150K steps, batch 64 / 512 (Table 11, p. 26)
-- Datasets: CLEVR (with masks) cropped to [29,221] x [64,256] then resized to 128x128, first 70K for training; Tetrominoes and Multi-dSprites first 60K, 320 test examples for object discovery (Sec. 4, p. 6, App. E.8, p. 26)
-- Set-prediction head: one hidden layer of 64 with ReLU, sigmoid output, Huber loss (App. E.4, p. 25)
-- Authors' code is at the google-research repo they cite (footnote 1, p. 2); not consulted by this reader.
+- D = D_slots = 64, GRU hidden 64, residual MLP with one hidden layer of 128 and ReLU, T=3, attn epsilon 1e-8 (source: App. E, p. 23, Table 11a, p. 26)
+- CNN encoder: four 5x5 conv layers (64 channels for CLEVR, 32 for Tetrominoes/Multi-dSprites), strides 1 (stride 2 on two layers for CLEVR10 property prediction), position embedding, flatten, LayerNorm, two per-location MLP layers (source: Tables 4-5, p. 23)
+- Decoder: spatial broadcast (8x8 grid for CLEVR, full resolution for the others), five/three 5x5 deconvs, 4 output channels (source: Tables 6-7, p. 24)
+- Adam lr 4e-4, beta (0.9, 0.999), exponential decay rate 0.5 over 100K steps (object discovery) / 50K (property prediction), warmup 10K / 1K iterations, 500K / 150K steps, batch 64 / 512 (source: Table 11, p. 26)
+- Datasets: CLEVR (with masks) cropped to [29,221] x [64,256] then resized to 128x128, first 70K for training; Tetrominoes and Multi-dSprites first 60K, 320 test examples for object discovery (source: Sec. 4, p. 6, App. E.8, p. 26)
+- Set-prediction head: one hidden layer of 64 with ReLU, sigmoid output, Huber loss (source: App. E.4, p. 25)
+- Authors' code is at the google-research repo they cite (source: footnote 1, p. 2); not consulted by this reader.
 
 ## Limitations / open questions
 

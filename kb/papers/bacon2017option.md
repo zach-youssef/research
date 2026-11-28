@@ -74,7 +74,7 @@ slower than flat learning on a single task (Introduction, p. 1).
 - Tabular four-rooms: Boltzmann policies (temperature 0.001), sigmoid terminations, zero-initialised weights, discount 0.99, reward +1 at the goal, 1/3 chance of a random move (source: Experiments, p. 4).
 - Pinball: Fourier basis of order 3, learning rates 0.01 critic and 0.001 for intra and termination gradients, epsilon 0.01 over options, discount 0.99, step cap 10,000 (source: Pinball Domain, p. 5).
 - Atari: learning rate 0.00025 for the intra-option and termination gradients, RMSProp for the critic, epsilon 0.05 at test, margin xi 0.01, 8 options (source: p. 5-6, Fig. 8 caption, p. 7). Replay size, batch size, frame skip and target-network details are not given (source: assumption: follow Mnih et al. 2013, cited p. 6).
-- Harb's thesis (2016, cited p. 6) has the deep-network details; not read.
+- Harb's thesis (2016) has the deep-network details; not read (source: p. 6, where it is cited).
 - Reference code is not cited in the paper (source: assumption).
 
 ## Limitations / open questions

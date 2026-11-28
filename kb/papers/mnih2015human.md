@@ -21,8 +21,7 @@ read: 2026-11-27
 
 DQN: one convolutional Q-network, trained per game with experience replay and a periodically frozen
 target network from raw pixels, reaches over 75% of a professional human tester's score on 29 of 49
-Atari 2600 games with one set of hyperparameters. This note focuses on its evaluation protocol
-(preprocessing, frame skip, no-ops, episode cap, human and random reference scores).
+Atari 2600 games with one set of hyperparameters. This note covers its evaluation protocol.
 
 ## Problem
 

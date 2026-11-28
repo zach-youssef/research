@@ -19,10 +19,9 @@ read: 2026-11-27
 
 ## TL;DR
 
-Agent57 extends NGU with separate extrinsic and intrinsic Q-networks, a sliding-window UCB bandit that picks
-the exploration rate and discount per episode, and a longer backprop window; it is the first agent above the
-human baseline on all 57 Atari games (capped mean HNS 100%). Its appendix gives the 57-game human and random scores
-and the preprocessing used.
+Agent57 extends NGU with separate extrinsic and intrinsic Q-networks, a sliding-window UCB bandit that
+picks the exploration rate and discount per episode, and a longer backprop window; it is the first
+agent above the human baseline on all 57 Atari games (capped mean HNS 100%).
 
 ## Problem
 

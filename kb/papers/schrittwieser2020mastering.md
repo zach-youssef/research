@@ -17,10 +17,9 @@ read: 2026-11-26
 
 ## TL;DR
 
-MuZero learns a latent model that predicts only reward, value and policy (no observation
-reconstruction) and runs AlphaZero-style MCTS inside it, with no rules or simulator at planning
-time. It matches AlphaZero in chess, shogi and Go and sets an Atari state of the art (2041% median
-HNS in 20B frames); a sample-efficient Reanalyze variant gets 731% median in 200M frames.
+MuZero learns a latent model that predicts only reward, value and policy and runs AlphaZero-style MCTS
+inside it, with no rules or simulator. It matches AlphaZero in chess, shogi and Go, sets an Atari state
+of the art (2041% median HNS, 20B frames), and a Reanalyze variant gets 731% median in 200M frames.
 
 ## Problem
 

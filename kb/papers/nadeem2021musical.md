@@ -36,8 +36,8 @@ Video-game RL almost always ignores audio, though humans play with it (Sec. 1, p
 
 ## Assumptions
 
-- A1: The game is one 2D platformer series (Sonic 1-3 and Knuckles on Genesis) with a progress-based reward; audio is the emulator's native 44.1 kHz mixed output including music and effects (Sec. 4.3-4.5, p. 3); that it is stereo is not stated.
-- A2: Each unseen level shares a Zone with at least one training level (Sec. 4.2, p. 3); sharing of art and sounds is the reader's inference.
+- A1: The game is one 2D platformer series (Sonic 1-3 and Knuckles on Genesis) with a progress-based reward; audio is the emulator's native 44.1 kHz mixed output including music and effects; that it is stereo is not stated (Sec. 4.3-4.5, p. 3).
+- A2: Each unseen level shares a Zone with at least one training level; sharing of art and sounds is the reader's inference (Sec. 4.2, p. 3).
 - A3: Scores are means over three seeds, with the standard deviation taken across per-level averages, which is large (Sec. 5.1, p. 4).
 - A4: Training is 30M steps with a reduced horizon and worker count, so absolute scores are far below the benchmark's 400M-step agent (Sec. 4.4, p. 3, Table 2, p. 4).
 - A5: Reward and action space are the benchmark's modified versions, not the game's score (Sec. 4.4, p. 3).

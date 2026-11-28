@@ -17,10 +17,9 @@ read: 2026-11-26
 
 ## TL;DR
 
-Sampled MuZero runs MuZero's tree search over K actions sampled from the policy instead of all
-actions, correcting for the sampling with a beta-hat/beta prior in PUCT. It matches full-action
-MuZero in Go with K=50 of 362 moves, in Ms. Pac-Man with K=3 of 18, and learns DM Control tasks
-up to 56-D actions, from states or pixels, beating DMPO/D4PG on most tasks and Dreamer on all 20.
+Sampled MuZero searches over K actions sampled from the policy, with a beta-hat/beta correction in
+PUCT. It matches full-action MuZero in Go (K=50 of 362) and Ms. Pac-Man (K=3 of 18) and learns DM
+Control up to 56-D actions from states or pixels, beating DMPO/D4PG on most tasks and Dreamer on all 20.
 
 ## Problem
 

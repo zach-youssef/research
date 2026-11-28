@@ -106,7 +106,7 @@ downstream task and rewards are unknown (pp. 2-3).
 - Sec. 4 says 50k unpaired "trajectories" per domain; read here as transitions (the training tuples), not checked (source: assumption).
 - Reference policies: TD3 400k steps, 25k initial exploration steps, discount 0.99, target update 0.005, exploration noise 0.1; DDPG+HER 50 epochs of 400 episodes, ε 0.3, discount 0.98; evaluation over 50 episodes and 5 seeds (source: App. B.3, pp. 14-15).
 - Domain-randomization ranges and the physics values per task (source: App. A.1 Table 6, p. 13).
-- Code: the project page https://sjtuzq.github.io/cycle_dynamics.html is linked (p. 1); no code was read for this note.
+- Code: the project page https://sjtuzq.github.io/cycle_dynamics.html is linked (source: p. 1); no code was read for this note.
 
 ## Limitations / open questions
 

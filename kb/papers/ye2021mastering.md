@@ -18,9 +18,8 @@ read: 2026-11-26
 ## TL;DR
 
 EfficientZero adds three changes to MuZero Reanalyze: a SimSiam-style consistency loss between
-predicted and encoded next latent states, an LSTM "value prefix" in place of per-step rewards, and
-model-based off-policy value correction. On Atari 100k (2 h of play) it gets 194.3% mean and 109.0%
-median human-normalized score, with a 4-GPU, 7 h open-source implementation.
+predicted and encoded next latent states, an LSTM "value prefix" in place of per-step rewards, and off-
+policy value correction. On Atari 100k it gets 194.3% mean and 109.0% median HNS (4 GPUs, 7 h).
 
 ## Problem
 

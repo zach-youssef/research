@@ -79,14 +79,14 @@ steer the granularity during training and to query the model at inference (Sec. 
 
 ## Implementation notes
 
-- Training: 100k steps (200k for unsupervised video decomposition), batch 64, Adam lr 2e-4, gradient clipping 0.05, 2.5k-step linear warmup then cosine decay, 11 slots; SAVi (ResNet) on MOVi++ trained 1M steps (Sec. 4, p. 5; App. A.6, p. 29)
-- 12 h (64x64) or 30 h (128x128) on 8 V100s with bounding box conditioning; trained in JAX/Flax on TPU v3 (Sec. 4, p. 5; App. A.6, p. 30)
-- Encoder: four 5x5 conv layers (32 channels, 64 and stride 2 for MOVi++), position embedding, LayerNorm, two 1x1 convs (Table A.5, p. 28); corrector projection size D=128, one iteration (two on CATER), optional MLP of 256 hidden units only with multiple iterations (App. A.6, p. 28)
-- Predictor: 4-head self-attention, size 128, MLP 256 hidden, ReLU; identity predictor on CATER (App. A.6, pp. 28-29)
-- Decoder: 8x8 spatial broadcast, four ConvTranspose 5x5 layers, outputs mask logits and flow/RGB via 1x1 convs (Table A.6, p. 29)
-- Initialiser: MLP with 256 hidden units to size 128 for boxes ([ymin, xmin, ymax, xmax]) and centre points ([y, x]), -1 for unconditioned slots; mask conditioning uses a CNN (Table A.7, p. 30; App. A.6, p. 29)
-- Datasets: Kubric-generated MOVi and MOVi++ (9000 train, 1000 validation videos of 24 frames at 12 fps; 64x64 and 128x128), MOVi++ has 380 HDR backgrounds and 1028 scanned objects; CATER with masks from the SIMONe authors (Sec. 4.2, p. 6; App. A.5, p. 28)
-- Authors' code: project page https://slot-attention-video.github.io/ (p. 1); not consulted by this reader, and the exact SAVi code release is an assumption of the reader.
+- Training: 100k steps (200k for unsupervised video decomposition), batch 64, Adam lr 2e-4, gradient clipping 0.05, 2.5k-step linear warmup then cosine decay, 11 slots; SAVi (ResNet) on MOVi++ trained 1M steps (source: Sec. 4, p. 5; App. A.6, p. 29)
+- 12 h (64x64) or 30 h (128x128) on 8 V100s with bounding box conditioning; trained in JAX/Flax on TPU v3 (source: Sec. 4, p. 5; App. A.6, p. 30)
+- Encoder: four 5x5 conv layers (32 channels, 64 and stride 2 for MOVi++), position embedding, LayerNorm, two 1x1 convs (source: Table A.5, p. 28); corrector projection size D=128, one iteration (two on CATER), optional MLP of 256 hidden units only with multiple iterations (source: App. A.6, p. 28)
+- Predictor: 4-head self-attention, size 128, MLP 256 hidden, ReLU; identity predictor on CATER (source: App. A.6, pp. 28-29)
+- Decoder: 8x8 spatial broadcast, four ConvTranspose 5x5 layers, outputs mask logits and flow/RGB via 1x1 convs (source: Table A.6, p. 29)
+- Initialiser: MLP with 256 hidden units to size 128 for boxes ([ymin, xmin, ymax, xmax]) and centre points ([y, x]), -1 for unconditioned slots; mask conditioning uses a CNN (source: Table A.7, p. 30; App. A.6, p. 29)
+- Datasets: Kubric-generated MOVi and MOVi++ (9000 train, 1000 validation videos of 24 frames at 12 fps; 64x64 and 128x128), MOVi++ has 380 HDR backgrounds and 1028 scanned objects; CATER with masks from the SIMONe authors (source: Sec. 4.2, p. 6; App. A.5, p. 28)
+- Authors' code: project page https://slot-attention-video.github.io/ (source: p. 1); not consulted by this reader, and the exact SAVi code release is an assumption of the reader.
 
 ## Limitations / open questions
 

@@ -61,7 +61,7 @@ backbone (Sec. 1, Sec. 3, pp. 2-4).
 - A3: The tasks are supervised sequence prediction (next-token loss), on synthetic algorithmic
   data or language modelling, not reinforcement learning or perception (Sec. 4, p. 5).
 - A4: Inputs are discrete tokens (character or word), with a decoder-only backbone
-  (Sec. 4, p. 5; reader's inference for "discrete").
+  ("discrete" is the reader's inference) (Sec. 4, p. 5).
 - A5: Model size is small (12-16 layers, hidden 410-512 for LM; 4-6 layers for algorithmic
   tasks) (Sec. 4, p. 5, App. A.1, p. 14).
 

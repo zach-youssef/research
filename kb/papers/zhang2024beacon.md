@@ -78,11 +78,11 @@ depends on the question or on attention that fails past the window (Sec. 1, p. 2
 
 ## Implementation notes
 
-- Chunk size 1024 (Llama-2) and 2048 (Qwen-2); ratios sampled from {2,4,8,16,32}; adaptive inference ratio x2 for 4K-8K, x4 for 8K-16K, x8 for 16K-32K contexts (Sec. 4.1-4.2, pp. 7-8)
-- Pre-training lr 5e-5, fine-tuning lr 1e-5, linear decay, no warmup, batch 8, one 8xA800 machine, FlashAttention-2, HuggingFace (Sec. 4.1, p. 7)
-- The last chunk may be shorter than w, and each chunk must be divisible by its alpha (footnote 3 and Eq. 2, p. 4)
-- Beacon projection initialisation, beacon positional handling and the beacon KV memory layout beyond Eq. 3-8 are not described (assumption: read the authors' code at the repo they name, https://github.com/FlagOpen/FlagEmbedding, not consulted by this reader)
-- Needle-in-a-Haystack uses the gkamradt harness and NeedleBench-style multi-needle for latency (Sec. 4.2-4.3, pp. 8-9)
+- Chunk size 1024 (Llama-2) and 2048 (Qwen-2); ratios sampled from {2,4,8,16,32}; adaptive inference ratio x2 for 4K-8K, x4 for 8K-16K, x8 for 16K-32K contexts (source: Sec. 4.1-4.2, pp. 7-8)
+- Pre-training lr 5e-5, fine-tuning lr 1e-5, linear decay, no warmup, batch 8, one 8xA800 machine, FlashAttention-2, HuggingFace (source: Sec. 4.1, p. 7)
+- The last chunk may be shorter than w, and each chunk must be divisible by its alpha (source: footnote 3 and Eq. 2, p. 4)
+- Beacon projection initialisation, beacon positional handling and the beacon KV memory layout beyond Eq. 3-8 are not described (source: assumption; read the authors' code at the repo they name, https://github.com/FlagOpen/FlagEmbedding, not consulted by this reader)
+- Needle-in-a-Haystack uses the gkamradt harness and NeedleBench-style multi-needle for latency (source: Sec. 4.2-4.3, pp. 8-9)
 
 ## Limitations / open questions
 

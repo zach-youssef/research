@@ -149,7 +149,7 @@ one image per 32 GB GPU) (Sec. 1, pp. 1-2).
 
 ## Related
 
-- related [[kipf2022conditional#C11]]: its Hungarian-matching-vs-conditioning result concerns matching-based targets, which are the Mask2Former-style alternative to conditioning slots on prompts.
+- related [[kipf2022conditional]]: its C11 Hungarian-matching-vs-conditioning result concerns matching-based targets, which are the Mask2Former-style alternative to conditioning slots on prompts.
 - related [[locatello2020slot]]: slot-based alternative to queries for grouping.
 - related [[he2021masked]]: masked-autoencoder pretraining of backbones as in the patch-token path.
 

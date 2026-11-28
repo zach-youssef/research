@@ -52,7 +52,7 @@ gradient, online or as a frozen pretrained module.
 - A2: For the offline benchmark, pretraining data are demonstrations from partially trained RL agents of the same environment: 125k Atari samples from DQN replay (scores in Table 8), 50k RAD-SAC transitions in DMControl, 125k samples from partially trained agents in DMLab (average returns 127 in Explore Small and 6 in Lasertag Small) (Sec. 4.3, p. 4, App. A.5, p. 16).
 - A3: The downstream policy trains with a frozen encoder in the offline benchmark and still needs observation augmentation (random shift) on the encoder's input or latent image (Sec. 4.5, pp. 6-7).
 - A4: The Atari games are a subset of eight: Alien, Breakout, Frostbite, Gravitar, Pong, Qbert, Seaquest, Space Invaders; the multi-task encoder uses all eight (Fig. 4, p. 6, Table 8, p. 16).
-- A5: Results are learning curves with 3-10 seeds, not tables; comparisons are visual (figure captions, Fig. 2-8, pp. 5-7).
+- A5: Results are learning curves with 3-10 seeds, not tables; comparisons are visual (Fig. 2-8, pp. 5-7).
 - A6: Baseline UL algorithms (VAE-T, CPC, Pixel Control, ST-DIM, inverse) were tuned by coarse sweeps, and the shown setting was best (App. A.5, p. 16).
 - A7: ATC's temporal shift k is 1 in DMControl and 3 in DMLab and Atari (Table 5-7, p. 15).
 

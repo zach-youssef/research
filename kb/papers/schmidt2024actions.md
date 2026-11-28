@@ -95,7 +95,7 @@ all (Sec. 1, p. 2).
 - Action decoder: MLP with hidden sizes (128, 128); for online decoding conv layers stay frozen
   and only the last layers train, at lr 0.01 (source: Sec. 5, p. 6).
 - Authors' code: github.com/schmidtdominik/LAPO (source: abstract, p. 1; not inspected).
-- For a shmup (reader's guess, source: assumption): the chunked-action policy would need the
+- For a shmup (source: assumption, the reader's guess): the chunked-action policy would need the
   latent a_t to cover a window, not one transition; k and the frame gap are untested here.
 
 ## Limitations / open questions

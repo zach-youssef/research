@@ -55,15 +55,15 @@ Loop (Fig. 4, p. 6; Sec. 3, pp. 5-8; App. A, pp. 21-23):
 
 ## Assumptions
 
-- A1: The backbone is GPT-4o (gpt-4o-2024-05-13), used as the sole reasoner with no fine-tuning; the paper reports
-  Claude 3 Opus is worse (Sec. 3, p. 5; Table 6, p. 12).
-- A2: Game time is paused or effectively frozen while the model responds, except short pause animations (Sec. 4.1, p. 8; App. B.3, p. 29).
+- A1: The backbone is GPT-4o (gpt-4o-2024-05-13), used as the sole reasoner with no fine-tuning, the paper reports
+  Claude 3 Opus is worse (Sec. 3, p. 5, Table 6, p. 12).
+- A2: Game time is paused or effectively frozen while the model responds, except short pause animations (Sec. 4.1, p. 8, App. B.3, p. 29).
 - A3: Success is judged by humans (except OSWorld), with 5 runs per task, not automatic checkers (Sec. 4.1, p. 8).
 - A4: Per-environment scaffolding is allowed: pre-defined basic and composite skills, tool choices, prompts and visual
-  prompting differ by game (App. B.3, pp. 28-29; App. C.3, pp. 36-37; App. F, p. 60; App. H, p. 68).
+  prompting differ by game (App. B.3, pp. 28-29, App. C.3, pp. 36-37, App. F, p. 60, App. H, p. 68).
 - A5: Environments show on-screen guidance (tutorial prompts, manuals, error messages) that the agent can read
-  to write skills (Sec. 3.1, p. 6; App. B.3, p. 28).
-- A6: Each model call issues only one or a few actions (App. B.3, p. 28; App. C.3, p. 37).
+  to write skills (Sec. 3.1, p. 6, App. B.3, p. 28).
+- A6: Each model call issues only one or a few actions (App. B.3, p. 28, App. C.3, p. 37).
 
 ## Claims
 

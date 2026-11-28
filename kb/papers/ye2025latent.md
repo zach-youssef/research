@@ -59,7 +59,7 @@ from video without ground-truth actions (Sec. 1, pp. 1-2).
   except Language Table (Sec. 5.1, p. 9).
 - A5: The setting is single-camera tabletop-style manipulation with 7-DoF arms (Sec. 4.1, p. 5).
 - A6: Language Table's latent size in Table 1 is not stated in the pages read; the paper varies it
-  (vocabulary 8 to 1024, length 1 to 4, Fig. 16, p. 25) (guess: not 8^4, since Sec. 5.1 excepts it).
+  (vocabulary 8 to 1024, length 1 to 4); reader's guess: not 8^4, since Sec. 5.1 excepts it (Fig. 16, p. 25).
 - A7: The Language Table latent-action analysis uses vocabulary 8 and sequence length 1 (App. E, p. 18).
 
 ## Claims
