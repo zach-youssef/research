@@ -5,13 +5,13 @@
   "commits": [
     {
       "repo": "research",
-      "sha": "85ed99b2da845ec2d665c0ceb274bae98adfeb34",
+      "sha": "d352b6b2b15169a35a318e0f3d1f83e8c51b56ce",
       "dirty": false
     }
   ],
   "inputs": {
-    "src": "d38232ab4b4a4e073f590be1a7575f9a06f2bbf7",
-    "run.sh": "25b587f543dbed760dfab8de740fbc97640c8a96",
+    "src": "580b3dc2f82a0399c7566fe1277a602ca23621c2",
+    "run.sh": "9f141933cd2d0fed43e4b0cff63d5a5486df3f55",
     "requirements.txt": "d43118923f3a5c5f1b76b60a866a43f854a73ae9"
   },
   "exploratory": false,
@@ -49,11 +49,11 @@
       }
     },
     "object_f1_spatial_gunbird": {
-      "value": 0.568,
+      "value": 0.565333,
       "unit": "1",
       "n": 24,
       "ci": {
-        "low": 0.4677,
+        "low": 0.464202,
         "high": 0.65188,
         "level": 0.95
       }
@@ -79,12 +79,12 @@
       }
     },
     "object_f1_motion_gunbird": {
-      "value": 0.606218,
+      "value": 0.603627,
       "unit": "1",
       "n": 24,
       "ci": {
-        "low": 0.487135,
-        "high": 0.701604,
+        "low": 0.482444,
+        "high": 0.700438,
         "level": 0.95
       }
     },
@@ -109,12 +109,12 @@
       }
     },
     "object_f1_motion_table_gunbird": {
-      "value": 0.604651,
+      "value": 0.602067,
       "unit": "1",
       "n": 24,
       "ci": {
-        "low": 0.490138,
-        "high": 0.692397,
+        "low": 0.485883,
+        "high": 0.690895,
         "level": 0.95
       }
     },
@@ -139,9 +139,9 @@
       }
     },
     "role_acc_motion_table_gunbird": {
-      "value": 0.059829,
+      "value": 0.060086,
       "unit": "1",
-      "n": 234
+      "n": 233
     },
     "unseen_code_rate_gunbird": {
       "value": 0.914787,
@@ -368,6 +368,11 @@
       "unit": "objects",
       "n": 24
     },
+    "legacy_hidden_only_matches_singleton_gunbird": {
+      "value": 0.0,
+      "unit": "objects",
+      "n": 24
+    },
     "oracle_vis_object_f1_singleton_gunbird": {
       "value": 0.969072,
       "unit": "1",
@@ -439,12 +444,12 @@
       "n": 24
     },
     "fail_spatial_gunbird_fn_single": {
-      "value": 164.0,
+      "value": 165.0,
       "unit": "objects",
       "n": 24
     },
     "fail_spatial_gunbird_fp_hidden_only": {
-      "value": 127.0,
+      "value": 128.0,
       "unit": "objects",
       "n": 24
     },
@@ -455,6 +460,11 @@
     },
     "fail_spatial_gunbird_fp_with_gt": {
       "value": 30.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "legacy_hidden_only_matches_spatial_gunbird": {
+      "value": 1.0,
       "unit": "objects",
       "n": 24
     },
@@ -479,7 +489,7 @@
       "n": 7
     },
     "object_f1_spatial_gunbird_attract": {
-      "value": 0.331754,
+      "value": 0.322275,
       "unit": "1",
       "n": 12
     },
@@ -514,7 +524,7 @@
       "n": 63
     },
     "recall_spatial_gunbird_effect": {
-      "value": 0.394737,
+      "value": 0.385965,
       "unit": "1",
       "n": 114
     },
@@ -529,12 +539,12 @@
       "n": 24
     },
     "fail_motion_gunbird_fn_single": {
-      "value": 143.0,
+      "value": 144.0,
       "unit": "objects",
       "n": 24
     },
     "fail_motion_gunbird_fp_hidden_only": {
-      "value": 129.0,
+      "value": 130.0,
       "unit": "objects",
       "n": 24
     },
@@ -545,6 +555,11 @@
     },
     "fail_motion_gunbird_fp_with_gt": {
       "value": 29.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "legacy_hidden_only_matches_motion_gunbird": {
+      "value": 1.0,
       "unit": "objects",
       "n": 24
     },
@@ -569,7 +584,7 @@
       "n": 7
     },
     "object_f1_motion_gunbird_attract": {
-      "value": 0.345794,
+      "value": 0.336449,
       "unit": "1",
       "n": 12
     },
@@ -604,7 +619,7 @@
       "n": 63
     },
     "recall_motion_gunbird_effect": {
-      "value": 0.447368,
+      "value": 0.438596,
       "unit": "1",
       "n": 114
     },
@@ -619,12 +634,12 @@
       "n": 24
     },
     "fail_motion_table_gunbird_fn_single": {
-      "value": 143.0,
+      "value": 144.0,
       "unit": "objects",
       "n": 24
     },
     "fail_motion_table_gunbird_fp_hidden_only": {
-      "value": 131.0,
+      "value": 132.0,
       "unit": "objects",
       "n": 24
     },
@@ -635,6 +650,11 @@
     },
     "fail_motion_table_gunbird_fp_with_gt": {
       "value": 29.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "legacy_hidden_only_matches_motion_table_gunbird": {
+      "value": 1.0,
       "unit": "objects",
       "n": 24
     },
@@ -659,7 +679,7 @@
       "n": 7
     },
     "object_f1_motion_table_gunbird_attract": {
-      "value": 0.345794,
+      "value": 0.336449,
       "unit": "1",
       "n": 12
     },
@@ -694,7 +714,7 @@
       "n": 63
     },
     "recall_motion_table_gunbird_effect": {
-      "value": 0.447368,
+      "value": 0.438596,
       "unit": "1",
       "n": 114
     },
@@ -719,62 +739,62 @@
       "n": 387
     },
     "sweep_object_f1_motion_gunbird_gap0_vel0": {
-      "value": 0.653216,
+      "value": 0.650694,
       "unit": "1",
       "n": 24
     },
     "sweep_object_f1_motion_gunbird_gap0_vel1": {
-      "value": 0.609819,
+      "value": 0.607235,
       "unit": "1",
       "n": 24
     },
     "sweep_object_f1_motion_gunbird_gap0_vel2": {
-      "value": 0.587927,
+      "value": 0.585302,
       "unit": "1",
       "n": 24
     },
     "sweep_object_f1_motion_gunbird_gap1_vel0": {
-      "value": 0.648101,
+      "value": 0.64557,
       "unit": "1",
       "n": 24
     },
     "sweep_object_f1_motion_gunbird_gap1_vel1": {
-      "value": 0.606218,
+      "value": 0.603627,
       "unit": "1",
       "n": 24
     },
     "sweep_object_f1_motion_gunbird_gap1_vel2": {
-      "value": 0.57971,
+      "value": 0.577075,
       "unit": "1",
       "n": 24
     },
     "sweep_object_f1_motion_gunbird_gap2_vel0": {
-      "value": 0.642948,
+      "value": 0.640407,
       "unit": "1",
       "n": 24
     },
     "sweep_object_f1_motion_gunbird_gap2_vel1": {
-      "value": 0.596354,
+      "value": 0.59375,
       "unit": "1",
       "n": 24
     },
     "sweep_object_f1_motion_gunbird_gap2_vel2": {
-      "value": 0.569536,
+      "value": 0.566887,
       "unit": "1",
       "n": 24
     },
     "sweep_object_f1_motion_gunbird_gap4_vel0": {
-      "value": 0.616967,
+      "value": 0.614396,
       "unit": "1",
       "n": 24
     },
     "sweep_object_f1_motion_gunbird_gap4_vel1": {
-      "value": 0.569921,
+      "value": 0.567282,
       "unit": "1",
       "n": 24
     },
     "sweep_object_f1_motion_gunbird_gap4_vel2": {
-      "value": 0.539597,
+      "value": 0.536913,
       "unit": "1",
       "n": 24
     },
@@ -824,7 +844,7 @@
       "n": 24
     },
     "fail_singleton_s1945_fp_hidden_only": {
-      "value": 598.0,
+      "value": 599.0,
       "unit": "objects",
       "n": 24
     },
@@ -834,7 +854,12 @@
       "n": 24
     },
     "fail_singleton_s1945_fp_with_gt": {
-      "value": 59.0,
+      "value": 58.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "legacy_hidden_only_matches_singleton_s1945": {
+      "value": 1.0,
       "unit": "objects",
       "n": 24
     },
@@ -914,7 +939,7 @@
       "n": 24
     },
     "fail_spatial_s1945_fp_hidden_only": {
-      "value": 153.0,
+      "value": 154.0,
       "unit": "objects",
       "n": 24
     },
@@ -924,7 +949,12 @@
       "n": 24
     },
     "fail_spatial_s1945_fp_with_gt": {
-      "value": 82.0,
+      "value": 81.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "legacy_hidden_only_matches_spatial_s1945": {
+      "value": 1.0,
       "unit": "objects",
       "n": 24
     },
@@ -1004,7 +1034,7 @@
       "n": 24
     },
     "fail_motion_s1945_fp_hidden_only": {
-      "value": 158.0,
+      "value": 159.0,
       "unit": "objects",
       "n": 24
     },
@@ -1014,7 +1044,12 @@
       "n": 24
     },
     "fail_motion_s1945_fp_with_gt": {
-      "value": 75.0,
+      "value": 74.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "legacy_hidden_only_matches_motion_s1945": {
+      "value": 1.0,
       "unit": "objects",
       "n": 24
     },
@@ -1094,7 +1129,7 @@
       "n": 24
     },
     "fail_motion_table_s1945_fp_hidden_only": {
-      "value": 327.0,
+      "value": 328.0,
       "unit": "objects",
       "n": 24
     },
@@ -1104,7 +1139,12 @@
       "n": 24
     },
     "fail_motion_table_s1945_fp_with_gt": {
-      "value": 73.0,
+      "value": 72.0,
+      "unit": "objects",
+      "n": 24
+    },
+    "legacy_hidden_only_matches_motion_table_s1945": {
+      "value": 1.0,
       "unit": "objects",
       "n": 24
     },
@@ -1263,6 +1303,66 @@
       "unit": "sprites",
       "n": 24
     },
+    "relabel_role_agreement_all": {
+      "value": 0.903846,
+      "unit": "1",
+      "n": 104
+    },
+    "relabel_hidden_agreement_all": {
+      "value": 0.948485,
+      "unit": "1",
+      "n": 330
+    },
+    "relabel_sprite_agreement_all": {
+      "value": 0.918182,
+      "unit": "1",
+      "n": 330
+    },
+    "relabel_repeats_all": {
+      "value": 6.0,
+      "unit": "frames",
+      "n": 6
+    },
+    "relabel_role_agreement_before": {
+      "value": 0.0,
+      "unit": "1",
+      "n": 0
+    },
+    "relabel_hidden_agreement_before": {
+      "value": 0.5,
+      "unit": "1",
+      "n": 10
+    },
+    "relabel_sprite_agreement_before": {
+      "value": 0.5,
+      "unit": "1",
+      "n": 10
+    },
+    "relabel_repeats_before": {
+      "value": 1.0,
+      "unit": "frames",
+      "n": 1
+    },
+    "relabel_role_agreement_on": {
+      "value": 0.903846,
+      "unit": "1",
+      "n": 104
+    },
+    "relabel_hidden_agreement_on": {
+      "value": 0.9625,
+      "unit": "1",
+      "n": 320
+    },
+    "relabel_sprite_agreement_on": {
+      "value": 0.93125,
+      "unit": "1",
+      "n": 320
+    },
+    "relabel_repeats_on": {
+      "value": 5.0,
+      "unit": "frames",
+      "n": 5
+    },
     "label_seconds_median": {
       "value": 48.5,
       "unit": "s",
@@ -1377,6 +1477,11 @@
       "value": 0.06262,
       "unit": "1",
       "n": 499825
+    },
+    "role_table_coverage_gunbird": {
+      "value": 0.872052,
+      "unit": "1",
+      "n": 613
     }
   },
   "seeds": [
@@ -1384,7 +1489,7 @@
     1,
     2
   ],
-  "wall_clock_s": 40.1,
+  "wall_clock_s": 37.7,
   "env": {
     "python": "3.9.6",
     "os": "macOS 26.6.2 arm64",
