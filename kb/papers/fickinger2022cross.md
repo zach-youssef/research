@@ -116,5 +116,5 @@ note that existing cross-domain benchmarks assume demonstrations from both agent
 ## Experiments
 
 <!-- kb:begin experiments -->
-- [2026-11-27-gw-couplings](../../experiments/2026-11-27-gw-couplings/plan.md) (approved): tests C2, C10
+- [2026-11-27-gw-couplings](../../experiments/2026-11-27-gw-couplings/plan.md) (abandoned): tests C2, C10
 <!-- kb:end experiments -->

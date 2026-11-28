@@ -3,7 +3,7 @@ id: 2026-11-27-gw-couplings
 title: Gromov-Wasserstein couplings between gunbird and s1945 sprite trajectories: role pairing and solver cost
 claims: [fickinger2022cross#C2, fickinger2022cross#C10]
 assumptions: [fickinger2022cross#A3, fickinger2022cross#A4, fickinger2022cross#A5, fickinger2022cross#A6, fickinger2022cross#A9]
-status: approved
+status: abandoned
 gpu: no
 budget_wall_min: 120
 budget_downloads_mb: 100
@@ -84,6 +84,13 @@ Metric definitions (all computed by the run; the names are the `results.json` na
   and the per-pair kappa values.
 
 ## Method
+
+**Abandoned (the user, 2026-11-28).** The plan won't be run. The user decided against further
+role labelling: the role gallery stopped at 87.2% of gunbird's sprite instances and none for
+s1945 (X3, `experiments/2026-11-27-sprite-grouping`), so the role-scored C2 arm cannot reach the
+`labelled_mass >= 0.8` its criterion needs. GW coupling returns later as an unsupervised baseline
+inside X4a's evaluation, judged by the same human-rated embedding atlas as the learned encoder.
+The code in `src/` is kept for X4a to reuse; no full run was made and there are no results.
 
 **Inputs.** The harness's random-play captures of gunbird and s1945 (harness main b3cd7ad,
 `random-play-v1 seed=0`, 36,000 frames each at 59.29 fps, native 320 x 224, exported with
