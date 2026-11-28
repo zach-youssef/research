@@ -342,6 +342,12 @@ def smoke():
         assert out["merge_rate_motion_%s" % g]["value"] < out["merge_rate_spatial_%s" % g]["value"], "motion should separate the crossing bullets"
         assert out["object_f1_motion_table_%s" % g]["value"] > out["object_f1_motion_%s" % g]["value"], "tables should help"
     assert abs(out["relabel_object_f1"]["value"] - 1.0) < 1e-12
+    # marginal flags: a failing all-of decision is marginal only when every failing condition is near
+    fl = analysis._flips_and
+    assert fl([(0.62, 0.9, False), (0.0, 0.05, True)], 0.13) is False
+    assert fl([(0.85, 0.9, False), (0.0, 0.05, True)], 0.13) is True
+    assert fl([(0.95, 0.9, True), (0.0, 0.05, True)], 0.13) is True
+    assert fl([(0.95, 0.9, True), (0.0, 0.05, True)], 0.01) is False
     wall = time.time() - t0
     rj = results_json(out, read, wall)
     dump_json(rj, os.path.join(out_dir, "results.json"))

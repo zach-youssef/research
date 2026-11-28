@@ -334,6 +334,14 @@ def capture_readouts(sh, tag, stride=READOUT_STRIDE):
     }
 
 
+def _flips_and(conds, noise):
+    """An all-of decision ([(value, threshold, holds)]) is marginal when noise could flip it: when
+    it holds, any condition within noise of its threshold; when it fails, every failing one."""
+    if all(h for _, _, h in conds):
+        return any(abs(x - t) <= noise for x, t, _ in conds)
+    return all(abs(x - t) <= noise for x, t, h in conds if not h)
+
+
 def decide(out, games):
     v = lambda k: out[k]["value"]  # noqa: E731
     noise = 1 - v("relabel_object_f1")
@@ -343,7 +351,8 @@ def decide(out, games):
         for arm in ARMS:
             f1, mr, osr = v("object_f1_%s_%s" % (arm, g)), v("merge_rate_%s_%s" % (arm, g)), v("oversplit_rate_%s_%s" % (arm, g))
             passes = f1 >= THRESH["f1"] and mr <= THRESH["merge"] and osr <= THRESH["oversplit"]
-            marg = min(abs(f1 - THRESH["f1"]), abs(mr - THRESH["merge"]), abs(osr - THRESH["oversplit"])) <= noise
+            marg = _flips_and([(f1, THRESH["f1"], f1 >= THRESH["f1"]), (mr, THRESH["merge"], mr <= THRESH["merge"]),
+                               (osr, THRESH["oversplit"], osr <= THRESH["oversplit"])], noise)
             arms[arm] = {"passes": passes, "marginal": bool(marg), "f1": f1, "merge": mr, "oversplit": osr}
         best = max(a["f1"] for a in arms.values())
         rule = None
@@ -353,10 +362,11 @@ def decide(out, games):
                 break
         ra, uc = v("role_acc_motion_table_%s" % g), v("unseen_code_rate_%s" % g)
         r2 = ra >= THRESH["role_acc"] and uc <= THRESH["unseen"]
-        r2m = min(abs(ra - THRESH["role_acc"]), abs(uc - THRESH["unseen"])) <= noise
+        r2m = _flips_and([(ra, THRESH["role_acc"], ra >= THRESH["role_acc"]), (uc, THRESH["unseen"], uc <= THRESH["unseen"])], noise)
         hr, ur = v("hidden_rate_%s" % g), v("unsprited_object_rate_%s" % g)
         r3 = hr >= THRESH["hidden"] or ur >= THRESH["unsprited"]
-        r3m = min(abs(hr - THRESH["hidden"]), abs(ur - THRESH["unsprited"])) <= noise
+        # R3 fires when either holds, so "no filter needed" is an all-of decision over the negations
+        r3m = _flips_and([(hr, THRESH["hidden"], hr < THRESH["hidden"]), (ur, THRESH["unsprited"], ur < THRESH["unsprited"])], noise)
         # marginal: the chosen arm, or a simpler arm that failed, is within the noise margin
         upto = ARMS if rule is None else ARMS[: ARMS.index(rule) + 1]
         r1m = any(arms[a]["marginal"] for a in upto)
