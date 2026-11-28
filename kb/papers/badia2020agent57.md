@@ -51,7 +51,7 @@ failure modes (Sec. 1, pp. 1-2).
 - A2: Scores are undiscounted extrinsic episode returns from a separate evaluator process that does not feed the replay buffer (Sec. 4, p. 5, App. E, pp. 19-20).
 - A3: The human and random reference scores are those of the 57-game table in App. H.4; the paper does not say where the human scores come from (reader's inference, App. H.4, p. 27).
 - A4: Training uses 256 actors at about 260 env steps per second each and a single GPU learner at about 5 updates per second on batches of 64 sequences of length 160, for up to about 9x10^10 frames (App. E, p. 20, Fig. 1, p. 1).
-- A5: Hyperparameters are those of NGU except the meta-controller and the discount range; the bandit window and epsilon were tuned over small ranges (App. G.3-G.4, pp. 23-24, Tables 3-4).
+- A5: Hyperparameters are those of NGU except the meta-controller and the discount range; the bandit window and epsilon were tuned over small ranges (App. G.3-G.4, pp. 23-24, Table 3-4).
 
 ## Claims
 

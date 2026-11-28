@@ -47,7 +47,7 @@ AdaWorld (0.625 vs 0.482 and 0.590 vs 0.500), as does pose error after LoRA adap
 
 ## Claims
 
-- C1: Standard step-wise LAM training (reconstruction plus β-VAE KL) can fix the same reconstruction loss under context-dependent reparameterisations of the latent (Proposition A.1), so a latent inferred in one context need not mean the same action in another; the diagonal-Gaussian KL leaves only signed-permutation symmetries, which can still vary by context [] (App. A.2–A.3, p. 14, App. A, p. 15)
+- C1: Standard step-wise LAM training (reconstruction plus β-VAE KL) can fix the same reconstruction loss under context-dependent reparameterisations of the latent (Proposition A.1), so a latent inferred in one context need not mean the same action in another; the diagonal-Gaussian KL leaves only signed-permutation symmetries, which can still vary by context [] (App. A.2-A.3, p. 14, App. A, p. 15)
 - C2: Cross-domain linear probe (8 actions, trained on one MIND subset, zero-shot on the other; Macro-F1): Olaf-World 0.8138 / 0.6250 / 0.8256 / 0.5904 for 1st→1st / 1st→3rd / 3rd→3rd / 3rd→1st versus AdaWorld 0.6004 / 0.4820 / 0.4827 / 0.4999 [A1, A2, A6, A8] (Sec. 4.2.1, p. 5, Table 1, Fig. 4)
 - C3: Even for Olaf-World, cross-domain F1 is clearly below in-domain F1 (0.6250 vs 0.8138 and 0.5904 vs 0.8256); the gain is largest on the harder 3rd-P subset where AdaWorld saturates at low F1 [A1, A2, A6, A8] (Sec. 4.2.1, p. 6, Table 1)
 - C4: Cosine similarity between per-action latent prototypes of 1st-P and 3rd-P is high everywhere for AdaWorld (different actions look similar across domains) but more diagonal-dominant for Olaf-World; the look-left/right actions remain the most confused [A1, A2, A5, A6] (Sec. 4.2.2, p. 6, Fig. 5)

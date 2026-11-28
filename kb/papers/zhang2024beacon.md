@@ -58,8 +58,8 @@ depends on the question or on attention that fails past the window (Sec. 1, p. 2
 
 - A1: The backbone LLM is frozen; only beacon projections and the beacon embedding are trained (Sec. 3.2, p. 6)
 - A2: Training sequences are at most 20K tokens (Sec. 4.1, p. 7)
-- A3: Inputs are natural-language text with a standard causal LLM (Llama-2-7B chat with a 4K window, Qwen-2-7B instruct, Qwen-2-72B in the FLOPs plot) (Sec. 4.1, p. 7; Fig. 3, p. 5)
-- A4: Compression is query-independent and done once; every chunk at inference uses one chosen ratio (Sec. 4.2, p. 8; Sec. 3.2, p. 6)
+- A3: Inputs are natural-language text with a standard causal LLM (Llama-2-7B chat with a 4K window, Qwen-2-7B instruct, Qwen-2-72B in the FLOPs plot) (Sec. 4.1, p. 7, Fig. 3, p. 5)
+- A4: Compression is query-independent and done once; every chunk at inference uses one chosen ratio (Sec. 4.2, p. 8, Sec. 3.2, p. 6)
 - A5: The kept beacon activations are stored for the whole history, so memory still grows linearly at 1/alpha of the raw length (Sec. 3.1, p. 4)
 - A6: Evaluation tasks are QA, summarisation, few-shot learning, code completion and needle retrieval over documents; the needle score is graded by ChatGPT on 1-10 (Sec. 4.2, pp. 7-8)
 

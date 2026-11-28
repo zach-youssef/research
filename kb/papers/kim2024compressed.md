@@ -76,7 +76,7 @@ efficiently on a frozen-in-spirit pretrained LM.
   baseline at DailyDialog steps 1 (7.47 vs Gisting-online 7.42) and 8 (6.53 vs Compressive 6.52). At the
   last step, CCM concat / merge vs Gisting-online and Compressive: MetaICL 70.0 / 69.6 vs 57.7 and 67.8;
   LaMP 84.7 / 83.9 vs 78.7 and 82.8; DailyDialog perplexity 5.91 / 6.27 vs 7.44 and 6.38 (full context:
-  70.8, 85.1, 5.56) [A1, A2, A3] (Sec. 4.1, p. 8, Fig. 7, p. 8, Tables 23-25, p. 20).
+  70.8, 85.1, 5.56) [A1, A2, A3] (Sec. 4.1, p. 8, Fig. 7, p. 8, Table 23-25, p. 20).
 - C4: CCM-concat is better than merge when each segment carries distinct information (dialogue) and
   about equal on MetaICL and LaMP, where segments share information; the merge loss grows
   as diverse information is added [A4] (Sec. 4.1, p. 8).

@@ -55,12 +55,12 @@ well studied, and fine-tuning's trajectory (non-convex, overparameterised) was h
 
 ## Assumptions
 
-- A1: The pretrained features are good: B0 is close to a feature extractor B* that solves both ID and OOD (the theory uses distance epsilon; in practice the pretraining covers ID and OOD inputs) (Sec. 3.1, p. 5; Sec. 4.3, p. 13).
-- A2: The OOD shift is large: OOD inputs have directions outside the span of the ID training data (Sec. 3.1, p. 5; Sec. 4.3, p. 13).
+- A1: The pretrained features are good: B0 is close to a feature extractor B* that solves both ID and OOD (the theory uses distance epsilon; in practice the pretraining covers ID and OOD inputs) (Sec. 3.1, p. 5, Sec. 4.3, p. 13).
+- A2: The OOD shift is large: OOD inputs have directions outside the span of the ID training data (Sec. 3.1, p. 5, Sec. 4.3, p. 13).
 - A3: The head is initialised randomly or at zero for plain fine-tuning, so its alignment error phi is large (Sec. 3.2.2, p. 8).
 - A4: The theory is a linear two-layer, overparameterised regression model under gradient flow, with a well-specified or linear feature extractor (Sec. 3.1, pp. 4-6).
 - A5: The image experiments use classification fine-tuning of a pretrained vision encoder with one learning-rate sweep per method, selected on ID validation accuracy (Sec. 4.1, p. 12).
-- A6: Pretraining data was unlabeled or weakly supervised and came from a distribution containing ID and OOD inputs (e.g. MoCo-TP on FMoW satellite images for FMoW) (Sec. 2, p. 4; App. B.1, p. 48).
+- A6: Pretraining data was unlabeled or weakly supervised and came from a distribution containing ID and OOD inputs (e.g. MoCo-TP on FMoW satellite images for FMoW) (Sec. 2, p. 4, App. B.1, p. 48).
 
 ## Claims
 
@@ -68,7 +68,7 @@ well studied, and fine-tuning's trajectory (non-convex, overparameterised) was h
 - C2: Linear probing beats fine-tuning OOD on 8 of 10 datasets; the exceptions are CIFAR-10.1 (92.3 FT vs 82.7 LP) and ImageNetV2 (71.5 vs 69.7), where OOD closely replicates ID [A1, A2, A5] (Sec. 4.1, p. 12, Table 2, p. 13).
 - C3: LP-FT gets the best average ID (85.7) and OOD (68.9) accuracy, best ID on 5 of 6 ID datasets, and the paper says LP-FT matches or exceeds both on all 10 OOD sets, although in Table 2 LP is 0.9 higher on Entity-30 (63.2 vs 62.3), within the 90% CIs; on FMoW ID it is between LP and FT (51.8 vs 49.1 and 56.5) [A1, A5] (Sec. 4.2, p. 12, Table 1, p. 12, Table 2, p. 13).
 - C4: On ImageNet-R and ImageNet-A, LP-FT reaches 72.9 and 49.1 against 52.4 and 27.8 for fine-tuning, with ImageNet ID unchanged (81.7 both) [A1, A5] (Table 1, p. 12, Table 2, p. 13).
-- C5: Theorem 3.3: in the overparameterised linear setting, if the largest principal angle between the pretrained features and the orthogonal complement of the ID span has a positive cosine, FT's OOD error is lower-bounded at all times t by a term growing with the head alignment error and shrinking with the pretraining error epsilon; with epsilon = 0 and random head init, OOD error stays above 0 at all times [A1, A2, A3, A4] (Theorem 3.3, Eq. 3.7, pp. 7-8).
+- C5: Theorem 3.3: in the overparameterised linear setting, if the largest principal angle between the pretrained features and the orthogonal complement of the ID span has a positive cosine, FT's OOD error is lower-bounded at all times t by a term growing with the head alignment error and shrinking with the pretraining error epsilon; with epsilon = 0 and random head init, OOD error stays above 0 at all times [A1, A2, A3, A4] (Thm. 3.3, Eq. 3.7, pp. 7-8).
 - C6: Theorem 3.5: for good features, the ratio of LP's to FT's OOD error goes to 0 in probability as B0 approaches B*, under the ID-subspace assumption and non-degeneracy conditions [A1, A2, A4] (Sec. 3.3, Eq. 3.9, p. 9).
 - C7: Proposition 3.7: with perfect pretrained features, FT from a random head has positive OOD loss at all times, while LP-FT (head initialised at the LP solution) has zero OOD loss [A1, A2, A4] (Eq. 3.10-3.11, p. 10).
 - C8: Early stopping does not remove the gap: choosing learning rate and stopping point on OOD accuracy, FT averages 61.3% OOD against 67.1% for LP; the paper notes FMoW as the one flip (FT 40.2 vs LP 37.1) [A1, A2, A5] (Sec. 4.3, p. 13, Table 4, p. 49).

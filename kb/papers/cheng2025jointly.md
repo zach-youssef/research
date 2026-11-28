@@ -80,13 +80,13 @@ unseen games.
 - A2: Pretraining uses a 10% random subsample of 2 of 5 DQN-Replay runs (10M transitions per game, mixed-quality), not the full dataset (Sec. 5.1, p. 7).
 - A3: Pretraining covers 15 games; the 5 held-out games are fine-tuned separately, one model per game, from 5k expert-level transitions (Sec. 5.5, p. 8, App. E.2, p. 20).
 - A4: Rewards are mapped to {-1, 0, 1} by sign, so the world model sees clipped rewards, but Zaxxon's rare large reward distorts raw-score comparisons (Sec. 4.1.2, p. 5, App. F, p. 23).
-- A5: The VQ-VAE is trained on the same pretraining frames, then frozen; its tokens (36 per frame, vocabulary 2048) are the world model's targets (Sec. 4.3, p. 6, Tables 8-9, p. 19).
+- A5: The VQ-VAE is trained on the same pretraining frames, then frozen; its tokens (36 per frame, vocabulary 2048) are the world model's targets (Sec. 4.3, p. 6, Table 8-9, p. 19).
 - A6: Planning needs both the learned dynamics and the Q-head to be fairly accurate (Theorem 4.1 conditions), and uses horizon 2 only (Sec. 4.2, p. 6, Table 17, p. 21).
 - A7: Compute is large: roughly 12 days on A100 GPUs, and the paper could not run the full Atari set, which would take about 2 months (Sec. 3.3, p. 3, Sec. 6, p. 10).
 - A8: The ablation study trains from scratch on only 6 games (Assault, Carnival, Centipede, NameThisGame, Phoenix, SpaceInvaders) with 10% data, 1M gradient steps and 40M parameters (Sec. 5.6, p. 9).
 - A9: The paper reports one training run per configuration; seed counts are not stated (reader's inference, Sec. 5.3, p. 7).
-- A11: Table 6 does not say whether the ablation models were evaluated with planning; the full model can plan and "No L_world" has no world model to plan with (reader's inference, Sec. 5.1, p. 7, Sec. 5.6, p. 9).
 - A10: Baselines were retrained or reproduced by the authors under a common 1.75M-step, batch-512 budget (Sec. 5.2, p. 7).
+- A11: Table 6 does not say whether the ablation models were evaluated with planning; the full model can plan and "No L_world" has no world model to plan with (reader's inference, Sec. 5.1, p. 7, Sec. 5.6, p. 9).
 
 ## Claims
 

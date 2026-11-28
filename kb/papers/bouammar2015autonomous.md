@@ -74,7 +74,7 @@ of them without a prior inter-task mapping (Sec. 4, p. 3).
 - C3: The Taylor approximation removes the objective's dependence on all earlier trajectories, so the problem suits online learning [A2] (Sec. 5.2, Eq. 5, p. 4).
 - C4: Adding a task to a group changes its projection Psi^(g) by O(1/|G(g)|) (Prop. 1), and changes L by O(sum over groups of 1/|G(g)|) (Prop. 4); the authors frame this as the approach becoming more stable as tasks and groups grow [A1, A2] (Sec. 6, p. 5).
 - C5: The surrogate losses for Psi^(g) and for L converge almost surely, and to the actual loss's limit (Props. 2 and 5); the distance of Psi to the actual loss's stationary points goes to 0 a.s. as |G(g)| grows (Prop. 3) [A1, A2] (Sec. 6, p. 5).
-- C6: Over interleaved training of tasks from six domains, the method learns faster than PG-ELLA and plain PG in helicopter and double cart-pole, and matches PG-ELLA in cart-pole [A3, A4, A5, A6] (Fig. 2a-c, Sec. 7, p. 6).
+- C6: Over interleaved training of tasks from six domains, the method learns faster than PG-ELLA and plain PG in helicopter and double cart-pole, and matches PG-ELLA in cart-pole [A3, A4, A5, A6] (Fig. 2a, Fig. 2b, Fig. 2c, Sec. 7, p. 6).
 - C7: Transfer raises initial performance over PG in every domain except helicopter according to the text; Fig. 2d shows bars for DCP, SM, DM, CP and Bike only [A3, A4, A5, A6] (Fig. 2d, Sec. 7, p. 6).
 - C8: In a new domain (helicopter, the most complex), starting from an L trained on all other domains, learning is faster than PG-ELLA and PG from scratch, averaged over ten trials on all three HC tasks [A3, A4, A5, A6] (Fig. 3, Sec. 7, p. 6).
 

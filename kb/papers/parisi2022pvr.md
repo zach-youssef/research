@@ -49,7 +49,7 @@ out-of-domain data, can serve different control tasks, and which pretraining cho
 - A3: Small-data regime: 1,250-50,000 samples per MuJoCo task, 100 trajectories per task in Adroit and DMC, 25 in Kitchen, 2.1M in Habitat (App. A.1-A.2, p. 12).
 - A4: The ground-truth feature baseline is the environments' default state vector, which is not necessarily an ideal representation (footnote 2, p. 7).
 - A5: Pretraining is image-level (single frames, no temporal or action data) (Sec. 3.2, p. 4).
-- A6: Results are means over 5 seeds in simulated environments only (Fig. 6 caption, p. 5, Sec. 3.1, p. 3).
+- A6: Results are means over 5 seeds in simulated environments only (Fig. 6, p. 5, Sec. 3.1, p. 3).
 - A7: Visual inputs are 64x64 (Habitat) or 256x256 (MuJoCo) RGB images; no proprioception in MuJoCo (App. A.1-A.2, p. 12).
 - A8: The from-scratch baseline is trained without data augmentation (reader's inference, Sec. 3.2, p. 4, App. A.2, p. 12).
 - A9: The MuJoCo in-domain pretraining sets are small, 25k-250k frames from the expert policies, against 1.2M for ImageNet (App. A.3, p. 12).

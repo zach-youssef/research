@@ -61,7 +61,7 @@ can overwrite sparse long-range information as intermediate segments update the 
 - A6: Theorem 1 holds only under the alpha-alignment condition and L2-normalised memory rows, which the paper says holds empirically in trained models (Sec. 3.1, pp. 4-5).
 - A7: Actions are discrete in all memory tasks (Table 7, p. 17).
 - A8: RATE's D4RL MuJoCo scores use a non-standard protocol that resets the return-to-go to the maximum at each segment, while the baselines' numbers are taken from their papers under their own protocols (App. E.6, p. 22, Sec. 4, p. 8).
-- A9: Memory Maze models train on 90-step subsequences sampled with stride 90 from 1,000-step trajectories, so a training sequence need not contain the episode start (reader's inference; App. E.3, p. 21).
+- A9: Memory Maze models train on 90-step subsequences sampled with stride 90 from 1,000-step trajectories, so a training sequence need not contain the episode start (reader's inference, App. E.3, p. 21).
 
 ## Claims
 

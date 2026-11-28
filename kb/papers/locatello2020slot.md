@@ -52,11 +52,11 @@ object (Sec. 1, p. 1).
 
 ## Assumptions
 
-- A1: Scenes are synthetic renders with plain or simple backgrounds and few (at most about 3-10) objects (CLEVR6/10, Multi-dSprites, Tetrominoes) (Sec. 4.1, p. 6; Sec. 5, p. 9)
-- A2: No object-segmentation supervision is used: the signal is image reconstruction (discovery) or object property labels (set prediction); the downstream task decides what slots specialise on (Sec. 4, p. 6; App. A, p. 15)
+- A1: Scenes are synthetic renders with plain or simple backgrounds and few (at most about 3-10) objects (CLEVR6/10, Multi-dSprites, Tetrominoes) (Sec. 4.1, p. 6, Sec. 5, p. 9)
+- A2: No object-segmentation supervision is used: the signal is image reconstruction (discovery) or object property labels (set prediction); the downstream task decides what slots specialise on (Sec. 4, p. 6, App. A, p. 15)
 - A3: Single static images: no temporal data is used (Sec. 3, p. 5)
-- A4: The slot count K is set to the maximum object count, plus one for the background in object discovery (K = 7 for CLEVR6, 6 for Multi-dSprites, 4 for Tetrominoes; K = 10 for CLEVR10 set prediction) (Sec. 4.1, p. 6; Sec. 4.2, p. 8)
-- A5: Position information is added to the CNN features by an absolute position embedding (App. E.2, pp. 23-24; App. A, p. 15)
+- A4: The slot count K is set to the maximum object count, plus one for the background in object discovery (K = 7 for CLEVR6, 6 for Multi-dSprites, 4 for Tetrominoes; K = 10 for CLEVR10 set prediction) (Sec. 4.1, p. 6, Sec. 4.2, p. 8)
+- A5: Position information is added to the CNN features by an absolute position embedding (App. E.2, pp. 23-24, App. A, p. 15)
 - A6: Object discovery evaluation excludes the background label from ARI (Table 1, p. 6)
 
 ## Claims

@@ -54,7 +54,7 @@ agent's exploration strategy, a RL-specific factor, also matters, and why value-
 
 - A1: Train and test MDPs are drawn from one distribution over MDPs that share state and action spaces, and a single policy is optimal for all of them (Sec. 2, p. 3).
 - A2: The tabular results use deterministic dynamics (except the windy variant), a tabular Q-table with no function approximation, and greedy (deterministic) action selection at test time (Sec. 3, p. 3, App. C.2, p. 21).
-- A3: The deep-RL results are for discrete-action, pixel-observation value-based agents with a 5-head ensemble (Table 4, Table 5, pp. 32, 34).
+- A3: The deep-RL results are for discrete-action, pixel-observation value-based agents with a 5-head ensemble (Table 4, Table 5, p. 32, p. 34).
 - A4: Procgen results use easy mode, 200 training levels and a 25M-step budget, with EDE's hyperparameters tuned on bigfish only (Sec. 5.1, p. 7, Table 4, p. 32).
 - A5: The argument that exploration helps assumes sub-optimal trajectories on training MDPs can pass through states that matter at test time (the paper says not all CMDPs have this structure) (App. B, p. 20).
 - A6: In the tabular runs the test-time policy is greedy, with training-time exploration turned off (App. C.2, p. 21).

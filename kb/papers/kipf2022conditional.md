@@ -52,12 +52,12 @@ steer the granularity during training and to query the model at inference (Sec. 
 
 ## Assumptions
 
-- A1: Videos are synthetic, rendered scenes of rigid objects with at most 10 objects (CATER, MOVi, MOVi++); MOVi++ uses real HDR backgrounds and scanned objects (Sec. 4.2, p. 6; Sec. 4.5, p. 9)
+- A1: Videos are synthetic, rendered scenes of rigid objects with at most 10 objects (CATER, MOVi, MOVi++); MOVi++ uses real HDR backgrounds and scanned objects (Sec. 4.2, p. 6, Sec. 4.5, p. 9)
 - A2: In the conditional setting a first-frame hint (box, centre of mass or mask) for each object to track is available at training and test time (Sec. 4.3, p. 6)
-- A3: Training uses a motion signal: ground-truth or estimated optical flow of moving objects (or RGB reconstruction on the simplest data) (Sec. 4.3, p. 8; Sec. 4.5, p. 9)
-- A4: Objects in the MOVi datasets all move, and the main experiments use a static camera; the slot count K=11 exceeds the object count (at most 10) (Sec. 4.5, p. 9; App. A.6, p. 29)
-- A5: Low resolution inputs (64x64 for MOVi/CATER, 128x128 for MOVi++) and 6-frame training clips (Sec. 4.2, p. 6; Sec. 4, p. 5)
-- A6: Metrics skip the first frame and use foreground objects only (FG-ARI) (Sec. 4, p. 5; App. A.8, p. 32)
+- A3: Training uses a motion signal: ground-truth or estimated optical flow of moving objects (or RGB reconstruction on the simplest data) (Sec. 4.3, p. 8, Sec. 4.5, p. 9)
+- A4: Objects in the MOVi datasets all move, and the main experiments use a static camera; the slot count K=11 exceeds the object count (at most 10) (Sec. 4.5, p. 9, App. A.6, p. 29)
+- A5: Low resolution inputs (64x64 for MOVi/CATER, 128x128 for MOVi++) and 6-frame training clips (Sec. 4.2, p. 6, Sec. 4, p. 5)
+- A6: Metrics skip the first frame and use foreground objects only (FG-ARI) (Sec. 4, p. 5, App. A.8, p. 32)
 
 ## Claims
 

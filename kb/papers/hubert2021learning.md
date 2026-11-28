@@ -56,7 +56,7 @@ Earlier AlphaZero/MuZero extensions to continuous actions were limited to very l
 - A1: Actions are sampled from a proposal beta with beta = pi (or a tempered pi) at every expanded node (Sec. 5.5, p. 6).
 - A2: The transition model used in search is deterministic (Sec. 2, p. 2).
 - A3: The policy improvement operator is action-independent (Sec. 4.2, p. 4).
-- A4: A simulator exists to generate training experience; the learned model is used only in search (Sec. 5, p. 5; Sec. 6, p. 6).
+- A4: A simulator exists to generate training experience; the learned model is used only in search (Sec. 5, p. 5, Sec. 6, p. 6).
 - A5: Control experiments use 50 simulations per move and K=20 samples unless a K sweep is stated (App. A, p. 12).
 - A6: The theory is asymptotic in the number of samples K (Sec. 4.4, p. 4).
 

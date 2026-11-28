@@ -50,14 +50,14 @@ all (Sec. 1, p. 2).
 ## Assumptions
 
 - A1: The environment's transitions are close to deterministic, so the difference between o_t and
-  o_{t+1} is mostly explained by the agent's action (Sec. 4.1, p. 5; Sec. 6.4, p. 9).
+  o_{t+1} is mostly explained by the agent's action (Sec. 4.1, p. 5, Sec. 6.4, p. 9).
 - A2: Actions change the observation promptly; a delayed effect is attributed to the later
   transition (Sec. 6.4, p. 9).
 - A3: The observation-only dataset is expert-level and of one environment per model (Sec. 5, p. 6).
 - A4: The action space is discrete (Procgen's discrete button set; continuous control only in an appendix)
   (reader's inference, Sec. 5, p. 6, App. A.3, p. 16).
 - A5: Decoding needs either a small labelled set or online interaction, and for the online route a
-  reward signal (Sec. 4.3, p. 5-6).
+  reward signal (Sec. 4.3, pp. 5-6).
 
 ## Claims
 
