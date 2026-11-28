@@ -114,13 +114,74 @@ the model wasn't trained for. The policy id names the torso, `k`, the action set
 sampling and device, as JOWA's does: CPU and MPS differ numerically, so one checkpoint played
 on each is two policies in the results; `checkpoint_sha256` is the checkpoint file's.
 
+### Training (`bc_train`)
+
+    PYTHONPATH=lib runs/gthbaselines/.venv/bin/python -m gthbaselines.bc_train --out runs/bc/RUN \
+        --shards S1.npz S2.npz --torso nature --frame-stack 4 --mapped-slots shot \
+        --reward dataset_reward --batch-size 32 --steps 10000 --lr 2.5e-4 --weight-decay 0 \
+        --buffer-chunks 8 --seed 0 --device mps --threads 1
+
+Every setting is required. The trainer reads the shards through the harness's
+`gtharness.train.Windows` (harness docs/training.md): windows of `k` samples within one
+segment, stride 1, shuffled by `batches` (`--buffer-chunks` groups at a time); the frames are
+the input and the last sample's flat action the target, so each sample with `k - 1` samples
+before it in its segment is a target once per pass. Windows aren't padded, so a segment's
+first `k - 1` samples are context only (the runner pads an episode's first stack with its
+first observation instead). The last batch of a pass is smaller. It trains with AdamW for
+`--steps` optimiser steps, as many passes as that takes.
+
+- `--mapped-slots` is the mask (comma-separated slots, or `all` for 144 actions). A target
+  outside it stops the run, so a mask never silently drops labels.
+- `--reward` exists because `Windows` computes rewards from every shard; BC reads none.
+  `score_delta` for recorded shards, `dataset_reward` for imported ones (DQN-Replay).
+  Imported Atari frames are ALE's gray palette, not `RetroEnv`'s BT.601 luma (harness
+  docs/recording-format.md), so a checkpoint trained on them sees shifted gray levels when
+  `gth evaluate` plays the `atari-` games: a low score there may be that shift.
+- All shards must share `obs_size`, `channels`, `grayscale`, `maxpool`, `frameskip`, `crop`,
+  `orientation` and `interpolation`; the checkpoint records them (all but the last three
+  become the policy's `obs_requirements`). Labels' `confidence` (IDM
+  shards) isn't used yet.
+- `--seed` seeds torch and the window order: a CPU run is repeatable (tested).
+
+It writes `RUN/model.pt` (never commit it) and `RUN/train.json`: the config, the settings, the
+loss and batch accuracy every 50 steps, and `samples_per_s` from the first batch on, with
+`data_s` the time spent waiting for batches. The rate includes the device's warm-up (MPS
+compiles its kernels in the first steps), so short runs understate the steady rate a little.
+
+### The testcore smoke (`bc_smoke`)
+
+`bc_smoke` records a scripted expert on the harness's test core (the white square swept 8
+steps right holding `bomb`, 8 steps left, tracked from the actions played, never from RAM),
+exports it as an 84x84 gray max-pooled shard at frame skip 4 (the Atari presets'
+observations), trains each torso, checks the clone closed-loop against the expert, and plays
+it with `gth evaluate` (`jowa2025` on the test core with the `harness` action set). It prints
+one JSON line per torso: the training rate, the final loss and accuracy, the closed-loop
+agreement and the evaluation's ms per step, and exits 1 when a torso's agreement is below
+95%. The CPU tests train the Nature torso to clone the expert and play it through
+`gth evaluate`; `check.sh --mps` runs the smoke on MPS.
+
+Speed (Mac, M-series, torch 2.14.1, 84x84 gray, k = 4, 300 steps; training samples per
+second, warm-up included, measured by `bc_smoke` on 2,000 expert samples):
+
+| Device, batch | `nature` | `impala` |
+|---|---|---|
+| CPU (4 threads), 32 | about 1,950 | about 300 |
+| MPS, 32 | about 2,300 | about 1,800 |
+| MPS, 64 (`check.sh --mps`) | about 7,000 | about 2,400 |
+| MPS, 128 | about 12,000 | about 2,400 |
+| MPS, 256 | about 15,700 | about 2,500 |
+
+On MPS the Nature torso scales with the batch and IMPALA is bound at about 2,500 samples/s
+from batch 64 on; waiting for batches (`data_s`) is under 10% of the time. Playing costs
+about 1.2 ms a step on MPS and 0.2 ms (Nature) or 0.9 ms (IMPALA) on the CPU.
+
 ## Testing
 
 The research repo has no CI, so `check.sh` is the check: run it on every commit that touches
 `lib/gthbaselines`, from the repo root:
 
-    lib/gthbaselines/check.sh           # set up if needed, then the CPU tests (~25 s once set up)
-    lib/gthbaselines/check.sh --mps     # also the testcore smoke on MPS: needs the Mac GPU slot
+    lib/gthbaselines/check.sh           # set up if needed, then the CPU tests (~50 s once set up)
+    lib/gthbaselines/check.sh --mps     # also the testcore smokes on MPS: needs the Mac GPU slot
     lib/gthbaselines/check.sh --setup   # set up only
 
 It builds everything under the git-ignored `runs/gthbaselines/`: a pinned uv, the venv from
@@ -131,13 +192,15 @@ harness's extension module and test core. It fetches the tokenizer and JOWA-40M 
 
 The BC-CNN tests check the mask, the Atari table against the harness's
 `GameConfig.from_atari`, both torsos' shapes, checkpoints, the policy's refusals, masking,
-sampling and action sets.
+sampling and action sets, and train on a testcore expert's shard on the CPU (the smoke above):
+the Nature torso clones it and plays through `gth evaluate`, IMPALA trains, training is
+repeatable, and the trainer's refusals. `--mps` also runs the BC-CNN smoke on MPS.
 
 The JOWA tests (`tests/`) check the weights' hashes, loading upstream JOWA, the argument refusals,
 and the real JOWA-40M on the CPU: the same actions as upstream's own `Agent.act` loop,
 determinism, the seeded epsilon and dropout draws, the action mask, the sliding
 context, beam search, bfloat16 autocast, and the testcore smoke through `gth evaluate`.
-`--mps` runs the smoke on MPS in both precisions.
+`--mps` runs the JOWA smoke on MPS in both precisions.
 
 To move a pin: change `JOWA_COMMIT` in both `check.sh` and `_jowa_upstream.py`, or
 `HARNESS_COMMIT` in `check.sh`, and rerun `check.sh`. To change a dependency, edit the direct

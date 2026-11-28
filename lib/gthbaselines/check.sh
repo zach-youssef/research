@@ -3,7 +3,7 @@
 # is what every commit that touches lib/gthbaselines runs, from a clean tree:
 #
 #   lib/gthbaselines/check.sh            set up (first run: ~10 min, ~1.5 GB) and run the tests
-#   lib/gthbaselines/check.sh --mps      also the testcore smoke on MPS (needs the Mac GPU slot)
+#   lib/gthbaselines/check.sh --mps      also the testcore smokes on MPS (needs the Mac GPU slot)
 #   lib/gthbaselines/check.sh --setup    set up only
 #
 # Everything it builds lives in runs/gthbaselines/ (git-ignored): a pinned uv, the Python 3.12
@@ -95,8 +95,12 @@ export GTHB_JOWA_DIR="$RUNS/JOWA" GTHB_JOWA_WEIGHTS="$WEIGHTS" GTHB_TESTCORE="$T
 export PYTHONDONTWRITEBYTECODE=1
 "$PY" -m pytest -q -p no:cacheprovider "$HERE/tests"
 
-# 7. The MPS smoke in both precisions, under the GPU slot the caller holds.
+# 7. The MPS smokes, under the GPU slot the caller holds: JOWA in both precisions, and BC-CNN's
+#    training rate (both torsos) and play.
 if [ "$MODE" = mps ]; then
+  "$PY" -m gthbaselines.bc_smoke --out "$RUNS/bc-smoke-mps-$(date +%Y%m%dT%H%M%S)" \
+    --core-path "$TESTCORE" --device mps --torsos nature impala --record-steps 2000 \
+    --train-steps 300 --batch-size 64 --threads 1 --eval-steps 200
   for precision in float32 bfloat16_autocast; do
     "$PY" -m gthbaselines.jowa_smoke --out "$RUNS/smoke-mps-$precision-$(date +%Y%m%dT%H%M%S)" \
       --jowa-dir "$RUNS/JOWA" --weights-dir "$WEIGHTS" --core-path "$TESTCORE" \

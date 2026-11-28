@@ -1,15 +1,25 @@
-"""The BC-CNN's tests (run by ../check.sh): the model and its mask, checkpoints, and the
-policy's refusals and action sets."""
+"""The BC-CNN's tests (run by ../check.sh, which sets GTHB_TESTCORE): the model and its
+mask, the policy's refusals and action sets, and training on a testcore expert's shard on the
+CPU, played back closed-loop and through ``gth evaluate``."""
 
 from __future__ import annotations
 
+import json
+import os
 from pathlib import Path
 
 import numpy as np
 import pytest
 
-from gthbaselines import bc_cnn
+from gthbaselines import bc_cnn, bc_smoke, bc_train
 from gthbaselines.bc_cnn import BcCnnPolicy, ModelConfig
+
+
+def core_path() -> Path:
+    value = os.environ.get("GTHB_TESTCORE")
+    if not value:
+        raise RuntimeError("GTHB_TESTCORE is unset: run lib/gthbaselines/check.sh")
+    return Path(value)
 
 
 def config(**changes: object) -> ModelConfig:
@@ -218,3 +228,116 @@ def test_act_checks_the_observation(tmp_path: Path) -> None:
     policy.reset(0, game())
     with pytest.raises(ValueError, match=r"obs must be uint8\[4, 84, 84, 1\]"):
         policy.act(np.zeros((2, 84, 84, 1), np.uint8))
+
+
+# Training on the testcore expert.
+
+
+@pytest.fixture(scope="module")
+def testcore(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
+    """The test core's files and one shard of 400 expert steps (chunks of 64 samples, so
+    shuffled batches cross chunks)."""
+    root = tmp_path_factory.mktemp("testcore")
+    data, roms = bc_smoke.write_testcore_data(root)
+    os.environ["GTH_ROM_DIR"] = str(roms)
+    shard = bc_smoke.record_expert(
+        data, core_path(), root, 400, chunk_samples=64, orientation="game", interpolation="area"
+    )
+    return {"root": root, "data": data, "shard": shard}
+
+
+def train(out: Path, shard: Path, **changes: object) -> dict:
+    base: dict[str, object] = {
+        "out": out,
+        "shards": [shard],
+        "torso": "nature",
+        "frame_stack": 4,
+        "mapped_slots": bc_smoke.MAPPED_SLOTS,
+        "reward": "score_delta",
+        "batch_size": 32,
+        "steps": 300,
+        "lr": 5e-4,
+        "weight_decay": 0.0,
+        "buffer_chunks": 2,
+        "seed": 0,
+        "device": "cpu",
+        "threads": 2,
+    }
+    base.update(changes)
+    return bc_train.train(**base)
+
+
+def test_nature_clones_the_expert_and_plays_through_gth_evaluate(
+    testcore: dict[str, Path], tmp_path: Path
+) -> None:
+    summary = train(tmp_path / "run", testcore["shard"])
+    assert summary["train"]["windows"] == 397  # 400 steps, 399 samples, k = 4
+    # A pass is 13 batches, the last of 13 windows: 23 passes and one batch of the 24th.
+    assert (summary["passes"], summary["samples"]) == (24, 23 * 397 + 32)
+    assert summary["log"][-1]["loss"] < 0.05
+    assert summary["samples_per_s"] > 0
+    checkpoint = tmp_path / "run" / "model.pt"
+    assert summary["checkpoint_sha256"] == bc_cnn.sha256(checkpoint)
+    assert json.loads((tmp_path / "run" / "train.json").read_text())["log"] == summary["log"]
+
+    policy = BcCnnPolicy(**policy_kwargs(checkpoint))
+    agreement = bc_smoke.agreement(policy, testcore["data"], core_path(), 100)
+    assert agreement >= bc_smoke.MIN_AGREEMENT
+
+    protocol = tmp_path / "protocol.toml"
+    protocol.write_text(bc_smoke.smoke_protocol(60), encoding="utf-8")
+    played = bc_smoke.evaluate(
+        tmp_path / "eval", testcore["data"], core_path(), checkpoint, "cpu", 1, protocol
+    )
+    episode = played["episode"]
+    assert episode["policy_id"] == policy.id
+    assert episode["checkpoint_sha256"] == summary["checkpoint_sha256"]
+    assert episode["truncated"] and not episode["terminated"]
+    assert episode["mapped_slots_used"] == ["bomb"]  # the expert's button, and no shot
+
+
+def test_impala_trains(testcore: dict[str, Path], tmp_path: Path) -> None:
+    summary = train(tmp_path / "run", testcore["shard"], torso="impala", steps=100)
+    assert summary["config"]["torso"] == "impala"
+    assert summary["log"][-1]["loss"] < 0.5  # from ln(144) = 5.0
+
+
+def test_training_is_deterministic_on_the_cpu(testcore: dict[str, Path], tmp_path: Path) -> None:
+    a = train(tmp_path / "a", testcore["shard"], steps=20)
+    b = train(tmp_path / "b", testcore["shard"], steps=20)
+    c = train(tmp_path / "c", testcore["shard"], steps=20, seed=1)
+    import torch
+
+    # The checkpoints' summaries hold wall-clock rates, so compare the weights and losses.
+    weights = {
+        name: bc_cnn.load(tmp_path / name / "model.pt", "cpu")[1].state_dict() for name in "abc"
+    }
+    assert weights["a"].keys() == weights["c"].keys()
+    assert all(torch.equal(weights["a"][k], weights["b"][k]) for k in weights["a"])
+    assert not all(torch.equal(weights["a"][k], weights["c"][k]) for k in weights["a"])
+    assert [r["loss"] for r in a["log"]] == [r["loss"] for r in b["log"]]
+    assert [r["loss"] for r in a["log"]] != [r["loss"] for r in c["log"]]
+
+
+def test_training_refusals(testcore: dict[str, Path], tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="outside mapped_slots"):
+        train(tmp_path / "shot-only", testcore["shard"], mapped_slots=("shot",))
+    (tmp_path / "used").mkdir()
+    (tmp_path / "used" / "x").write_text("")
+    with pytest.raises(ValueError, match="isn't empty"):
+        train(tmp_path / "used", testcore["shard"])
+    with pytest.raises(ValueError, match="reward must be one of"):
+        train(tmp_path / "r", testcore["shard"], reward="clipped")
+    with pytest.raises(ValueError, match="no window of 500"):
+        train(tmp_path / "long", testcore["shard"], frame_stack=500)
+    bilinear = bc_smoke.record_expert(
+        testcore["data"], core_path(), tmp_path / "bilinear", 20, 64, "game", "bilinear"
+    )
+    with pytest.raises(ValueError, match="'interpolation': \\['area', 'bilinear'\\]"):
+        train(tmp_path / "mixed", testcore["shard"], shards=[testcore["shard"], bilinear])
+    unrotated = bc_smoke.record_expert(
+        testcore["data"], core_path(), tmp_path / "unrotated", 20, 64, 0, "area"
+    )
+    # Unrotated, the 320x232 screen keeps its width: the crop is the same, the orientation not.
+    with pytest.raises(ValueError, match="'orientation': \\['0', '90'\\]"):
+        train(tmp_path / "rotations", testcore["shard"], shards=[testcore["shard"], unrotated])
