@@ -175,6 +175,48 @@ def results_md(rj, out, read, dec, check_lines, deviations, notes, wall_note):
     return "\n".join(L) + "\n"
 
 
+def deviations(out, read, labels, have_roles):
+    v = lambda k: read[k]["value"]  # noqa: E731
+    games = sorted(k[len("label_forced_hidden_share_"):] for k in read if k.startswith("label_forced_hidden_share_"))
+    first = int(v("label_first_suggestion_order_position"))
+    n_rep = sum(1 for f in labels["frames"] if f.get("repeat"))
+    rep_off = all(f.get("suggestions") == "off" for f in labels["frames"] if f.get("repeat"))
+    L = [
+        "- **check_alignment compensates for background scroll.** The plan compares changed pixels (frame f vs f - 1) "
+        "inside the sprite boxes at list offsets -2..2. On the real captures the scrolling background made those shares "
+        "nearly flat across offsets (gunbird random-play picked -2), so the check takes, per offset, the best whole-pixel "
+        "shift of f - 1 within 4 px and ignores a 4 px border. With it, offset 0 is best on all four shards, which an overlay "
+        "render confirmed; the random-play margins are small (see `## Checks`). The alignment rule itself is unchanged.",
+        "- **Role suggestions were added mid-labelling** at the user's request (2026-11-27): unlabelled sprites showed their "
+        "(code, palette)'s majority role from her other saved frames, accepted with A or overridden by a role key; groups "
+        "were never suggested. They were on from labelling-order position %d (0-based; positions 0-1 are the practice frames) "
+        "on %d frames; the frames before had none (`suggestions: \"before\"`), and the %d blind repeats had none (%s). "
+        "Of %d sprites offered a suggestion, a share of %s ended with the suggested role (%s accepted with A) and the rest "
+        "got another role or were marked hidden. Bias check: `relabel_object_f1` on the repeats, labelled without "
+        "suggestions, is %s against the primary labels (the primary of a repeat may have had suggestions). Suggestions "
+        "touch roles only, so the grouping metrics (`object_f1`, `merge_rate`, `oversplit_rate`) can be affected only through "
+        "which sprites she marked hidden; `role_acc_motion_table` and the role recalls rest partly on accepted suggestions."
+        % (first, int(v("label_frames_with_suggestions")), n_rep, "all `off`" if rep_off else "NOT all off",
+           int(v("label_suggestions_offered")), fmt(v("label_suggestions_unchanged_share")),
+           fmt(v("label_suggestions_accepted_with_a_share")), fmt(out["relabel_object_f1"]["value"])),
+        "- **Force save (Shift+Enter) was added** at the user's request (2026-11-28): it marks every still-unlabelled "
+        "sprite hidden with `forced: true`, a weaker label than a manual H. Forced-hidden sprites in the scored and repeat "
+        "frames: %s%s."
+        % (", ".join("%s %d (share %s of hidden)" % (g, int(v("label_forced_hidden_%s" % g)), fmt(v("label_forced_hidden_share_%s" % g))) for g in games),
+           ", so no sensitivity run without them is needed" if all(v("label_forced_hidden_%s" % g) == 0 for g in games)
+           else "; the forced sprites count as hidden in every metric, and no sensitivity run excluding them was planned"),
+        "- **Labeller usability fixes during labelling** (click cycling through overlapping boxes, drag on the clipped "
+        "centre, flashing the unlabelled boxes on a refused save, L to brighten dark frames): display only, no effect on "
+        "what a label means.",
+    ]
+    if not have_roles:
+        L.append("- **No `roles_<game>.json` yet.** X6's role gallery is done after the frames and is not finished, so the "
+                 "labels commit holds `labels.json` only; `role_table_coverage_<g>` is not reported. X3's decision metrics "
+                 "never read the gallery. Committing the roles files later changes `src/`, so the analysis is rerun then "
+                 "(results should be identical, as nothing the metrics read changes).")
+    return L
+
+
 # --- modes --------------------------------------------------------------------
 
 def smoke():
@@ -309,7 +351,10 @@ def full():
     roles_paths = sorted(glob.glob(os.path.join(LABELS_DIR, "roles_*.json")))
     log_check(lines, "check_labeller", "Hypothesis", "rotation exact both ways, labels round-trip, role map total", check_labeller.run, labels, shards, {})
     res = check_labeller.check_roles_files(roles_paths, by_cap)
-    lines[-1] = lines[-1] + "; roles files valid with recomputed coverage %s" % ", ".join("%s %.3f (%d entries)" % r for r in res)
+    if res:
+        lines[-1] = lines[-1] + "; roles files valid with recomputed coverage %s" % ", ".join("%s %.3f (%d entries)" % r for r in res)
+    else:
+        lines[-1] = lines[-1] + "; no roles files committed (X6's role gallery not done yet)"
     out, read, dec = analysis.analyse(shards, fj, labels)
     for g, cov, n in res:
         read["role_table_coverage_%s" % g] = analysis.metric(cov, n, unit="1")
@@ -321,7 +366,7 @@ def full():
         f.write("\n")
     dump_json(dec, runs_dir("decisions.json"))
     notes = []
-    md = results_md(rj, out, read, dec, lines, [], notes, "Expected wall clock about %d min on the M4 Mac (this run: %.0f s)." % (max(1, round(wall / 60)), wall))
+    md = results_md(rj, out, read, dec, lines, deviations(out, read, labels, bool(res)), notes, "Expected wall clock about %d min on the M4 Mac (this run: %.0f s)." % (max(1, round(wall / 60)), wall))
     open(os.path.join(EXP, "results.md"), "w").write(md)
     print("full run done in %.0f s; results.json and results.md written" % wall)
     print(json.dumps(dec, indent=1))

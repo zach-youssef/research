@@ -204,11 +204,47 @@ def analyse(shards_by_id, frames_json, labels, readouts=True, n_boot=N_BOOT, log
     secs = [float(fl.get("seconds", 0.0)) for fl in labels["frames"]]
     read["label_seconds_median"] = metric(float(np.median(secs)) if secs else 0.0, len(secs), unit="s")
     read["label_seconds_total"] = metric(float(np.sum(secs)), len(secs), unit="s")
+    read.update(labelling_readouts(labels, game_of))
     if readouts:
         for sid, sh in sorted(shards_by_id.items()):
             read.update(capture_readouts(sh, "%s_%s" % (sh.game_id, kind[sid])))
     dec = decide(out, games)
     return out, read, dec
+
+
+def labelling_readouts(labels, game_of):
+    """How the labels were made (results.md, "Deviations"): role suggestions, added mid-labelling,
+    and the force save. A sprite offered a suggestion counts as accepted unchanged when its final
+    role equals the suggestion (accepted with A, or the same role key), and as changed otherwise
+    (another role, or marked hidden)."""
+    fr = labels["frames"]
+    on = [k for k, f in enumerate(fr) if f.get("suggestions") == "on"]
+    offered = unchanged = accepted_a = 0
+    for f in fr:
+        role_of = {o["id"]: o["role"] for o in f["objects"]}
+        for s in f["sprites"]:
+            if s.get("suggested") is None:
+                continue
+            offered += 1
+            fin = None if s.get("hidden") else role_of.get(s.get("object"))
+            unchanged += int(fin == s["suggested"])
+            accepted_a += int(s.get("role_source") == "suggested")
+    n_on = sum(1 for f in fr if f.get("suggestions") == "on")
+    n_sp_on = sum(len(f["sprites"]) for f in fr if f.get("suggestions") == "on")
+    out = {
+        "label_first_suggestion_order_position": metric(on[0] if on else -1, len(fr), unit="position"),
+        "label_frames_with_suggestions": metric(n_on, len(fr), unit="frames"),
+        "label_suggestions_offered": metric(offered, n_sp_on, unit="sprites"),
+        "label_suggestions_unchanged_share": metric(unchanged / offered if offered else 0.0, offered),
+        "label_suggestions_accepted_with_a_share": metric(accepted_a / offered if offered else 0.0, offered),
+    }
+    for g in sorted(set(game_of.values())):
+        gf = [f for f in fr if game_of[f["capture"]] == g and not f.get("practice")]
+        hid = sum(1 for f in gf for s in f["sprites"] if s.get("hidden"))
+        forced = sum(1 for f in gf for s in f["sprites"] if s.get("hidden") and s.get("forced"))
+        out["label_forced_hidden_%s" % g] = metric(forced, hid, unit="sprites")
+        out["label_forced_hidden_share_%s" % g] = metric(forced / hid if hid else 0.0, hid)
+    return out
 
 
 def capture_readouts(sh, tag, stride=READOUT_STRIDE):
