@@ -45,6 +45,7 @@
         <tr><td><span class="k">Esc</span></td><td>clear the selection</td></tr>
         <tr><td><span class="k">Ctrl/Cmd-Z</span></td><td>undo</td></tr>
         <tr><td><span class="k">Enter</span></td><td>save and go to the next frame (refused while a sprite has no role and isn't H; those boxes flash)</td></tr>
+        <tr><td><span class="k">Shift</span>+<span class="k">Enter</span></td><td>force save: every sprite still without a role or H is marked H (shows nothing), recorded as forced; then save and go on. Accept suggestions with A first if you want them</td></tr>
         <tr><td><span class="k">&larr;</span> <span class="k">&rarr;</span></td><td>previous / next frame without saving</td></tr>
       </table>
       <p class="dim">An object is one thing the game treats as a unit: it moves together and is hit or destroyed as one. A boss turret destroyed separately is its own enemy; the player's ship is one object, each option pod another; a shadow is a separate effect; HUD text is one object per word or number.</p>
@@ -105,7 +106,7 @@ async function load(k) {
   const j = await api("/api/sprites/" + n);
   sprites = j.sprites;
   // sug: the role suggested on each sprite when the frame was first shown (fixed); src[i]: its role is an accepted suggestion
-  L = {obj: {}, hidden: {}, objects: {}, drawn: [], nextId: 1, sug: {}, src: {}, suggestions: "on"};
+  L = {obj: {}, hidden: {}, objects: {}, drawn: [], nextId: 1, sug: {}, src: {}, forced: {}, suggestions: "on"};
   seconds = 0; lastT = 0;
   if (j.saved) {
     L.suggestions = j.saved.suggestions || "before";
@@ -113,6 +114,7 @@ async function load(k) {
       if (s.hidden) L.hidden[s.i] = true; else if (s.object !== null) L.obj[s.i] = s.object;
       if (s.suggested) L.sug[s.i] = s.suggested;
       if (s.role_source === "suggested") L.src[s.i] = true;
+      if (s.forced) L.forced[s.i] = true;
     }
     for (const o of j.saved.objects) { L.objects[o.id] = o.role; L.nextId = Math.max(L.nextId, o.id + 1); }
     for (const d of j.saved.drawn) L.drawn.push({native: [d.box[0], d.box[1], d.box[0] + d.box[2], d.box[1] + d.box[3]], role: d.role});
@@ -345,7 +347,17 @@ function split() {
 
 function hide() {
   snapshot();
-  for (const i of sel) { delete L.obj[i]; delete L.src[i]; L.hidden[i] = true; }
+  for (const i of sel) { delete L.obj[i]; delete L.src[i]; delete L.forced[i]; L.hidden[i] = true; }
+  cleanObjects();
+}
+
+// Shift+Enter: mark every sprite still without a role or H as H, recorded as forced (the user's
+// request, 2026-11-28); roleless drawn boxes still refuse the save.
+function forceHide() {
+  const left = unlabelled();
+  if (!left.length) return;
+  snapshot();
+  for (const s of left) { delete L.obj[s.i]; delete L.src[s.i]; L.hidden[s.i] = true; L.forced[s.i] = true; }
   cleanObjects();
 }
 
@@ -358,7 +370,8 @@ async function save() {
     seconds,
     suggestions: L.suggestions,
     sprites: sprites.map(s => ({i: s.i, object: L.hidden[s.i] ? null : L.obj[s.i], hidden: !!L.hidden[s.i],
-                                role_source: L.src[s.i] ? "suggested" : "user", suggested: L.sug[s.i] || null})),
+                                role_source: L.src[s.i] ? "suggested" : "user", suggested: L.sug[s.i] || null,
+                                forced: !!(L.hidden[s.i] && L.forced[s.i])})),
     objects: Object.entries(L.objects).map(([id, role]) => ({id: +id, role})),
     drawn: L.drawn.map(d => ({native: d.native, display: boxD(d.native), mode, role: d.role})),
   };
@@ -373,7 +386,7 @@ window.addEventListener("keydown", async e => {
   if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === "z") { if (undo.length) { L = JSON.parse(undo.pop()); render(); } e.preventDefault(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (k === " ") { prevView = prevView ? 0 : (e.shiftKey ? 2 : 1); loadImage(); e.preventDefault(); return; }
-  if (k === "Enter") { e.preventDefault(); if (await save()) { const next = S.order.findIndex((o, j) => j > n && !o.done); if (next < 0 && S.order.every(o => o.done)) { msg("all frames saved: tell the supervisor, then run the gallery (--roles)", true); render(); } else await load(next < 0 ? n + 1 : next); } return; }
+  if (k === "Enter") { e.preventDefault(); if (e.shiftKey) { if (L.drawn.some(d => !d.role)) { msg("a drawn box has no role (flashing)"); flash(); render(); return; } forceHide(); } if (await save()) { const next = S.order.findIndex((o, j) => j > n && !o.done); if (next < 0 && S.order.every(o => o.done)) { msg("all frames saved: tell the supervisor, then run the gallery (--roles)", true); render(); } else await load(next < 0 ? n + 1 : next); } return; }
   if (k === "ArrowRight" || k === "ArrowLeft") {
     if (dirty && !confirm("Leave this frame without saving it?")) return;
     await load(n + (k === "ArrowRight" ? 1 : -1)); return;

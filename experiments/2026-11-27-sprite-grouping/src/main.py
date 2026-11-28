@@ -232,6 +232,17 @@ def smoke():
                              suggested=sug.get(s["i"])) for s in truth["sprites"]]}
     fl = server.label_from_post(store, k0, post)
     assert fl["suggestions"] == "on" and any(s.get("role_source") == "suggested" for s in fl["sprites"])
+    # force save: unlabelled sprites posted hidden with forced are stored with forced: true
+    post = {"seconds": 1.0, "suggestions": "on", "objects": [], "drawn": [],
+            "sprites": [{"i": s["i"], "object": None, "hidden": True, "forced": True} for s in truth["sprites"]]}
+    fl = server.label_from_post(store, k0, post)
+    assert all(s["hidden"] and s["forced"] is True for s in fl["sprites"])
+    bad = dict(truth, sprites=[dict(s, forced=True) if not s["hidden"] else s for s in truth["sprites"]])
+    try:
+        server.validate_frame_label(bad, [s["i"] for s in truth["sprites"]])
+        raise AssertionError("forced on a non-hidden sprite was accepted")
+    except ValueError:
+        pass
     assert server.with_suggestion_fields({"repeat": False, "sprites": [{"i": 0, "object": 1, "hidden": False}]}) == \
         {"repeat": False, "suggestions": "before", "sprites": [{"i": 0, "object": 1, "hidden": False, "role_source": "user"}]}
     gw = {}

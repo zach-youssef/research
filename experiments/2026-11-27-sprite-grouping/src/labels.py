@@ -23,6 +23,8 @@ LABELS_VERSION = 1
 # saved earlier). Each sprite in an object has "role_source": "user" (a role key) or
 # "suggested" (an accepted suggestion, unchanged), and "suggested": the role offered on it,
 # if any. Gallery entries' "source" is "frames", "gallery" or "suggested" (a neighbour's role).
+# A hidden sprite may carry "forced": true: the user force-saved the frame (Shift+Enter, added
+# at her request 2026-11-28), which marks every sprite still unlabelled as hidden.
 SUGGESTIONS = ("on", "off", "before")
 ROLE_SOURCES = ("user", "suggested")
 GALLERY_SOURCES = ("frames", "gallery", "suggested")
@@ -77,9 +79,13 @@ def validate_frame_label(fl, visible_ids):
             if s.get("object") is not None:
                 raise ValueError("hidden sprite in an object")
         else:
+            if "forced" in s:
+                raise ValueError("sprite %s: forced on a sprite that is not hidden" % s["i"])
             if s.get("object") not in obj_ids:
                 raise ValueError("%s: sprite %s has no object" % (frame_key(fl["capture"], fl["list_index"]), s["i"]))
             used.add(s["object"])
+        if s.get("forced", True) is not True:
+            raise ValueError("sprite %s: bad forced %r" % (s["i"], s.get("forced")))
     for o in fl["objects"]:
         if o["role"] not in ROLES:
             raise ValueError("unknown role %r" % o["role"])

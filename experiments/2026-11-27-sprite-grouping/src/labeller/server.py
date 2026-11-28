@@ -196,6 +196,8 @@ def label_from_post(store, n, body):
         e = {"i": int(s["i"]), "object": None if s.get("object") is None else int(s["object"]), "hidden": bool(s.get("hidden"))}
         if not e["hidden"]:
             e["role_source"] = s.get("role_source", "user")
+        elif s.get("forced"):
+            e["forced"] = True
         if s.get("suggested") is not None:
             e["suggested"] = s["suggested"]
         fl["sprites"].append(e)
