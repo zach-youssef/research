@@ -113,5 +113,5 @@ can overwrite sparse long-range information as intermediate segments update the 
 ## Experiments
 
 <!-- kb:begin experiments -->
-- [2026-11-27-memory-token-toys](../../experiments/2026-11-27-memory-token-toys/results.md): C1 inconclusive, C12 supports, C8 inconclusive
+- [2026-11-27-memory-token-toys](../../experiments/2026-11-27-memory-token-toys/results.md): C1 inconclusive, C8 inconclusive, C12 supports
 <!-- kb:end experiments -->

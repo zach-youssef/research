@@ -120,5 +120,5 @@ Sec. 3, p. 3). It defines "intelligence" narrowly, as adapting to structural sim
 ## Experiments
 
 <!-- kb:begin experiments -->
-- [2026-11-24-occam-hackatari-mac-smoke](../../experiments/2026-11-24-occam-hackatari-mac-smoke/results.md): C11 inconclusive, C8 inconclusive, C9 inconclusive
+- [2026-11-24-occam-hackatari-mac-smoke](../../experiments/2026-11-24-occam-hackatari-mac-smoke/results.md): C8 inconclusive, C9 inconclusive, C11 inconclusive
 <!-- kb:end experiments -->
