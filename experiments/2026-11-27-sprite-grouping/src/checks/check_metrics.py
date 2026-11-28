@@ -1,6 +1,7 @@
 """check_metrics (Hypothesis): Hungarian matching equals brute-force maximum matching on small
 instances; every metric is invariant to renaming object ids and reordering frames; a labelling
-scored against itself has F1 1, oversplit and merge rate 0."""
+scored against itself has F1 1, oversplit and merge rate 0; a prediction made only of
+user-hidden sprites never matches, even when its box equals a GT object's (added after review 1)."""
 
 import itertools
 
@@ -15,24 +16,31 @@ box_st = st.tuples(st.integers(0, 40), st.integers(0, 40), st.integers(1, 30), s
     lambda t: (t[0], t[1], t[0] + t[2], t[1] + t[3]))
 
 
-def brute(gb, pb):
+def brute(gb, pb, ok=None):
+    ok = ok if ok is not None else [True] * len(pb)
+    good = lambda i, j: ok[j] and M.iou(gb[i], pb[j]) >= M.IOU_MIN  # noqa: E731
     best = 0
     k = min(len(gb), len(pb))
     for perm in itertools.permutations(range(len(pb)), k):
-        best = max(best, sum(1 for i, j in enumerate(perm) if M.iou(gb[i], pb[j]) >= M.IOU_MIN))
+        best = max(best, sum(1 for i, j in enumerate(perm) if good(i, j)))
     if len(gb) > len(pb):
         for perm in itertools.permutations(range(len(gb)), k):
-            best = max(best, sum(1 for j, i in enumerate(perm) if M.iou(gb[i], pb[j]) >= M.IOU_MIN))
+            best = max(best, sum(1 for j, i in enumerate(perm) if good(i, j)))
     return best
 
 
 @settings(max_examples=N_EXAMPLES, derandomize=True, database=None, deadline=None, suppress_health_check=list(HealthCheck))
-@given(st.lists(box_st, max_size=5), st.lists(box_st, max_size=5))
-def _match(gb, pb):
+@given(st.lists(box_st, max_size=5), st.lists(st.tuples(box_st, st.booleans()), max_size=5))
+def _match(gb, pbk):
+    pb = [b for b, _ in pbk]
+    ok = [k for _, k in pbk]
     m = M.match(gb, pb)
     assert len({i for i, _ in m}) == len(m) == len({j for _, j in m})
     assert all(M.iou(gb[i], pb[j]) >= M.IOU_MIN for i, j in m)
     assert len(m) == brute(gb, pb)
+    mk = M.match(gb, pb, ok)
+    assert all(ok[j] for _, j in mk)
+    assert len(mk) == brute(gb, pb, ok)
 
 
 frame_st = st.tuples(st.lists(box_st, min_size=1, max_size=8), st.lists(st.integers(0, 4), min_size=8, max_size=8),
@@ -86,7 +94,32 @@ def _invariance(frames, rnd):
         assert s.fp == 0 and s.fn == 0 and s.oversplit == 0 and s.merged == 0
 
 
+_BITES = [0]
+
+
+@settings(max_examples=N_EXAMPLES, derandomize=True, database=None, deadline=None, suppress_health_check=list(HealthCheck))
+@given(frame_st)
+def _hidden_never_match(frame):
+    """Every hidden sprite gets a GT object's exact box and is predicted alone: the scorer must
+    leave it unmatched (plan "Scoring"), while the unmasked matcher would match some."""
+    box, gt, hidden, _ = build(frame)
+    objs = list(gt.values())
+    if not objs or not hidden:
+        return
+    for k, h in enumerate(sorted(hidden)):
+        o = objs[k % len(objs)]
+        box[h] = M.union_box(box[i] for i in o)
+    preds = [{h} for h in sorted(hidden)]
+    s = M.score_frame(objs, hidden, set(), preds, box, (320, 224))
+    assert s.tp == 0 and s.fp == len(preds) and s.fn == len(objs)
+    _BITES[0] += M.hidden_only_matches_unmasked(objs, hidden, set(), preds, box, (320, 224))
+
+
 def run():
     _match()
     _invariance()
-    return "%d matching examples vs brute force, %d invariance/self-score examples" % (N_EXAMPLES, N_EXAMPLES)
+    _BITES[0] = 0
+    _hidden_never_match()
+    assert _BITES[0] > 0, "the hidden-only property never had a box the unmasked matcher would match"
+    return "%d matching examples vs brute force (with and without a prediction mask), %d invariance/self-score examples, %d hidden-only-never-match examples" % (
+        N_EXAMPLES, N_EXAMPLES, N_EXAMPLES)

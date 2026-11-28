@@ -29,13 +29,16 @@ def iou(a, b):
     return inter / ua if ua > 0 else 0.0
 
 
-def match(gt_boxes, pred_boxes):
-    """Returns list of (gt index, pred index) pairs with IoU >= IOU_MIN, maximum in number."""
+def match(gt_boxes, pred_boxes, pred_ok=None):
+    """Returns list of (gt index, pred index) pairs with IoU >= IOU_MIN, maximum in number.
+    pred_ok (optional, one bool per prediction): predictions marked False never match."""
     ng, npr = len(gt_boxes), len(pred_boxes)
     if ng == 0 or npr == 0:
         return []
     m = np.array([[iou(g, p) for p in pred_boxes] for g in gt_boxes], dtype=np.float64)
     ok = m >= IOU_MIN
+    if pred_ok is not None:
+        ok &= np.asarray(pred_ok, dtype=bool)[None, :]
     big = float(min(ng, npr) + 1)
     w = np.where(ok, big + m, 0.0)
     r, c = linear_sum_assignment(w, maximize=True)
@@ -56,7 +59,9 @@ def score_frame(gt_objects, hidden, hud_sprites, pred_objects, sprite_box, scree
     """gt_objects: list of sets of sprite ids (non-hud objects with sprites).
     hidden: set of user-hidden sprite ids. hud_sprites: set of sprite ids in hud objects.
     pred_objects: list of sets of sprite ids (a partition of the frame's visible sprites).
-    sprite_box: id -> (x0, y0, x1, y1) unclipped."""
+    sprite_box: id -> (x0, y0, x1, y1) unclipped.
+    A prediction made only of user-hidden sprites is a false positive and never matches (plan
+    "Scoring"; fixed after review 1, when 63a7ea5 let one such prediction match a GT box)."""
     s = FrameScore()
     gt_of = {}
     for k, o in enumerate(gt_objects):
@@ -65,7 +70,7 @@ def score_frame(gt_objects, hidden, hud_sprites, pred_objects, sprite_box, scree
     preds = [p for p in pred_objects if not (p and p <= hud_sprites)]
     gb = [clip_box(union_box(sprite_box[i] for i in o), screen) for o in gt_objects]
     pb = [clip_box(union_box(sprite_box[i] for i in p), screen) for p in preds]
-    m = match(gb, pb)
+    m = match(gb, pb, [not (p and p <= hidden) for p in preds])
     s.matches = m
     s.tp = len(m)
     s.fp = len(preds) - s.tp
@@ -86,6 +91,15 @@ def score_frame(gt_objects, hidden, hud_sprites, pred_objects, sprite_box, scree
             if len(g) >= 2 or any(i in hidden for i in p):
                 s.merged += 1
     return s
+
+
+def hidden_only_matches_unmasked(gt_objects, hidden, hud_sprites, pred_objects, sprite_box, screen):
+    """Readout for results.md Deviations: how many hidden-only predictions the matcher before the
+    review-1 fix (no pred_ok mask) would have matched."""
+    preds = [p for p in pred_objects if not (p and p <= hud_sprites)]
+    gb = [clip_box(union_box(sprite_box[i] for i in o), screen) for o in gt_objects]
+    pb = [clip_box(union_box(sprite_box[i] for i in p), screen) for p in preds]
+    return sum(1 for _, j in match(gb, pb) if preds[j] and preds[j] <= hidden)
 
 
 def f1_of(tp, fp, fn):
