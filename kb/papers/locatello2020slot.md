@@ -110,5 +110,5 @@ object (Sec. 1, p. 1).
 ## Experiments
 
 <!-- kb:begin experiments -->
-- none
+- [2026-11-28-object-encoder](../../experiments/2026-11-28-object-encoder/plan.md) (proposed): tests C10
 <!-- kb:end experiments -->

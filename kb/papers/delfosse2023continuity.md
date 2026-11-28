@@ -114,5 +114,5 @@ pp. 1-2, Fig. 2, p. 2).
 ## Experiments
 
 <!-- kb:begin experiments -->
-- none
+- [2026-11-28-object-encoder](../../experiments/2026-11-28-object-encoder/plan.md) (proposed): tests C2
 <!-- kb:end experiments -->
