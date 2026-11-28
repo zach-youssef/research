@@ -44,6 +44,36 @@ class LabelledFrame:
     def score(self, preds):
         return M.score_frame(self.gt.gt, self.gt.hidden, self.gt.hud_sprites, preds, self.box, self.screen)
 
+    def failures(self, preds, s):
+        """Failing objects by kind (plan R1, "lists the failing objects by kind"): unmatched GT
+        objects split into one-sprite and multi-sprite, unmatched predictions split into
+        hidden-only (a listed-visible sprite group the user saw nothing of), holding GT sprites
+        (wrong grouping or a box spoilt by merging), and the rest (hud mixed with hidden)."""
+        pl = [p for p in preds if not (p and p <= self.gt.hud_sprites)]
+        gi_m = {gi for gi, _ in s.matches}
+        pi_m = {pi for _, pi in s.matches}
+        gt_ids = set().union(*self.gt.gt) if self.gt.gt else set()
+        k = {"fn_single": 0, "fn_multi": 0, "fp_hidden_only": 0, "fp_with_gt": 0, "fp_other": 0}
+        for gi, o in enumerate(self.gt.gt):
+            if gi not in gi_m:
+                k["fn_multi" if len(o) >= 2 else "fn_single"] += 1
+        for pi, p in enumerate(pl):
+            if pi in pi_m:
+                continue
+            if p <= self.gt.hidden:
+                k["fp_hidden_only"] += 1
+            elif p & gt_ids:
+                k["fp_with_gt"] += 1
+            else:
+                k["fp_other"] += 1
+        return k
+
+    def score_oracle_visibility(self, preds):
+        """Readout only: the arm's groups with the user-hidden sprites removed, as if a perfect
+        visibility filter ran after grouping; separates grouping errors from visibility ones."""
+        kept = [p - self.gt.hidden for p in preds]
+        return self.score([p for p in kept if p])
+
 
 def learn_tables(frames):
     pair_obj = {}
@@ -120,8 +150,13 @@ def analyse(shards_by_id, frames_json, labels, readouts=True, n_boot=N_BOOT, log
         fr = [f for f in prim if game_of[f.gt.capture] == g]
         caps = sorted({f.gt.capture for f in fr}, key=lambda c: kind[c])
         per_arm = {}
+        per_arm_preds = {a: {} for a in ARMS}
         for arm in ("singleton", "spatial", "motion"):
-            per_arm[arm] = [(f, f.score(f.pred_objects(arm))) for f in fr]
+            per_arm[arm] = []
+            for f in fr:
+                pr = f.pred_objects(arm)
+                per_arm_preds[arm][id(f)] = pr
+                per_arm[arm].append((f, f.score(pr)))
         # motion_table: 2 folds by capture
         mt = []
         role_hits = role_n = 0
@@ -134,6 +169,7 @@ def analyse(shards_by_id, frames_json, labels, readouts=True, n_boot=N_BOOT, log
                 if f.gt.capture != test:
                     continue
                 preds = f.pred_objects("motion_table", tables)
+                per_arm_preds["motion_table"][id(f)] = preds
                 s = f.score(preds)
                 mt.append((f, s))
                 gb = [f.gt.gt[k] for k in range(len(f.gt.gt))]
@@ -159,6 +195,19 @@ def analyse(shards_by_id, frames_json, labels, readouts=True, n_boot=N_BOOT, log
             out["merge_rate_%s_%s" % (arm, g)] = metric(
                 p["merge_rate"], p["pred_with_gt"],
                 ci=M.bootstrap_rate([s.merged for s in sc], [s.pred_with_gt for s in sc], n_boot=n_boot, seed=0))
+            # readouts: failing objects by kind, F1 with oracle visibility (post hoc, see results.md)
+            fk = {}
+            for f, s_ in per_arm[arm]:
+                pr = per_arm_preds[arm][id(f)]
+                for kk, vv in f.failures(pr, s_).items():
+                    fk[kk] = fk.get(kk, 0) + vv
+            for kk, vv in sorted(fk.items()):
+                read["fail_%s_%s_%s" % (arm, g, kk)] = metric(vv, len(sc), unit="objects")
+            so = [f.score_oracle_visibility(per_arm_preds[arm][id(f)]) for f, _ in per_arm[arm]]
+            po = M.pooled(so)
+            read["oracle_vis_object_f1_%s_%s" % (arm, g)] = metric(po["object_f1"], len(so), ci=M.bootstrap_f1(so, n_boot=n_boot, seed=0))
+            read["oracle_vis_merge_rate_%s_%s" % (arm, g)] = metric(po["merge_rate"], po["pred_with_gt"])
+            read["oracle_vis_oversplit_rate_%s_%s" % (arm, g)] = metric(po["oversplit_rate"], po["gt_multi"])
             # readouts: per capture F1, per-role recall
             for c in caps:
                 scc = [s for f, s in per_arm[arm] if f.gt.capture == c]
@@ -185,6 +234,19 @@ def analyse(shards_by_id, frames_json, labels, readouts=True, n_boot=N_BOOT, log
         n_un = sum(len(f.gt.drawn_non_hud) for f in fr)
         out["unsprited_object_rate_%s" % g] = metric(n_un / n_obj if n_obj else 0.0, n_obj,
                                                     ci=M.bootstrap_rate([len(f.gt.drawn_non_hud) for f in fr], [len(f.gt.gt) + len(f.gt.drawn_non_hud) for f in fr], n_boot=n_boot, seed=0))
+        # readouts: how code-specific the user's hidden marks are (a per-code visibility table's
+        # ceiling): hidden sprites whose code is hidden in every labelled occurrence, and the
+        # share held by the single most-hidden code
+        cc = {}
+        for f in fr:
+            for i in f.ids.tolist():
+                c = cc.setdefault(f.code[i], [0, 0])
+                c[int(i in f.gt.hidden)] += 1
+        pure = sum(h for v_, h in cc.values() if v_ == 0)
+        top = max((h for _, h in cc.values()), default=0)
+        read["hidden_pure_code_share_%s" % g] = metric(pure / n_hid if n_hid else 0.0, n_hid)
+        read["hidden_top_code_share_%s" % g] = metric(top / n_hid if n_hid else 0.0, n_hid)
+        read["codes_mixed_visibility_%s" % g] = metric(sum(1 for v_, h in cc.values() if v_ and h), len(cc), unit="codes")
         # sensitivity sweep of motion (readout)
         for gap in SWEEP_GAP:
             for vel in SWEEP_VEL:

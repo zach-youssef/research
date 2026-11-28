@@ -217,6 +217,44 @@ def deviations(out, read, labels, have_roles):
     return L
 
 
+def notes_lines(out, read, dec):
+    v = lambda k: (out.get(k) or read[k])["value"]  # noqa: E731
+    games = sorted(dec["games"])
+    L = []
+    for g in games:
+        f = lambda a: fmt(v("object_f1_%s_%s" % (a, g)))  # noqa: E731
+        o = lambda a: fmt(v("oracle_vis_object_f1_%s_%s" % (a, g)))  # noqa: E731
+        L.append(
+            "- **%s: the misses are visibility, not grouping.** `singleton` has %d false positives made only of sprites "
+            "she marked hidden and %d holding GT sprites (the parts of %d multi-sprite objects), and misses %d GT object(s). "
+            "With the hidden sprites removed after grouping (post-hoc readout `oracle_vis_object_f1`, not a decision "
+            "metric), `singleton` scores %s (vs %s as planned), `spatial` %s, `motion` %s, `motion_table` %s: the linking "
+            "rules merge separate same-palette objects (`spatial` leaves %d one-sprite GT objects unmatched), which costs "
+            "more than the few multi-sprite objects they join."
+            % (g, int(v("fail_singleton_%s_fp_hidden_only" % g)), int(v("fail_singleton_%s_fp_with_gt" % g)),
+               int(v("gt_multi_sprite_objects_%s" % g)), int(v("fail_singleton_%s_fn_single" % g) + v("fail_singleton_%s_fn_multi" % g)),
+               o("singleton"), f("singleton"), o("spatial"), o("motion"), o("motion_table"), int(v("fail_spatial_%s_fn_single" % g))))
+        L.append(
+            "- **%s: how code-specific the hidden marks are.** %s of the hidden sprites have a code she hid in every "
+            "labelled occurrence, and the single most-hidden code holds %s of them; %d codes were both shown and hidden. "
+            "A per-code or per-tile transparency visibility filter is the obvious candidate for R3's finding; it was not "
+            "planned, so it is a follow-up."
+            % (g, fmt(v("hidden_pure_code_share_%s" % g)), fmt(v("hidden_top_code_share_%s" % g)), int(v("codes_mixed_visibility_%s" % g))))
+        L.append(
+            "- **%s: role tables do not transfer between captures.** %s of the test capture's GT sprites have a code never "
+            "seen in the other capture's 12 labelled frames, so `role_acc_motion_table` is %s; the attract and random-play "
+            "captures show different stages."
+            % (g, fmt(v("unseen_code_rate_%s" % g)), fmt(v("role_acc_motion_table_%s" % g))))
+    lower = [(a, g) for a in analysis.ARMS for g in games
+             if v("object_f1_%s_%s_attract" % (a, g)) < v("object_f1_%s_%s_random-play" % (a, g))]
+    L.append("- Attract frames score below random-play ones for %d of %d arm-game pairs (`object_f1_<arm>_<g>_<capture>` "
+             "readouts)." % (len(lower), len(analysis.ARMS) * len(games)))
+    L.append("- Next (the user's call under R1): `singleton` plus a visibility filter, tested on these labels; a code-pair "
+             "merge table only for the few multi-sprite objects; and the X6 role gallery (whole-capture coverage) as the "
+             "role source instead of frame-learned tables.")
+    return L
+
+
 # --- modes --------------------------------------------------------------------
 
 def smoke():
@@ -365,7 +403,7 @@ def full():
         json.dump(rj, f, indent=2)
         f.write("\n")
     dump_json(dec, runs_dir("decisions.json"))
-    notes = []
+    notes = notes_lines(out, read, dec)
     md = results_md(rj, out, read, dec, lines, deviations(out, read, labels, bool(res)), notes, "Expected wall clock about %d min on the M4 Mac (this run: %.0f s)." % (max(1, round(wall / 60)), wall))
     open(os.path.join(EXP, "results.md"), "w").write(md)
     print("full run done in %.0f s; results.json and results.md written" % wall)
