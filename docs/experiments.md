@@ -358,6 +358,16 @@ experiment includes them:
   states (a set encoder is permutation-invariant, a state embedding ignores entity order).
 - **Z3** for discrete properties (an action-space mapping between games is total and
   unambiguous, a tokenisation round-trips).
+- **Load checks** for pretrained weights the experiment loads: a perturbation test, such as
+  replacing an input the model must use (every latent set to 5 standard deviations) and
+  asserting the output gets clearly worse. It needs the weights, which the smoke doesn't
+  download, so it isn't in `src/checks/`: the full run applies it once the weights are loaded
+  and stops if it fails (the AdaWorld run's load sanity gate in `src/main.py`), and
+  `results.md` reports it under `## Checks`. Don't gate on an
+  effect the experiment itself measures: "shuffling the latents must hurt reconstruction"
+  fails both for a broken load and for latents that collapse on out-of-domain frames, so
+  record such a gain as a metric instead (`2026-11-25-adaworld-shmup-latents`, results.md
+  "Deviations from the plan").
 - **Lean** only for a genuinely new theoretical statement, never to re-prove a paper's
   theorem, and only when `## Method` in `plan.md` states the theorem and asks for it, so the
   user's approval of the plan covers it.
