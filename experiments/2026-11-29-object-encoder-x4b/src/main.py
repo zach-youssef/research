@@ -542,8 +542,11 @@ def run(args, cfg, smoke, work, cache_dir, device, c, guard, t_start, sources, p
         one = oracle.one_label_scores(gt)
         oracle_rec = {k: {"value": float(v["value"]), "n": int(v["n"])} for k, v in list(orc.items()) + list(one.items()) if k.endswith(("obj_recall_large", "obj_recall_all", "merge_rate"))}
         log("oracle on the %d evaluation frames: obj_recall_large %.4f, obj_recall_all %.4f; one-label recall_all %.4f merge_rate %.4f (%.0f s)" % (len(gt.items), orc["oracle_obj_recall_large"]["value"], orc["oracle_obj_recall_all"]["value"], one["onelabel_obj_recall_all"]["value"], one["onelabel_merge_rate"]["value"], time.time() - t))
-        if one["onelabel_obj_recall_all"]["value"] != 0.0 or one["onelabel_merge_rate"]["value"] != 1.0:
-            raise SystemExit("oracle check: the one-label prediction must score recall 0 and merge_rate 1")
+        # The exact one-label scores (recall 0, merge_rate 1) hold on the smoke fixture only (plan.md,
+        # "Oracle in src/checks/"): on real frames an object covering most of the frame can match the
+        # whole-frame label, so there they are logged, and only the oracle's floor gates the run.
+        if smoke and (one["onelabel_obj_recall_all"]["value"] != 0.0 or one["onelabel_merge_rate"]["value"] != 1.0):
+            raise SystemExit("oracle check: the one-label prediction must score recall 0 and merge_rate 1 on the smoke fixture")
         if not smoke and orc["oracle_obj_recall_large"]["value"] < ORACLE_MIN:
             raise SystemExit("oracle check: the stride-4 majority oracle reaches obj_recall_large %.4f < %.1f on the evaluation frames; the evaluation can't read G1 as planned" % (orc["oracle_obj_recall_large"]["value"], ORACLE_MIN))
 
