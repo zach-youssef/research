@@ -21,6 +21,10 @@ def oracle_table(privileged: Iterable[Mapping[str, Any]], cluster_ids: Iterable[
     contact with no life lost (deadly wins if both happened); shootable when a player shot
     killed it with a score delta. Every cluster gets both fields (``harmless`` / ``no`` when no
     event says otherwise), so the oracle scores ``f1`` 1.0 against itself.
+
+    A death's ``cause`` is the true killer on tier S and the cluster overlapping the player at
+    the lives decrement on R0 (RAM gives no killer), so the two tiers' oracles differ in label
+    noise; see ``synth/generate.py`` and ``src/README.md``.
     """
     ids = list(cluster_ids)
     caused, collected, killed = set(), set(), set()
