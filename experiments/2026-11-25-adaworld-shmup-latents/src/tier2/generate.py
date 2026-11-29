@@ -35,11 +35,11 @@ def catalog() -> list[dict]:
 
 
 def sha1(path: Path) -> str:
-    h = hashlib.sha1()
-    with path.open("rb") as f:
-        for b in iter(lambda: f.read(1 << 20), b""):
-            h.update(b)
-    return h.hexdigest()
+    """SHA-1 as stable-retro computes it: an iNES file's 16-byte header is left out."""
+    data = path.read_bytes()
+    if path.suffix.lower() == ".nes" and data[:4] == b"NES\x1a":
+        data = data[16:]
+    return hashlib.sha1(data).hexdigest()
 
 
 def installed(integration: str) -> bool:
