@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Memory-writer bench (X20). Usage: run.sh --smoke
+#   --smoke    checks, then 2 tiny tier S games through O, C, E and a stand-in writer, the
+#              scorer and the rule; CPU, no network, under a minute; writes only under
+#              runs/<id>/smoke/.
+#   (no flag)  the full run; not implemented until the clients, extraction and runners land
+#              (plan tasks W5-W9), so it refuses.
+set -euo pipefail
+
+EXP_ID=2026-11-29-memory-writer-bench
+HERE="$(cd "$(dirname "$0")" && pwd -P)"
+REPO="$(cd "$HERE/../.." && pwd -P)"
+RUNS="$REPO/runs/$EXP_ID"
+
+MODE=full
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --smoke) MODE=smoke ;;
+    *) echo "unknown argument $1" >&2; exit 2 ;;
+  esac
+  shift
+done
+if [ "$MODE" = full ]; then
+  echo "the full run isn't implemented yet (plan tasks W5-W9); use --smoke" >&2
+  exit 2
+fi
+mkdir -p "$RUNS"
+
+# 1. Environment: the system python3 (3.9) and the pinned requirements.
+venv_python() { if [ -x "$1/Scripts/python.exe" ]; then echo "$1/Scripts/python.exe"; else echo "$1/bin/python"; fi; }
+VENV="$RUNS/.venv"
+STAMP="$VENV/.reqs-$(shasum "$HERE/requirements.txt" | cut -c1-12)"
+if [ ! -x "$(venv_python "$VENV")" ] || [ ! -f "$STAMP" ]; then
+  BASE=python3; [ -x /usr/bin/python3 ] && BASE=/usr/bin/python3
+  "$BASE" -m venv --clear "$VENV"
+  "$(venv_python "$VENV")" -m pip install --quiet --no-deps -r "$HERE/requirements.txt"
+  touch "$STAMP"
+fi
+PY="$(venv_python "$VENV")"
+run_py() { "$PY" -I -B -X utf8 "$@"; }
+
+OUT="$RUNS/$MODE"
+mkdir -p "$OUT"
+START=$(date +%s)
+
+# 2. Correctness checks first; a failure stops the run.
+run_py "$HERE/src/checks/run_all.py" 2>&1 | tee "$OUT/checks.log"
+[ "${PIPESTATUS[0]}" -eq 0 ] || { echo "checks failed" >&2; exit 1; }
+
+# 3. The smoke pipeline.
+run_py "$HERE/src/smoke.py" --out "$OUT" 2>&1 | tee "$OUT/smoke.log"
+[ "${PIPESTATUS[0]}" -eq 0 ] || { echo "smoke failed" >&2; exit 1; }
+echo "done in $(( $(date +%s) - START ))s"
