@@ -1,6 +1,7 @@
 import io
 
 from kb import cli, index
+from kb.model import AREAS
 from kb.repo import Repo
 from kb.tests import fixtures
 from kb.tests.helpers import RepoTest
@@ -29,6 +30,38 @@ class IndexTest(RepoTest):
                          "whose cell size is the minimum distance, and rejects\n", text)
         self.assertIn("| example2000jittered | 2000 | Jittered Grids: Fast Sampling with a Minimum Distance | "
                       "sampling, blue-noise, example | read | Places one random point", text)
+
+    def test_papers_grouped_by_area(self):
+        self.edit("kb/papers/sample1999grid.md", "area: graphics\narea2:\n", "area: memory\narea2: graphics\n")
+        self.index()
+        text = self.read("kb/INDEX.md")
+        papers = text.split("## Papers\n", 1)[1].split("\n## Experiments", 1)[0]
+        headings = [l[4:] for l in papers.split("\n") if l.startswith("### ")]
+        self.assertEqual(headings, ["%s (`%s`)" % (name, slug) for slug, name in AREAS])
+        groups = {}
+        for block in papers.split("\n### ")[1:]:
+            head, body = block.split("\n", 1)
+            groups[head] = [l.split(" | ")[0][2:] for l in body.split("\n") if l.startswith("| ")
+                            and not l.startswith("| id ")]
+            if not groups[head]:
+                self.assertEqual(body.strip(), "- none", head)
+        # area2 doesn't list a note twice.
+        self.assertEqual(groups["Graphics and neural rendering (`graphics`)"],
+                         ["example2000jittered", "sample2001hashing"])
+        self.assertEqual(groups["Memory and sequence models (`memory`)"], ["sample1999grid"])
+        self.assertEqual(sum(len(v) for v in groups.values()), 3)
+        self.assertIn("### Memory and sequence models (`memory`)\n\n| id | year | title | tags | status | TL;DR |\n"
+                      "|---|---|---|---|---|---|\n| sample1999grid | 1999 |", text)
+        self.assertNotIn(index.UNKNOWN_AREA, text)
+
+    def test_unknown_area_still_indexed(self):
+        self.edit("kb/papers/sample1999grid.md", "area: graphics\n", "area: rendering\n")
+        self.index()
+        text = self.read("kb/INDEX.md")
+        self.assertIn("\n### %s\n\n| id | year | title | tags | status | TL;DR |\n|---|---|---|---|---|---|\n"
+                      "| sample1999grid | 1999 |" % index.UNKNOWN_AREA, text)
+        self.assertLess(text.index("`graphics`"), text.index(index.UNKNOWN_AREA))
+        self.assertLess(text.index(index.UNKNOWN_AREA), text.index("## Experiments"))
 
     def test_pipe_escaped(self):
         self.edit(NOTE, "Places one random point", "Places one | random point")
