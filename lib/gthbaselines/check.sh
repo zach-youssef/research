@@ -96,16 +96,13 @@ checkout() {  # dir url commit
     git -C "$1" remote add origin "$2"
   fi
   if [ "$(git -C "$1" rev-parse -q --verify HEAD 2>/dev/null || true)" != "$3" ]; then
-    # No LFS objects (upstream JOWA's checkpoints): skipped at checkout, where git-lfs (Git
-    # for Windows has it) would smudge them, as well as at fetch.
+    # No LFS objects (upstream JOWA's checkpoints): git-lfs (Git for Windows has it) smudges
+    # them on checkout, a clone's included, so the checkout skips it (and the fetch, to be sure).
     GIT_LFS_SKIP_SMUDGE=1 git -C "$1" fetch --quiet --depth 1 origin "$3"
     GIT_LFS_SKIP_SMUDGE=1 git -C "$1" checkout --quiet --force "$3"
   fi
   test "$(git -C "$1" rev-parse HEAD)" = "$3"
-  # Clean, but for the one file the build leaves: on Windows `maturin develop` writes an
-  # untracked python/gtharness/_native.pdb into the harness clone (its .gitignore lists the .pyd,
-  # not the .pdb).
-  test -z "$(git -C "$1" status --porcelain | grep -vxF '?? python/gtharness/_native.pdb' || true)"
+  test -z "$(git -C "$1" status --porcelain)"
 }
 checkout "$RUNS/JOWA" https://github.com/CJReinforce/JOWA.git "$JOWA_COMMIT"
 checkout "$RUNS/harness" "$HARNESS_URL" "$HARNESS_COMMIT"
