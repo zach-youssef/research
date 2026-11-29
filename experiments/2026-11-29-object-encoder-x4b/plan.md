@@ -5,7 +5,7 @@ claims: [locatello2020slot#C10, seitzer2023bridging#C4, seitzer2023bridging#C9, 
 assumptions: [locatello2020slot#A1, locatello2020slot#A2, locatello2020slot#A4, seitzer2023bridging#A2, seitzer2023bridging#A4, delfosse2023continuity#A1, delfosse2023continuity#A2, delfosse2023continuity#A3, delfosse2023continuity#A4, delfosse2023continuity#A5, delfosse2023continuity#A6, delfosse2023continuity#A7, cheng2022masked#A1, cheng2022masked#A2, cheng2022masked#A3, fan2024adaptive#A1, fan2024adaptive#A2, fan2024adaptive#A3, fan2024adaptive#A4, fan2024adaptive#A5, fan2024adaptive#A6]
 status: proposed
 gpu: yes
-budget_wall_min: 510
+budget_wall_min: 925
 budget_downloads_mb: 150
 ci_smoke: true
 approved:
@@ -47,7 +47,8 @@ Expected:
   about 4x the steps (rung R0) still collapses; the recipe moved toward DINOSAUR's and
   VideoSAUR's (a smooth decoder position code and a balanced motion term, then frozen recognizer
   features as the slot-attention input, rungs R1-R2; the slot init per D2) leaves the collapsed state and passes
-  G1-style gates within about 45 min of GPU per rung.
+  the G1-style gate within the ladder's shared 12 h of GPU, where each rung runs until it passes,
+  converges without passing, or is stuck in the symmetric state (Stage L), not for a fixed time.
 - (ii) **K=128 is not the cause of the collapse** (K=32 collapses the same way on the CPU), but it
   is the dominant cost (the per-slot decoder runs at K x 4,480 positions), so K=32 (rung R3)
   buys steps. The user's question, whether a learned slot count would help: an adaptive count
@@ -62,8 +63,8 @@ Expected:
   helps ([[delfosse2023continuity#C2]]), and the mask-supervised reference is weakest on small
   objects ([[cheng2022masked#C12]]).
 
-What runs depends on the scope the user picks (Options, D1): the recommended scope runs Stage 0
-and the ladder (Stage L) now, exploratory, and re-plans Stages 2-3 with measured step times.
+What runs depends on the scope the user picks (Options, D1): the recommended scope runs Stage 0,
+the implementation checks (Stage B), the performance pick (Stage P) and the ladder (Stage L) now, exploratory, and re-plans Stages 2-3 with measured step times.
 
 ## Success criteria
 
@@ -219,6 +220,19 @@ segmentation ([[fan2024adaptive#C3]]), which is what an adaptive count addresses
 adaptive stage (Stage 3) follows a passing fixed-K recipe and starts from its checkpoint (Options,
 D3).
 
+### Background: why X4a ran only 115 steps
+
+X4a's plan boxed training by wall clock, not by step count or convergence: the pilot was to run
+S = floor(15 min / step time) steps, with the step time measured over the first 10 steps and the
+warm-up set to min(1000, 0.1 S). Two things made S small. The K=128 model is slow (a steady
+4.1 s/step on the RTX 3080, since the per-slot decoder runs K x 4,480 positions), so even the full
+15 min is about 220 steps. And the probe timed CUDA start-up and the loaders' first batches
+(7.77 s per step over steps 0-9), so S came out at 115 and the pilot trained 472 s, half its
+budget, with the warm-up recomputed at step 10 (lr jumped from 4e-6 to 4e-4) and a cosine to 0 by
+step 115 (X4a results.md, Deviations and Notes). A time box sized from a single step-time
+estimate fixes the step count before anything is known about how long the model needs; X4b's
+ladder stops on what the model does instead (Stage L), under one overall cap.
+
 ### Background: the bug check (exploratory)
 
 Prompted by the user's question whether identical slots point to an undiscovered bug: the
@@ -302,21 +316,28 @@ GRU gates and softmax included, not calling the modules under test), `reference.
 
 ### Engineering fixes carried over from X4a's follow-up list
 
-- **Step-time probe after start-up**: S comes from the median step time of steps 20-50 (after
-  CUDA start-up and the loaders' first batches), not steps 0-9; the probe's steps count toward S.
-- **Schedule**: a fixed linear warm-up by step count (rung-specific, below), then constant lr
-  within a ladder rung (a rung is a diagnostic, so no decay that ends it at lr 0), and for Stage
-  2 linear warm-up then cosine to 10% of the peak, never to 0. The realised lr per step is
-  logged, and a check asserts the warm-up has no jump.
+- **Step-time probe after start-up**: the step time is the median of steps 20-50 (after CUDA
+  start-up and the loaders' first batches), not steps 0-9. The ladder no longer uses it to set a
+  step count (Stage L stops on convergence); Stage P and Stage 2's S (under D1 b) do.
+- **Schedule**: in the ladder, a linear warm-up of 1,000 steps, then constant lr, halved only
+  after separation on a held-out plateau (Stage L); no fixed-length decay. For Stage 2, linear
+  warm-up then cosine to 10% of the peak, never to 0. The realised lr per step is logged, and a
+  check asserts the warm-up has no jump and the ladder's lr is never below half the peak.
 - **Throughput**: decoded frames and shifts are memory-mapped in `runs/` and the loader uses
   prefetching workers; data wait per step is logged and a rung warns if it exceeds 20% of the
   step time.
-- **Collapse logging during training**: every 100 steps on 64 fixed training clips, `top_share`,
-  `distinct`, `spread_slot`, `spread_pos`, `slot_cos` and per-module gradient norms
-  (`src/diagnose/collapse.py`'s definitions, moved into `src/`), written to
-  `runs/.../<rung>/collapse.jsonl` and summarised in `results.json`.
-- **Pilot and rung checkpoints saved** (`runs/.../<rung>/ckpt.pt`), so a failure can be diagnosed
-  from the trained model.
+- **Collapse logging during training**: every 250 steps on the 64 fixed held-out validation clips
+  (Stage L), `top_share`, `distinct`, `spread_slot`, `spread_pos`, `slot_cos`, the validation loss
+  and per-module gradient norms (`src/diagnose/collapse.py`'s definitions, moved into `src/`,
+  computed in fp32 whatever Stage P picks), written to `runs/.../<rung>/collapse.jsonl` and
+  summarised in `results.json`.
+- **Checkpoints and resume**: every 250 steps or 15 min of wall clock, whichever comes first, and
+  at every rung's end (`runs/.../<rung>/ckpt_*.pt`; the last two kept, plus each rung's final
+  one). A checkpoint holds the model, the optimizer, the lr state, the RNG states, the loader's
+  position and the ladder controller's state (rung, outcomes so far, the loss EMA and the
+  windows' histories, the cap time used). `run.sh` resumes from the latest one, so a crash loses
+  at most 15 min of training plus a restart of about 5 min. Rung checkpoints also let a failure
+  be diagnosed from the trained model.
 - **Oracle in `src/checks/`**: the stride-4 majority-owner oracle through `evaluate.score` and
   `train.native` (X4a diagnosis: 0.756 `obj_recall_all`, 0.967 large on 40 evaluation clips) and
   the one-label prediction (exactly 0.000, merge_rate 1.0) on a smoke fixture; on the real
@@ -340,8 +361,9 @@ GRU gates and softmax included, not calling the modules under test), `reference.
 X4a's B-full as committed (stride-4 grid of 80x56, clip of 4 samples at frameskip 2, SAVi-style
 1-layer transformer predictor, per-slot MLP broadcast decoder with alpha softmax over slots and
 one velocity per slot, losses feat MSE x1 / motion L1 x1 / pixel MSE x0.1, AdamW lr 4e-4,
-batch 16, clip 1.0, fp32), changed only as each rung says. Collapse metrics on 64 fixed clips;
-G1 metrics on 500 evaluation frames (125 per recording, evenly spaced; the full 2,000 in Stage 2).
+batch 16, clip 1.0, fp32 unless Stage P picks otherwise), changed only as each rung says. Collapse
+metrics and the stopping rules on the validation split (Stage L); the confirming G1 metrics on 500
+evaluation frames (125 per recording, evenly spaced; the full 2,000 in Stage 2).
 
 ### Stage B: implementation checks (Mac CPU, before any GPU step; must pass)
 
@@ -365,39 +387,185 @@ These are decision rules, not claim criteria, and get no tolerance. Thresholds w
 exploratory bug check above (X4a's path: slot_cos 0.43, spread_slot 7.4, FG-ARI 0.62), with
 margin.
 
+### Stage P: performance settings for the PC (TheaterPC CUDA, inside the GPU slot, before the ladder)
+
+The user asked to optimise for the PC's hardware (RTX 3080 10 GB, Ampere) before the ladder.
+Stage P runs after Stage B passes and the feature cache is rebuilt, outside the ladder's 12 h
+cap, and picks one setting that every rung then uses. It changes speed and memory only; the
+numeric check below guards the results. Built-in tools only, nothing installed: torch's own
+switches and profiler, and `nvidia-smi`.
+
+- **Switches** (flags in X4b's `train.py`, written in the run, each logged in `results.json`):
+  `--precision fp32 | tf32 | bf16` (`tf32` sets `torch.backends.cuda.matmul.allow_tf32` and
+  `torch.backends.cudnn.allow_tf32`; `bf16` is `torch.autocast("cuda", torch.bfloat16)` with TF32
+  on, the slot-attention softmax, the decoder's online-softmax accumulators and every loss kept in
+  fp32); `--recompute on | off` (the decoder's activation checkpointing); `--dec-chunk N`;
+  `--compile on | off` (`torch.compile`); `--workers N`, `--pin-memory on | off`;
+  `cudnn.benchmark` on for every setting. Collapse metrics and the G1 evaluation always cast to
+  fp32.
+- **Measurements**, all on X4a's B-full at K=128 (rung R0's model, batch 16, the real loader and
+  feature cache): per setting, 20 steps of warm-up and 40 timed steps; median step time, data wait
+  per step (time blocked on the loader), peak VRAM (`max_memory_allocated` and
+  `max_memory_reserved`), and GPU utilisation and memory from `nvidia-smi
+  --query-gpu=utilization.gpu,memory.used,power.draw --format=csv -l 1` logged alongside (GPU
+  idle time = the share of samples at 0% utilisation).
+  - P1 fp32, recompute on, chunk 16 (X4a's setting; the baseline). P2 tf32. P3 bf16.
+  - P4-P6 the same three with recompute off, each only if a 3-step probe's peak reserved VRAM
+    is at most 8.5 GB (1.5 GB of the 10 GB left); otherwise recorded as `skipped: VRAM`. (X4a
+    measured 7.16 GB with recompute on in fp32, so at K=128 it may fit only in bf16.)
+  - P7 the fastest of P1-P6 at chunk 32 and 64 (recompute on only; with recompute off the chunk
+    size doesn't change the stored activations' total).
+  - P8 `torch.compile` on the fastest so far, only if `import triton` works in the run's venv
+    (Inductor needs Triton for CUDA, which the Windows wheel of torch 2.10 doesn't bundle);
+    otherwise `skipped: no triton`, nothing installed.
+  - Loader: the fastest compute setting with X4a's 3 workers and no pinned memory, then 6
+    workers with pinned memory; if data wait is still above 10% of the step time, 8 workers.
+- **Profiling** (built-in only; Nsight is out of scope unless the user installs it later): for P1
+  and the chosen setting, `torch.profiler` with CPU and CUDA activities over
+  `schedule(skip_first=10, wait=2, warmup=3, active=5)`, saving a Chrome/Perfetto trace and the
+  `key_averages()` table sorted by CUDA time; and one `torch.cuda.memory._record_memory_history`
+  snapshot over 5 steps of the chosen setting's model with recompute off and with the chosen chunk
+  size, to size the VRAM headroom (pickle for the memory viz). The traces and the snapshot stay
+  under the clone's `runs/` (tens to hundreds of MB, not committed); the top 30 rows of each
+  `key_averages` table and the headroom numbers go into `results.json`'s `stage_p` block and
+  `results.md`.
+- **Numeric check (decision rule, fixed now, before any measurement):** P1's fp32 run is extended
+  to 200 steps from seed 0, and the candidate setting runs the same 200 steps on the same batches.
+  The candidate passes if no loss or gradient is non-finite and, for each of the four 50-step
+  blocks, the block mean of the training loss is within 2% (relative) of fp32's, and the block
+  mean of `spread_slot` on the validation clips at step 200 is within a factor 2 of fp32's (both
+  are near their symmetric values this early; the check is that precision doesn't move them).
+  A candidate that fails is replaced by the next fastest, at most twice; then fp32 with TF32
+  off is used. The 2% is a guess at what bf16 noise looks like on this loss, not a measured fp32
+  run-to-run spread (a second fp32 run would cost another 14 min).
+- **Pick**: the fastest setting that fits in VRAM with 1.5 GB to spare and passes the numeric
+  check. All settings' measurements, the pick and the reason are recorded in `results.json`
+  (`stage_p`). R2 (feature input) and R3 (K=32) inherit the pick; their own step time, data wait
+  and peak VRAM are logged per rung, and a rung whose peak would leave less than 1.5 GB falls back
+  to recompute on. The run is exploratory under D1 a, and the pick changes no claim criterion.
+
 ### Stage L: the gated ladder (TheaterPC CUDA, inside the supervisor's GPU slot)
 
-Rungs run in order; each is a fresh model from seed 0. A rung's changes are cumulative on the
-previous rung's (R0 is X4a's recipe). The changes are ordered by the audit's evidence: R1 the two
-cheap changes that touch the symmetry (position code and loss balance, plus the init under D2 b), R2 the DINOSAUR route (features
-as input), R3 the speed lever (K).
+Rungs run in order; each is a fresh model from seed 0, with Stage P's setting. A rung's changes
+are cumulative on the previous rung's (R0 is X4a's recipe). The changes are ordered by the
+audit's evidence: R1 the two cheap changes that touch the symmetry (position code and loss
+balance, plus the init under D2 b), R2 the DINOSAUR route (features as input), R3 the speed lever
+(K). The four rungs share **one 12 h cap** (the user's choice: "Run the whole ladder within 12
+hours"); there is no fixed length per rung and no separate R-long.
 
-| rung | changes | warm-up | wall cap |
-|---|---|---|---|
-| R0 control | X4a's B-full; only the probe and schedule fixed (above) | 500 steps | 30 min |
-| R1 | + a Fourier position code (8 frequencies, linear map) in the decoder instead of the per-position table (H2); + the motion weight set so its gradient norm on slot attention at init equals the feature term's (H6, D5 a); the slot init per D2 (recommended: X4a's per-slot init kept) | 1,000 | 45 min |
-| R2 | + frozen DINOv2 features (the rebuilt cache, PCA-64, at 80x56) as slot-attention input through LayerNorm + 2-layer MLP, with the scroll-compensated diff map (pooled to stride 4) concatenated, instead of the scratch conv encoder (H5, DINOSAUR's main route); targets unchanged | 1,000 | 45 min |
-| R3 | + K = 32 (cost; H3 as a lever, not a cause) | 1,000 | 45 min |
-| R-long | only if no rung passes: the rung with the largest `spread_slot` at its end, continued from its checkpoint at the same lr | - | 120 min |
+| rung | changes |
+|---|---|
+| R0 control | X4a's B-full; only the probe, the schedule and the loader fixed (above) |
+| R1 | + a Fourier position code (8 frequencies, linear map) in the decoder instead of the per-position table (H2); + the motion weight set so its gradient norm on slot attention at init equals the feature term's (H6, D5 a); the slot init per D2 (recommended: X4a's per-slot init kept) |
+| R2 | + frozen DINOv2 features (the rebuilt cache, PCA-64, at 80x56) as slot-attention input through LayerNorm + 2-layer MLP, with the scroll-compensated diff map (pooled to stride 4) concatenated, instead of the scratch conv encoder (H5, DINOSAUR's main route); targets unchanged |
+| R3 | + K = 32 (cost; H3 as a lever, not a cause) |
 
-- **Early stop on collapse** at steps 400 and 800 (and at the end): a rung is `collapsed` at a
-  checkpoint if `spread_slot` < 0.05 or `top_share` >= 0.8 (mean over the 64 fixed clips).
-  Collapsed at step 400 and again at 800 stops the rung, records it as `collapsed@800`, and moves
-  to the next. (CPU reference: every variant had `spread_slot` <= 0.02 through 150 steps.)
-- **Rung gate (G1-style)**, at the rung's end: passes if not collapsed and `obj_recall_large` >=
-  0.3 on the 500 evaluation frames (X4a's G1 threshold), with `merge_rate` < 0.8 reported.
-  Otherwise `failed` (learning but not discovering) or `collapsed`.
-- **The ladder stops at the first rung that passes**; that rung's recipe is B-full for Stages
-  2-3. R0 always runs (the control that says whether length alone was the problem). If R0
-  passes, X4a failed for length and schedule only, and the rest of the ladder is skipped.
-- **If no rung passes**, R-long runs only if some rung's `spread_slot` grew between its first
-  and last checkpoint (it was leaving the symmetric state); its gate is the same. If R-long fails
-  too, the run stops, every claim is `inconclusive`, and the report lists the rungs' collapse
-  traces for the user to choose among the remedies X4a listed (grid-cell or SPACE-style
-  discovery, tiling, aggregate slots, VideoSAUR's similarity target).
-- Per rung, `results.json` records the outcome, the step count reached, the median step time and
-  data wait, peak VRAM against the estimate, the collapse metrics at each checkpoint and the G1
-  metrics (`obj_recall_large`, `obj_recall_all`, `merge_rate`, `split_rate`).
+**Splits.** The stopping rules run on a held-out **validation split**: minutes 8.0-8.5 of each
+recording, the gap X4a left between training (0-8) and evaluation (8.5-10), so no training clip
+is removed and the evaluation frames that decide G1 stay untouched by the stopping rules. From it,
+64 fixed clips (16 per recording) for the loss and collapse metrics, and 200 frames (50 per
+recording, evenly spaced) for the G1 check. `run.sh` checks that the shards' owner planes cover
+those minutes; if they don't, the validation split is minutes 7.5-8.0, removed from training, and
+`results.json` says so. The confirming G1 evaluation is X4a's: 500 evaluation frames, 125 per
+recording.
+
+**Schedule.** AdamW, peak lr 4e-4 (X4a's), linear warm-up over 1,000 steps from 0, then
+constant. The literature's warm-ups are 2,500 steps (VideoSAUR, SAVi, batch 64-128) to 10,000
+(DINOSAUR, Slot Attention, batch 64), 2-10% of 100k-500k-step runs; at 4.1 s/step (fp32, before
+Stage P) 2,500 steps would be 2.8 h, most of a rung's share. 1,000 steps covers the time constant
+of Adam's second-moment estimate (beta2 = 0.999, about 1,000 steps), which is what warm-up guards
+early on; it's the shortest warm-up with that property, and it's the same for every rung so the
+rungs compare. The known-answer test (500-step warm-up) left the symmetric state at step 1,000-
+1,500. After separation (below), the lr is halved once on the first validation plateau; it never
+goes below 2e-4 in the ladder.
+
+**Evaluation interval.** Every 250 steps: the validation loss (the training loss on the 64 fixed
+validation clips, no gradient) and the collapse metrics on the same clips, about 0.5 min at fp32
+K=128 (4 forward batches). When the rung is separated: the G1 check on the 200 validation frames
+every 1,000 steps and before any plateau decision, about 2 min. After a validation pass: the
+confirming G1 evaluation on the 500 evaluation frames, about 5 min. All of it counts against the
+12 h. Definitions, on the latest evaluation unless stated:
+
+- **separated**: `slot_cos` <= 0.8 and `spread_slot` >= 0.5 and `top_share` < 0.8, at two
+  consecutive evaluations. (Known-answer trace: X4a's path at step 1,000 had slot_cos 0.70,
+  spread_slot 0.30, leaving; at 1,250, 0.46 and 1.2, separated; the reference at step 6,250 had
+  0.79 and 0.96.) Otherwise the rung is **collapsed**.
+- **loss EMA**: exponential moving average of the validation loss over the 250-step evaluations
+  with a half-life of 500 steps (factor 2^-0.5 per evaluation). The validation clips are fixed, so
+  this smooths the model's own step-to-step swings (the known-answer loss moved between 0.0027 and
+  0.0064 at consecutive 250-step evaluations), not sampling noise.
+
+**Rung outcomes, checked at every evaluation:**
+
+1. **pass**: separated and the 200-frame validation `obj_recall_large` >= 0.3 (X4a's G1
+   threshold), then confirmed on the 500 evaluation frames at >= 0.3 with `merge_rate` < 0.8
+   reported. The ladder ends; this rung's recipe is B-full for Stages 2-3. If the confirmation
+   fails, the rung goes on (logged `val-pass-unconfirmed`) and the G1 check repeats 1,000 steps
+   later.
+2. **converged-fail**: separated, and the loss EMA improved by less than 1% over the last
+   W_p = 1,000 steps (a plateau), without a pass. The first plateau runs a G1 check and, if it
+   doesn't pass, halves the lr and restarts the window; a second plateau with a failed G1 check
+   ends the rung as `converged-fail`. Why 1,000 steps and 1%: in the known-answer trace after
+   separation (step 1,250) the loss fell 65%, 24%, 30% and 7% in successive 1,000-step windows and
+   was flat within its noise after about step 5,000, while FG-ARI and recall had levelled off by
+   about step 3,500 (recall 0.82). A 1% threshold over 1,000 steps fires only on that flat part,
+   so it doesn't cut a still-improving rung; a shorter window would sit inside the noise.
+3. **stuck**: collapsed, at step >= 2,500 (warm-up + W_s), and `spread_slot` has not grown: the
+   median of the last 3 evaluations is below 1.5x the minimum over the evaluations in the last
+   W_s = 1,500 steps. **A loss plateau alone never stops a collapsed rung**: the symmetric state
+   is a saddle on which the loss can go flat, or keep falling, while the slots stay identical. In
+   the known-answer test, the reference's loss fell 70% (0.042 to 0.013) over its 6,000 symmetric
+   steps, and X4a's path had its flattest stretch (0.0389 to 0.0383 between steps 500 and 750)
+   just before it left the symmetric state at step 1,000, so a loss-delta rule would have stopped
+   there. Why these numbers: leaving the saddle shows as roughly exponential growth of
+   `spread_slot` (the reference's grew 2-2.5x per 1,000 steps from step 1,000 to 6,000: 0.005,
+   0.010 at 2,250, 0.024 at 3,000, 0.055 at 4,000, 0.13 at 5,000, 0.41 at 6,000), after an early
+   dip (0.027 at step 0 to 0.005 at step 1,000). Replayed on that trace, the rule's statistic
+   (median of the last 3 over the window's minimum) was 1.97 at step 2,500 and 2.3-4.2 at every
+   later evaluation until the trace separated at step 6,250, so it would never have stopped it;
+   1.5x leaves margin for slower growth on the real task, the minimum as the baseline makes the
+   dip harmless, and the first check at step 2,500 skips it. At fp32 K=128
+   (4.1 s/step) 1,500 steps is about 1.7 h of training, about 2 GPU-h with the evaluations; at K=32,
+   or after Stage P's speed-up, proportionally less. The windows are in steps, not time, because
+   the trace they come from is in steps; they come from one toy run (batch 32, sprites), which is
+   why the timeout path below keeps a slowly growing rung as a candidate rather than dropping it.
+4. **timeout (share)**: the rung reached its time share (below) without 1-3. It gets a final
+   evaluation (collapse metrics and the 500-frame G1 evaluation, about 6 min, inside the share)
+   and is recorded with its state (separated or collapsed) and its `spread_slot` growth over the
+   last W_s.
+
+**Time allotment.** At its start a rung's share is (12 h minus the cap time used) / (rungs not
+yet run), so R0 gets 3 h, and time a rung doesn't use (it passed, failed or got stuck early)
+passes to the later rungs. R0 always runs (the control that says whether length alone was the
+problem); if R0 passes, X4a failed for length and schedule only and the ladder ends. If R3 ends
+with time left and no rung passed, the rest goes to **continuing** the most promising rung that
+timed out: the separated one with the highest validation `obj_recall_large`, else the collapsed
+one with the largest `spread_slot` growth over its last W_s; it resumes from its last checkpoint
+with its lr, EMA and windows, under the same outcomes, until the cap. If no rung timed out, the
+ladder ends early and the slot is released.
+
+**The cap.** The 12 h counts the ladder's wall clock inside the slot across resumes (training,
+evaluations, checkpoints; the time between a crash and its resume is not counted, but the
+restart is). Training stops at 12 h minus 6 min so the running rung gets its final evaluation;
+it's recorded as `timeout (cap)` with its state, and every rung's outcome, step count, collapse
+trace and G1 numbers are reported. With no pass, every claim is `inconclusive`, and the report
+lists the rungs' collapse traces for the user to choose among the remedies X4a listed (grid-cell
+or SPACE-style discovery, tiling, aggregate slots, VideoSAUR's similarity target).
+
+**Step counts this buys** (fp32 at X4a's 4.1 s/step for K=128; Stage P's setting scales them):
+1,000 steps of training plus 4 collapse evaluations, one G1 check and the checkpoints take about
+72 min, so the 12 h is about 10,000 K=128 steps for the whole ladder, R0's 3 h share about 2,500.
+At K=128 a rung's first possible `stuck` decision (step 2,500) thus falls near the end of a 3 h
+share; it matters more for later rungs with larger shares and for R3 (K=32, perhaps 2.9x faster by
+the CPU ratio, about 7,000 steps in 3 h). This is still far below the published 100k+ steps; if no
+rung passes, the length question stays partly open, and the timeout records say which rungs were
+still leaving the symmetric state.
+
+Per rung, `results.json` records the outcome, its step and cap time, the steps to separation and
+to pass, the median step time and data wait, peak VRAM against the estimate, the collapse metrics
+and validation loss at each evaluation, the lr changes, and the G1 metrics (`obj_recall_large`,
+`obj_recall_all`, `merge_rate`, `split_rate`) on validation and, where run, on the evaluation
+frames.
 
 ### Stage 2: X4a's arms on the passing recipe (run only under scope D1 b)
 
@@ -407,7 +575,8 @@ returns to the scratch conv encoder, so `recog_gain_recall` measures what the re
 input and target together; reported as such), B-nomotion, B-Khalf (K/2: 64 if K=128, 16 if
 K=32; it replaces B-K64 for [[seitzer2023bridging#C9]]), A-ref, and B-full@2K at test time
 (possible now that slot init is sampled). Every arm the same S = floor(60 min / step time),
-capped at 20,000, from the probe above. The breakdown table, the matching rules, the bootstrap
+capped at 20,000, from the probe above with Stage P's setting (a fixed step count, so the arms
+compare at equal steps; the passing rung's steps to pass are reported next to S). The breakdown table, the matching rules, the bootstrap
 and the metric definitions are X4a's. The atlas and the GW baseline stay with X4a's Stage 2
 re-plan (not in X4b).
 
@@ -456,8 +625,8 @@ X4a's definitions, unchanged (its plan, "Metrics"): `obj_recall_*`, `recall_coun
 `merge_rate`, `split_rate`, `k_merge_gain`, `k_split_gain` (now B-full vs B-Khalf),
 `recog_gain_recall`, `motion_gain_recall`, `small_gap_ref`, `hidden_fp_rate`,
 `track_consistency`; the stratified bootstrap over evaluation frames (strata: recording; 2,000
-resamples, `numpy.random.default_rng(20261129)`). Collapse metrics as in the Background, on 64
-fixed clips. Adaptive metrics as in Stage 3.
+resamples, `numpy.random.default_rng(20261129)`). Collapse metrics as in the Background, on the 64
+fixed validation clips (Stage L). Adaptive metrics as in Stage 3.
 
 ### Correctness checks (`src/checks/`, run by `./run.sh` and `--smoke`)
 
@@ -465,8 +634,19 @@ fixed clips. Adaptive metrics as in Stage 3.
   cases, merge and split rates, scroll compensation, block-matching displacement, gradchecks on
   the mask loss and the motion reconstruction, bootstrap determinism.
 - New: Stage B's reference comparison and pipeline audit (`src/check/reference.py`, B1); the
-  oracle check (above); the schedule check (no jump in the warm-up, lr never 0 in a
-  rung); the collapse metrics on constructed alpha tensors (identical slots give `spread_slot` 0
+  oracle check (above); the schedule check (no jump in the warm-up, lr never below half the peak
+  in a rung); the **ladder controller** on recorded traces: the two known-answer traces from the
+  bug check (step, validation loss, `slot_cos`, `spread_slot`, `top_share`; committed as a small
+  JSON fixture in `src/checks/`) must never give `stuck`, and must give `separated` at X4a's step
+  1,250 and the reference's 6,500; a constructed flat collapsed trace must give `stuck` at step
+  2,500; a separated trace with a flat loss must halve the lr at the first plateau and give
+  `converged-fail` at the second; the time shares and the continuation pick on constructed rung
+  outcomes; a resume from a mid-rung checkpoint reproduces the controller state exactly. Stage P's
+  switches on the CPU: every flag combination runs a forward and backward step on the smoke model;
+  recompute on and off, and dec-chunk 4, 16 and K, give the same values and gradients in float64
+  (X4a's `check_model` extended); CPU bf16 autocast matches fp32 within 5e-2 relative on the smoke
+  model's loss, with the softmax and loss outputs in fp32; the numeric-check and pick logic on
+  constructed timing and loss tables; the collapse metrics on constructed alpha tensors (identical slots give `spread_slot` 0
   and `slot_cos` 1; one-hot masks give `top_share` 1/K); the sampled init's statistics (mean and
   sigma of drawn slots within 5% of the parameters over 10,000 draws); AdaSlot's zero-mask
   decoding (masks of dropped slots are 0, kept masks sum to 1 per position, Hypothesis) and the
@@ -476,8 +656,11 @@ fixed clips. Adaptive metrics as in Stage 3.
 ### Smoke mode
 
 `./run.sh --smoke`: X4a's synthetic frames and owner planes, a random tiny conv net standing in
-for DINOv2 (no download), every rung and Stage 2-3 arm 20 steps with the early-stop checkpoints
-at steps 5 and 10, evaluation on the synthetic set, the checks. CPU, under 2 minutes, writes
+for DINOv2 (no download), Stage P on the CPU with the CUDA-only settings skipped (fp32 vs CPU
+bf16, recompute on and off, 3+5 steps each; the profiler and memory snapshot are CUDA-only and
+skipped), the ladder controller with scaled-down numbers (warm-up 4 steps, evaluation every 5,
+W_s and W_p 10 steps, a 90 s cap) over every rung, every Stage 2-3 arm 20 steps, evaluation on the
+synthetic set, the checks. CPU, under 2 minutes, writes
 only under `runs/2026-11-29-object-encoder-x4b/smoke/`. CI runs it (`ci_smoke: true`).
 
 ### Domain repo
@@ -488,15 +671,16 @@ later main commit, as in X4a.
 ### Options for the user
 
 - **D1, scope.**
-  - (a) **Recommended: Stage 0 checks and the ladder now; Stages 2-3 later.** The run is
+  - (a) **Recommended: Stage 0 checks, Stage B, Stage P and the ladder now; Stages 2-3 later.** The run is
     exploratory (`exploratory: true` in `results.json`): every claim `inconclusive`, no 7a
     reproduction, a decision for the user at the end (which rung passed, its step time).
     Stages 2-3 then run as an amendment approved with measured step times and steps-to-pass,
     with the criteria above unchanged. Why: X4a's budget rested on an unmeasured step time and
     was wrong by 2x; the ladder's outcome decides whether Stages 2-3 and their reproduction, about 23 h of GPU, are
-    worth running at all, and what S should be. Budget 510 min, 150 MB (this frontmatter).
+    worth running at all, and what S should be. Budget 925 min, 150 MB (this frontmatter).
   - (b) Everything in one run (ladder, then Stages 2-3 automatically if a rung passes),
-    reproducible, with the 7a reproduction. Budget 1,960 min and 300 MB (below). Fewer approval
+    reproducible, with the 7a reproduction. Budget 2,850 min and 300 MB (below), with the 12 h
+    ladder run twice (two slot holds of about 13.5 h for the ladder parts). Fewer approval
     rounds; most of the budget rides on the ladder's outcome and on step times not yet measured.
 - **D2, ladder order and R1's slot init.** (a) **Recommended: as above, with X4a's per-slot
   init kept in R1** (position code and loss balance first, then features as input, then K). The
@@ -516,8 +700,9 @@ later main commit, as in X4a.
     AdaSlot cannot separate identical slots and starts from a trained fixed-K_max model in the
     paper.
   - (b) An adaptive rung inside the ladder (AdaSlot from step 0 on R1's recipe), as a collapse
-    remedy in its own right: about 45 min more; the diagnosis predicts it collapses like R1 or
-    worse, so it would mostly confirm that.
+    remedy in its own right: a fifth rung inside the same 12 h, which cuts every rung's share
+    from 3 h to 2.4 h; the diagnosis predicts it collapses like R1 or worse, so it would mostly
+    confirm that.
   - (c) Leave adaptive counts to a separate experiment.
   The order under (a): ladder, then Stage 2's B-full seed 0, then Stage 3.
 - **D4, K in Stage 3.** If R3 (K=32) is the passing rung, K_max = 32 is below most s1945 frames'
@@ -530,30 +715,38 @@ later main commit, as in X4a.
 - `gpu: yes`, TheaterPC (RTX 3080 10 GB, CUDA), inside the supervisor's GPU slot. The CPU cannot
   reach the step counts that matter (above); the Mac's MPS is off the table (X4a crashed the Mac).
   Smoke and the checks run on the Mac CPU.
-- **Wall clock, 510 min (scope D1 a, exploratory, so no 7a reproduction share).**
-  - bundle, clone and venv from the PC's uv cache 15; shard manifest check 5; feature-cache
-    rebuild (DINOv2 on about 14,000 frames, every clip frame) 25; checks and the oracle on real
-    frames 10;
-  - **Stage B, 40**: on the Mac CPU, B1 1 and B2's two known-answer runs of 18 min (one process
-    at a time, peak RSS about 1.1 GB, measured); B3 1 on the PC after the rebuild; overhead 2;
-  - ladder: R0 30, R1-R3 45 each (135), R-long 120 (only if no rung passes), G1 evaluation 5 per
-    rung (25): 310;
-  - smoke runs and debugging while developing 40; margin 65.
-  The ladder's step counts follow from the wall caps: at X4a's steady 4.1 s/step for K=128
-  (data wait fixed), R0 is about 440 steps and R1-R2 about 650; R3 at K=32 perhaps 2.9x more
-  (the CPU ratio). These are far below the published 100k+ steps; if no rung passes in 45 min,
-  the length question stays partly open, which is why R-long exists.
-- **Scope D1 b, 1,960 min** (2,080 with D4 a): the run's share 1,025, that is the 510 above
-  with its 65 margin replaced by 50, plus Stage 2's 7 runs x 60 min = 420 and its evaluation 40,
-  plus Stage 3's AdaSlot and B-cont at 30 min each = 60 and evaluation 10 (D4 a adds 60); the
-  reproduction's share 935 (995 with D4 a), the same run in a fresh clone (Stage B's 40
-  included) without the development time and the margin.
+- **Wall clock, 925 min (scope D1 a, exploratory, so no 7a reproduction share).**
+  - **Stage B, 40**, on the Mac CPU: B1 1 and B2's two known-answer runs of 18 min (one process
+    at a time, peak RSS about 1.1 GB, measured), overhead 3; the PC's bundle, clone, venv from its
+    uv cache and shard manifest check (20) run at the same time, so they add nothing;
+  - feature-cache rebuild (DINOv2 on about 14,000 frames, every clip frame) 25, B3 and the checks
+    and oracle on real frames 10: **35**;
+  - **Stage P, 55**: the fp32 baseline extended to the 200-step numeric reference (about 14 at
+    4.1 s/step), the other precision and recompute settings at 60 steps (about 10), the chunk
+    sizes 4, `torch.compile` 4 (if Triton is there; compile time included), the loader settings
+    4, the candidate's 200-step numeric check 7, profiling (two profiler runs with trace export
+    and one memory snapshot) 6, process start-up per setting 5. This is above the supervisor's
+    15-30 min guess because the fp32 reference alone runs 200 steps at 4.1 s; dropping the
+    200-step check would save about 20 min but leave the precision change unguarded;
+  - **ladder, 720**: the hard 12 h cap (Stage L), including its evaluations, checkpoints and the
+    final evaluation; it can end earlier if a rung passes or every rung ends before its share;
+  - smoke runs and debugging while developing 40; margin 35.
+  The GPU slot is held once, for about 810 min (13.5 h): the cache rebuild, the real-frame checks,
+  Stage P and the 12 h ladder, back to back.
+- **Scope D1 b, 2,850 min** (2,970 with D4 a): the run's share 1,470, that is the 925 above with
+  its 35 margin replaced by 50, plus Stage 2's 7 runs x 60 min = 420 and its evaluation 40, plus
+  Stage 3's AdaSlot and B-cont at 30 min each = 60 and evaluation 10 (D4 a adds 60); the
+  reproduction's share 1,380 (1,440 with D4 a), the same run in a fresh clone (Stage B, Stage P
+  and the full 12 h ladder included, since the convergence rules may end it at a different
+  point) without the development time and the margin. The ladder's 12 h is thus spent twice,
+  24 h of GPU, in two slot holds of about 13.5 h, plus Stages 2-3 (about 9 h each run).
 - **Downloads, 150 MB (D1 a)**: the DINOv2 weights and hub code, about 90 MB, if `TORCH_HOME`
   outside the clone doesn't serve them; small wheels the PC's uv cache lacks, about 20 MB (torch
   2.10.0+cu128 is cached there); margin 40. Under D1 b, 300 MB (the reproduction's fresh clone
   counted again). Under 1 GB either way; no data downloads (the shards are reused; ROMs are the
   user's and stay on the PC).
 - **Disk**: about 7 GB under the clone's `runs/` (feature cache about 5 GB with every clip frame,
-  memory-mapped frames about 1.5 GB, checkpoints about 50 MB per rung); the cache is deleted at
+  memory-mapped frames about 1.5 GB, checkpoints about 50 MB each with at most 2 + 4 kept,
+Stage P's profiler traces and memory snapshot up to about 1 GB); the cache is deleted at
   the end.
 - **Mac memory**: only `--smoke` and the checks run on the Mac (peak well under 2 GB).
