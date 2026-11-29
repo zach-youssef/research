@@ -418,7 +418,8 @@ where `GIT_DIR` and friends may be set. Commands:
   assumptions and Related links, which jump within the page; then the experiments with their
   verdicts. It follows the system's light or dark theme, and the same tree gives the same
   bytes. `--out` is required: write it outside the repo (`--out /tmp/kb.html`) and never commit
-  it, since it duplicates the notes.
+  it, since it duplicates the notes. `.github/workflows/pages.yml` builds it on every push to
+  `main` and publishes it to GitHub Pages at <https://zach-youssef.github.io/research/>.
 
 CI (`.github/workflows/kb.yml`) runs the tests, `kb.py check` and `kb.py index --check` on every
 push and pull request with Python 3.9 and full history. A pull request's base is its target
