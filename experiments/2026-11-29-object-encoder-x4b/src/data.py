@@ -8,6 +8,8 @@ sample. Model inputs are pixels only; the planes and lists are evaluation target
 import json
 import os
 
+import threading
+
 import numpy as np
 import torch
 
@@ -201,13 +203,24 @@ def clip_shifts(shifts, s):
 class ClipStream(torch.utils.data.IterableDataset):
     """Endless batches of training clips. Clips are drawn in groups from one frame chunk so a
     worker decodes few chunks per batch. Yields (frames uint8 [B, T, H, W, 3], shifts
-    [B, T-1, 2], feature-cache rows [B, T]).
+    [B, T-1, 2], feature-cache rows [B, T]), plus, when `feat_path` and `disp_path` are given,
+    the cached features of those rows (fp16 [B, T', gh, gw, F]; T' = T with
+    `feat_frames="all"`, else 1, the last frame) and the cached displacement targets of the
+    clip's T-1 frame pairs (int8 [B, T-1, 2, H/4, W/4]; row r holds the pair ending at r's
+    frame), read in the worker so the main thread never waits on a cache file.
 
     Resume: worker w's generator is seeded with (seed, w, start), start being the number of
     batches the run had consumed at its checkpoint, so a resumed run draws a fresh,
     deterministic sequence instead of repeating the batches it has seen."""
 
-    def __init__(self, sources, clip_ends, shifts, rowmaps, batch, group, seed, start=0):
+    def __init__(self, sources, clip_ends, shifts, rowmaps, batch, group, seed, start=0, feat_path=None, feat_frames="last", disp_path=None):
+        if (feat_path is None) != (disp_path is None):
+            raise ValueError("ClipStream reads both caches or neither")
+        self.disp_path = disp_path
+        if feat_frames not in ("last", "all"):
+            raise ValueError("feat_frames must be 'last' or 'all', not %r" % (feat_frames,))
+        self.feat_path = feat_path
+        self.feat_frames = feat_frames
         self.sources = sources
         self.clip_ends = clip_ends  # per source, an array of clip-end samples
         self.shifts = shifts
@@ -221,6 +234,12 @@ class ClipStream(torch.utils.data.IterableDataset):
         info = torch.utils.data.get_worker_info()
         wid = info.id if info is not None else 0
         rng = np.random.default_rng([self.seed, wid, self.start])
+        cache = None
+        if self.feat_path is not None:
+            from featcache import FeatureCache
+
+            cache = FeatureCache(self.feat_path)  # one file handle per worker process
+            dcache = FeatureCache(self.disp_path)
         by_chunk = []
         for si, samples in enumerate(self.clip_ends):
             samples = np.asarray(samples)
@@ -237,11 +256,78 @@ class ClipStream(torch.utils.data.IterableDataset):
                     frames.append(clip_of(self.sources[si], s))
                     shifts.append(clip_shifts(self.shifts[si], s))
                     rows.append(clip_rows(self.rowmaps[si], s))
-            yield (
-                torch.from_numpy(np.stack(frames)),
-                torch.from_numpy(np.stack(shifts)),
-                torch.from_numpy(np.stack(rows)),
-            )
+            rows = np.stack(rows)
+            out = (torch.from_numpy(np.stack(frames)), torch.from_numpy(np.stack(shifts)), torch.from_numpy(rows))
+            if cache is not None:
+                sel = rows if self.feat_frames == "all" else rows[:, -1:]
+                f = cache.rows(sel.reshape(-1))
+                d = dcache.rows(rows[:, 1:].reshape(-1))
+                out = out + (torch.from_numpy(f.reshape(sel.shape + f.shape[1:])), torch.from_numpy(d.reshape(rows[:, 1:].shape + d.shape[1:])))
+            yield out
+
+
+# A loader that delivers no batch for this long is killed and raises LoaderTimeout instead of
+# hanging the run; a batch takes well under a second (phase-1 profile).
+LOADER_TIMEOUT_S = 300.0
+
+
+class LoaderTimeout(RuntimeError):
+    pass
+
+
+def kill_workers(it):
+    """Kills a DataLoader iterator's worker processes (a WatchedIter's or the iterator itself).
+    The main thread's wait then ends within torch's worker-status interval (5 s), on Windows
+    too, because the DataLoader runs with timeout=0 (see WatchedIter)."""
+    it = getattr(it, "inner", it)
+    for w in list(getattr(it, "_workers", [])):
+        try:
+            w.kill()
+        except Exception:
+            pass
+
+
+class WatchedIter:
+    """A DataLoader iterator with our own timeout. torch's `timeout` makes the main thread do
+    one queue.get(timeout) and check for dead workers only after it, and Windows has no SIGCHLD
+    handler, so killed workers (the memory guard's on-trip action) went unnoticed for the whole
+    timeout (review H1). With timeout=0 torch polls the workers' liveness every 5 s instead; this
+    wrapper supplies the timeout: a timer kills the workers when one `next` waits longer than
+    timeout_s, and the resulting worker-exit error is raised as LoaderTimeout."""
+
+    def __init__(self, inner, timeout_s):
+        self.inner = inner
+        self.timeout_s = timeout_s
+        self.timed_out = False
+
+    def __iter__(self):
+        return self
+
+    def _fire(self):
+        self.timed_out = True
+        kill_workers(self.inner)
+
+    def __next__(self):
+        t = threading.Timer(self.timeout_s, self._fire)
+        t.daemon = True
+        t.start()
+        try:
+            return next(self.inner)
+        except Exception as e:
+            if self.timed_out:
+                raise LoaderTimeout("DataLoader timed out: no batch within %.0f s; its workers were killed (%s)" % (self.timeout_s, (str(e).splitlines() or [""])[0])) from e
+            raise
+        finally:
+            t.cancel()
+
+
+def make_loader(ds, workers, pin, timeout_s=LOADER_TIMEOUT_S):
+    """(DataLoader, its iterator) over an IterableDataset of whole batches: `workers` worker
+    processes (0: in the main process) with 2 batches prefetched each, pinned host memory if
+    `pin`. With workers the iterator is a WatchedIter (LoaderTimeout after timeout_s)."""
+    dl = torch.utils.data.DataLoader(ds, batch_size=None, num_workers=workers, persistent_workers=workers > 0, prefetch_factor=2 if workers else None, pin_memory=bool(pin), timeout=0)
+    it = iter(dl)
+    return dl, (WatchedIter(it, timeout_s) if workers else it)
 
 
 def fixed_batches(sources, clip_ends, shifts, rowmaps, batch):

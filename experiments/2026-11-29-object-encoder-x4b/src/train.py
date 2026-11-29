@@ -23,7 +23,7 @@ import torch.nn.functional as F
 
 import ladder
 from model import SlotVideoModel, loss_terms, losses
-from motion import CELL, motion_targets
+from motion import CELL, motion_inputs, motion_targets
 from slotstats import KEYS as COLLAPSE_KEYS
 from slotstats import collapse_sums, module_grad_norms
 
@@ -50,20 +50,33 @@ def build_model(cfg):
     return m
 
 
-def cache_feats(cache, rows, grid, device):
-    """Cached PCA features of the given rows ([B, T'] int) resampled to the decoder grid:
-    [B, T', P, F] fp32."""
-    rows = np.asarray(rows)
-    b, t = rows.shape
-    f = torch.from_numpy(cache.rows(rows.reshape(-1))).to(device).float()  # [B T', gh, gw, F]
+def feats_to_grid(f16, grid, device, non_blocking=False):
+    """Cached PCA features (fp16 [B, T', gh, gw, F], host) resampled to the decoder grid:
+    [B, T', P, F] fp32 on the device."""
+    b, t = f16.shape[:2]
+    f = f16.reshape((b * t,) + tuple(f16.shape[2:])).to(device, non_blocking=non_blocking).float()
     f = F.interpolate(f.permute(0, 3, 1, 2), size=grid, mode="bilinear", align_corners=False)
     return f.flatten(2).transpose(1, 2).reshape(b, t, grid[0] * grid[1], -1)
 
 
-def prepare(frames, shifts, device, non_blocking=False):
-    """Model inputs and stride-4 targets for a batch of uint8 clips."""
+def cache_feats(cache, rows, grid, device):
+    """Cached PCA features of the given rows ([B, T'] int), read here: [B, T', P, F] fp32."""
+    rows = np.asarray(rows)
+    f = cache.rows(rows.reshape(-1))
+    return feats_to_grid(torch.from_numpy(f.reshape(rows.shape + f.shape[1:])), grid, device)
+
+
+def prepare(frames, shifts, device, non_blocking=False, disp=None):
+    """Model inputs and stride-4 targets for a batch of uint8 clips. disp: the cached
+    displacement targets (int8 [B, T-1, 2, H/4, W/4], from the loader), else block-matched
+    here."""
     clip = frames.to(device, non_blocking=non_blocking)
-    rgb, diff, disp = motion_targets(clip, shifts)  # shifts stay on the host: read as ints
+    if disp is None:
+        rgb, diff, disp = motion_targets(clip, shifts)  # shifts stay on the host: read as ints
+    else:
+        x, diff, _ = motion_inputs(clip, shifts)
+        rgb = x / 255.0
+        disp = disp.to(device, non_blocking=non_blocking).float()
     b, t, c, h, w = rgb.shape
     rgb_t = F.avg_pool2d(rgb.reshape(b * t, c, h, w), CELL).reshape(b, t, c, -1).transpose(2, 3)
     disp_t = disp.reshape(b, t - 1, 2, -1).transpose(2, 3)
@@ -71,14 +84,26 @@ def prepare(frames, shifts, device, non_blocking=False):
 
 
 def inputs(batch, cache, cfg, device, non_blocking=False):
-    frames, shifts, rows = batch
-    rgb, diff, rgb_t, disp_t = prepare(frames, shifts, device, non_blocking)
+    """Model inputs of a batch: (frames, shifts, rows), with the features read from `cache` and
+    the displacements block-matched here, or (frames, shifts, rows, feats, disp) from a
+    ClipStream that read both caches in its worker (features of all T frames with feat_in, else
+    of the last frame)."""
+    frames, shifts, rows = batch[:3]
+    if len(batch) not in (3, 5):
+        raise ValueError("a batch is (frames, shifts, rows) or (frames, shifts, rows, feats, disp), not %d items" % len(batch))
+    rgb, diff, rgb_t, disp_t = prepare(frames, shifts, device, non_blocking, disp=batch[4] if len(batch) == 5 else None)
     rows = rows.numpy()
+    want = rows if cfg.get("feat_in") else rows[:, -1:]
+    if len(batch) == 5:
+        if tuple(batch[3].shape[:2]) != want.shape:
+            raise ValueError("loader features for %s rows, the model needs %s (feat_in %s)" % (tuple(batch[3].shape[:2]), want.shape, bool(cfg.get("feat_in"))))
+        f = feats_to_grid(batch[3], cfg["grid"], device, non_blocking)
+    else:
+        f = cache_feats(cache, want, cfg["grid"], device)
     if cfg.get("feat_in"):
-        f = cache_feats(cache, rows, cfg["grid"], device)
         feats_in, feat_t = f, f[:, -1]
     else:
-        feats_in, feat_t = None, cache_feats(cache, rows[:, -1:], cfg["grid"], device)[:, 0]
+        feats_in, feat_t = None, f[:, 0]
     return {"rgb": rgb, "diff": diff, "rgb_t": rgb_t, "disp_t": disp_t, "feat_t": feat_t, "feats_in": feats_in}
 
 

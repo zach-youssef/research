@@ -8,17 +8,39 @@ Three layers, all driven by caps computed from the machine at start-up (`caps`):
 1. `preflight`: the expected bytes of every large allocation, from the configured sizes, for host
    RAM and for the device; the run refuses to start (exit PREFLIGHT_EXIT) when either estimate
    exceeds its cap.
-2. `MemoryGuard`: a background thread that polls the resident set of this process and its
-   children (the DataLoader workers). Above the RAM cap it flags a stop; the main thread's next
-   `check()` raises `MemoryCapExceeded`, `main` writes a checkpoint and exits GUARD_EXIT with
-   the guard's message. If the main thread doesn't get there within GRACE_S, or the resident set
-   reaches the hard ceiling, the thread kills the workers and exits the process itself.
+2. `MemoryGuard`: a background thread that polls the private memory of this process and its
+   children (the DataLoader workers; `private_bytes`: the commit charge on Windows, USS
+   elsewhere, so pages of memory-mapped files and shared libraries never count). Above the RAM
+   cap it flags a stop; the main thread's next `check()` raises `MemoryCapExceeded`. In Stage P
+   that ends the one setting (recorded as not fitting, "ram"; `recover` resumes the guard once
+   the setting's workers are gone); elsewhere `main` writes a checkpoint and exits GUARD_EXIT
+   with the guard's message. If the main thread doesn't get there within GRACE_S, or the
+   private memory reaches the hard ceiling, the thread kills the workers and exits the process
+   itself.
 3. On CUDA, `torch.cuda.set_per_process_memory_fraction` caps the caching allocator at the VRAM
    cap (so an overrun is an out-of-memory error, never a spill into shared system memory), and
    each stage records `torch.cuda.max_memory_allocated`.
 
-Per stage (`with guard.stage(name)`) the guard records the peak resident set and peak VRAM;
-results.json carries them in `env.memory`.
+Per stage (`with guard.stage(name)`) the guard records the peak private memory, the peak
+resident set (for comparison with X4a's numbers) and peak VRAM; results.json carries them in
+`env.memory`.
+
+Why private memory: the phase-1 run's 8-worker Stage P row tripped the guard at 17.14 GB of
+resident set. The data-path profile (phase-1 rerun) measured each worker's resident set as
+private memory (USS 1.72 of 1.86 GB, 1.3 GB of it the old 6-chunk frame caches), so that trip
+was real; but a resident set does count the touched pages of a memory map (3,000 touched pages
+of the feature cache added 12 MB), which a cap on the machine's RAM shouldn't. The commit
+charge is the stricter of the two private measures (it also counts committed pages not yet
+touched) and costs 0.01 ms to read on Windows, where USS costs 20 ms per 3 GB process.
+
+Known gap (review L1): on Windows the DataLoader hands worker batches to the main process in
+pagefile-backed shared file mappings. Those count against the system's commit limit but in no
+process's commit charge, so the guard doesn't see them: about 2 batches per worker (the
+preflight's "loader queue" term, about 0.15 GB per worker at batch 16, so 0.9-1.2 GB at 6-8
+workers). The cap is 50% of physical RAM and the hard ceiling 1.25 x cap + 1.5 GB, so that much
+uncounted memory still leaves the machine well short of exhausting its RAM; each loader row
+logs the preflight's estimate (which includes the queue) beside the measured peak, so the gap
+stays visible.
 """
 
 import contextlib
@@ -46,16 +68,58 @@ class MemoryCapExceeded(RuntimeError):
     pass
 
 
-def tree_rss(proc):
-    """Resident bytes of a process and its live children (shared pages count once per process,
-    so this over-counts shared memory: the conservative side)."""
-    total = 0
+if sys.platform == "win32":
+    PRIVATE_MEASURE = "commit charge (memory_info().private)"
+elif sys.platform == "darwin":
+    PRIVATE_MEASURE = "physical footprint (proc_pid_rusage)"
+else:
+    PRIVATE_MEASURE = "anonymous resident (rss - shared)"
+
+_libproc = None
+
+
+def _footprint(pid):
+    """macOS: the process's physical footprint (what Activity Monitor calls Memory), from
+    proc_pid_rusage(RUSAGE_INFO_V2): dirty private and compressed pages, not clean pages of
+    mapped files. psutil's USS does count those (a touched 256 MB map adds 256 MB)."""
+    global _libproc
+    import ctypes
+
+    if _libproc is None:
+        _libproc = ctypes.CDLL("/usr/lib/libproc.dylib", use_errno=True)
+    buf = (ctypes.c_uint64 * 64)()  # rusage_info_v2 is 16 bytes of uuid + 22 uint64s
+    if _libproc.proc_pid_rusage(int(pid), 2, ctypes.byref(buf)) != 0:
+        raise OSError(ctypes.get_errno(), "proc_pid_rusage(%d) failed" % pid)
+    return int(buf[2 + 7])  # uuid (2 words), user, system, idle wakeups, interrupt wakeups, pageins, wired, resident, footprint
+
+
+def private_bytes(p):
+    """The private memory of one process the guard counts (PRIVATE_MEASURE): the commit charge
+    on Windows, the physical footprint on macOS, the anonymous resident set on Linux. None of
+    them counts pages of mapped files or shared libraries (check_memguard)."""
+    if sys.platform == "win32":
+        return p.memory_info().private
+    if sys.platform == "darwin":
+        return _footprint(p.pid)
+    mi = p.memory_info()
+    return mi.rss - mi.shared
+
+
+def tree_memory(proc):
+    """(private, resident) bytes summed over a process and its live children."""
+    priv = rss = 0
     for p in [proc] + proc.children(recursive=True):
         try:
-            total += p.memory_info().rss
-        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            priv += private_bytes(p)
+            rss += p.memory_info().rss
+        except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
             pass
-    return total
+        except OSError:
+            # macOS proc_pid_rusage on a child that exited after children() listed it (review
+            # L2): it holds no memory any more. The process itself failing is a real failure.
+            if p.pid == proc.pid:
+                raise
+    return priv, rss
 
 
 def caps(device, ram_cap_gb=None, vram_frac=None):
@@ -109,17 +173,23 @@ def describe(c):
 
 # --- preflight ----------------------------------------------------------------------------------
 
-# Rough fixed costs (interpreter, torch, numpy/scipy/sklearn, CUDA context host side), measured
-# order of magnitude, deliberately generous.
+# Rough fixed costs (interpreter, torch, numpy/scipy/sklearn, CUDA context host side), in the
+# measure the guard caps (PRIVATE_MEASURE), deliberately generous. Windows commit charge counts
+# every committed page of the loaded DLLs, so it is much larger there than macOS's footprint.
 BASE_MAIN = 1.5 * GB
-BASE_CUDA_HOST = 1.0 * GB
-BASE_WORKER = 0.6 * GB
+# The PC's main process: 5.22 GB of commit with 1.32 GB of shard caches (phase-1 rerun profile),
+# so about 3.9 GB beside the caches; 1.5 + 2.5 GB.
+BASE_CUDA_HOST = (2.5 if sys.platform == "win32" else 1.0) * GB
+# A loader worker's own memory, its frame caches apart. The PC: 2.81 GB of commit with 1.32 GB of
+# caches (phase-1 rerun profile), so 1.5 GB, rounded up to 1.6. The Mac (spawn, CPU torch): two
+# smoke workers added about 0.2 GB each to the tree's footprint, so 0.4 GB.
+BASE_WORKER = (1.6 if sys.platform == "win32" else 0.4) * GB
 
 
 CALIB = 7.16 / 5.44
 
 
-def preflight(cfg, *, n_sources, frame_hw, chunk, cache_limits, recog_tokens, recog_dim, n_params, device, n_eval, n_probe_total, feat_row_bytes):
+def preflight(cfg, *, n_sources, frame_hw, chunk, cache_limits, recog_tokens, recog_dim, n_params, device, n_eval, n_probe_total, feat_row_bytes, disp_row_bytes):
     """Expected peak bytes of the large allocations, from the configured sizes.
 
     Returns (host_items, device_items): lists of (name, bytes). Stages run one after another,
@@ -155,8 +225,8 @@ def preflight(cfg, *, n_sources, frame_hw, chunk, cache_limits, recog_tokens, re
         ],
         "feature_cache": [("recognizer batch output (float32 + float64 PCA copies)", feat_b * (4 + 8 + 8)), ("cache rows of one batch", cfg["feat_batch"] * feat_row_bytes)],
         "train": [
-            ("loader queue (prefetch 2 per worker, shared + copy)", max(1, workers) * 2 * B * T * frame_b * 2),
-            ("feature rows of one batch (all T frames)", B * T * feat_row_bytes * 3),
+            ("loader queue (prefetch 2 per worker, shared + copy): clips, all T frames' feature rows, displacements", max(1, workers) * 2 * B * (T * frame_b + T * feat_row_bytes + (T - 1) * disp_row_bytes) * 2),
+            ("one batch's feature rows, fp16 and float32 on the host", B * T * feat_row_bytes * 3),
         ],
         "eval": [("evaluation outputs (2 label grids per clip)", n_eval * P * 2 * 2), ("one native label map per frame in scoring", 4 * h * w * 4 * 4)],
     }
@@ -227,21 +297,29 @@ def preflight_report(c, host_fixed, stages_host, stages_dev):
 
 
 class MemoryGuard:
-    def __init__(self, cap_bytes, log, device="cpu", rss_fn=None, poll_s=POLL_S, grace_s=GRACE_S, hard_bytes=None):
+    def __init__(self, cap_bytes, log, device="cpu", mem_fn=None, poll_s=POLL_S, grace_s=GRACE_S, hard_bytes=None):
+        """mem_fn() -> (private, resident) bytes; tree_memory of this process by default."""
         self.cap = int(cap_bytes)
         self.hard = int(hard_bytes) if hard_bytes is not None else int(1.25 * cap_bytes + 1.5 * GB)
         self.log = log
         self.device = device
         self.proc = psutil.Process(os.getpid())
-        self.rss_fn = rss_fn or (lambda: tree_rss(self.proc))
+        self.mem_fn = mem_fn or (lambda: tree_memory(self.proc))
         self.poll_s = poll_s
         self.grace_s = grace_s
         self.tripped = None  # message once tripped
         self.tripped_at = None
         self.stage_name = "start"
         self.stages = {}
-        self.overall_peak = 0
+        self.overall_peak = 0  # private bytes, what the cap applies to
+        self.overall_peak_rss = 0
+        self.window = None  # [peak private, peak resident] since window_start(), for Stage P rows
+        self._lock = threading.Lock()
         self.checkpoint_fn = None  # set by the trainer: writes a checkpoint on a clean stop
+        # Called once from the polling thread when the guard trips: Stage P sets it to kill the
+        # current setting's loader workers, so a main thread blocked waiting on them gets an
+        # error at once instead of waiting past the grace time.
+        self.on_trip = None
         self._stop = threading.Event()
         self._thread = None
 
@@ -258,35 +336,62 @@ class MemoryGuard:
             self._thread.join(timeout=5)
 
     def _sample(self):
-        rss = self.rss_fn()
-        self.overall_peak = max(self.overall_peak, rss)
-        st = self.stages.setdefault(self.stage_name, {"peak_rss_bytes": 0, "peak_vram_bytes": None})
-        st["peak_rss_bytes"] = max(st["peak_rss_bytes"], int(rss))
-        if rss > self.cap and self.tripped is None:
-            self.tripped = "memory guard: resident memory %.2f GB (this process and its workers) exceeded the RAM cap %.2f GB in stage %s; stopping the run" % (rss / GB, self.cap / GB, self.stage_name)
-            self.tripped_at = time.time()
-            self.log(self.tripped)
-        return rss
+        priv, rss = self.mem_fn()
+        with self._lock:
+            self.overall_peak = max(self.overall_peak, priv)
+            self.overall_peak_rss = max(self.overall_peak_rss, rss)
+            if self.window is not None:
+                self.window[0] = max(self.window[0], int(priv))
+                self.window[1] = max(self.window[1], int(rss))
+            st = self.stages.setdefault(self.stage_name, {"peak_private_bytes": 0, "peak_rss_bytes": 0, "peak_vram_bytes": None})
+            st["peak_private_bytes"] = max(st["peak_private_bytes"], int(priv))
+            st["peak_rss_bytes"] = max(st["peak_rss_bytes"], int(rss))
+            if priv > self.cap and self.tripped is None:
+                self.tripped = (
+                    "memory guard: private memory %.2f GB (%s, this process and its workers; resident %.2f GB) exceeded the RAM cap %.2f GB in stage %s; stopping. "
+                    "To fit, use fewer loader workers or smaller caches (data.py, shard_io.py), or raise the cap with --ram-cap-gb if the machine has the memory free"
+                    % (priv / GB, PRIVATE_MEASURE, rss / GB, self.cap / GB, self.stage_name)
+                )
+                self.tripped_at = time.time()
+                self.log(self.tripped)
+                fire = self.on_trip
+            else:
+                fire = None
+        if fire is not None:
+            try:
+                fire()
+            except Exception as e:
+                self.log("memory guard: the on-trip action failed: %r" % (e,))
+        return priv
+
+    def sample(self):
+        """One measurement now, from the calling thread (the poller's next one may be up to
+        poll_s away). Returns the private bytes."""
+        return self._sample()
 
     def _run(self):
         fails = 0
         while not self._stop.wait(self.poll_s):
             try:
-                rss = self._sample()
+                priv = self._sample()
                 fails = 0
             except Exception as e:  # never let the guard die silently
                 fails += 1
                 self.log("memory guard: sampling failed (%d in a row): %r" % (fails, e))
-                if fails >= SAMPLE_FAILS and self.tripped is None:
-                    self.tripped = "memory guard: %d consecutive sampling failures in stage %s; stopping the run rather than running unguarded" % (fails, self.stage_name)
-                    self.tripped_at = time.time()
-                    self.log(self.tripped)
-                if self.tripped is not None and time.time() - self.tripped_at > self.grace_s:
-                    self.hard_exit("%s (no clean stop within %.0f s): killing the workers and exiting" % (self.tripped, self.grace_s))
+                with self._lock:
+                    if fails >= SAMPLE_FAILS and self.tripped is None:
+                        self.tripped = "memory guard: %d consecutive sampling failures in stage %s; stopping the run rather than running unguarded" % (fails, self.stage_name)
+                        self.tripped_at = time.time()
+                        self.log(self.tripped)
+                    tripped, at = self.tripped, self.tripped_at
+                if tripped is not None and time.time() - at > self.grace_s:
+                    self.hard_exit("%s (no clean stop within %.0f s): killing the workers and exiting" % (tripped, self.grace_s))
                 continue
-            if self.tripped is not None and (rss > self.hard or time.time() - self.tripped_at > self.grace_s):
-                why = "hard ceiling %.2f GB reached" % (self.hard / GB) if rss > self.hard else "no clean stop within %.0f s" % self.grace_s
-                self.hard_exit("%s (%s): killing the workers and exiting" % (self.tripped, why))
+            with self._lock:
+                tripped, at = self.tripped, self.tripped_at
+            if tripped is not None and (priv > self.hard or time.time() - at > self.grace_s):
+                why = "hard ceiling %.2f GB reached" % (self.hard / GB) if priv > self.hard else "no clean stop within %.0f s" % self.grace_s
+                self.hard_exit("%s (%s): killing the workers and exiting" % (tripped, why))
 
     def hard_exit(self, msg):
         sys.stderr.write(msg + "\n")
@@ -302,6 +407,43 @@ class MemoryGuard:
     def check(self):
         if self.tripped is not None:
             raise MemoryCapExceeded(self.tripped)
+
+    def recover(self, what):
+        """After a trip that the caller handled by ending what caused it (a Stage P setting whose
+        workers are now shut down): measure again and, if back under the cap, clear the trip so
+        the run goes on. Still over: raise MemoryCapExceeded (the excess isn't that setting's)."""
+        priv = self._sample()
+        with self._lock:
+            if self.tripped is None:
+                return priv
+            if priv > self.cap:
+                raise MemoryCapExceeded("%s; still %.2f GB after ending %s" % (self.tripped, priv / GB, what))
+            self.log("memory guard: %.2f GB after ending %s, under the cap again; the run goes on" % (priv / GB, what))
+            self.tripped = None
+            self.tripped_at = None
+        return priv
+
+    def window_start(self):
+        """Starts a peak window (one Stage P row): window_peak() then gives the peak private and
+        resident bytes of the tree since this call."""
+        with self._lock:
+            self.window = [0, 0]
+        self._sample()
+
+    def window_peak(self):
+        with self._lock:
+            w, self.window = self.window, None
+        return (None, None) if w is None else (w[0], w[1])
+
+    @contextlib.contextmanager
+    def test_cap(self, cap_bytes):
+        """The cap set to cap_bytes inside the block (the smoke's guard-trip row)."""
+        old = self.cap
+        self.cap = int(cap_bytes)
+        try:
+            yield
+        finally:
+            self.cap = old
 
     @contextlib.contextmanager
     def stage(self, name):
@@ -322,13 +464,13 @@ class MemoryGuard:
                 import torch
 
                 torch.cuda.synchronize()
-                st = self.stages.setdefault(name, {"peak_rss_bytes": 0, "peak_vram_bytes": None})
+                st = self.stages.setdefault(name, {"peak_private_bytes": 0, "peak_rss_bytes": 0, "peak_vram_bytes": None})
                 st["peak_vram_bytes"] = int(torch.cuda.max_memory_allocated())
             self._sample()
             st = self.stages[name]
             self.log(
-                "memory: stage %s peak RSS %.2f GB%s"
-                % (name, st["peak_rss_bytes"] / GB, "" if st["peak_vram_bytes"] is None else ", peak VRAM %.2f GB" % (st["peak_vram_bytes"] / GB))
+                "memory: stage %s peak private %.2f GB, resident %.2f GB%s"
+                % (name, st["peak_private_bytes"] / GB, st["peak_rss_bytes"] / GB, "" if st["peak_vram_bytes"] is None else ", peak VRAM %.2f GB" % (st["peak_vram_bytes"] / GB))
             )
             self.stage_name = prev
 
@@ -336,6 +478,8 @@ class MemoryGuard:
         return {
             "ram_cap_bytes": self.cap,
             "hard_ceiling_bytes": self.hard,
-            "peak_rss_bytes": int(self.overall_peak),
+            "private_measure": PRIVATE_MEASURE,
+            "peak_private_bytes": int(self.overall_peak),
+            "peak_rss_bytes": int(self.overall_peak_rss),
             "stages": {k: dict(v) for k, v in self.stages.items()},
         }

@@ -44,9 +44,9 @@ class TinyCtx:
     def make_trainer(self, setting):
         return TR.Trainer(self.model_cfg(setting), self.device, self.cache)
 
-    def make_loader(self, setting, start):
+    def make_loader(self, setting, start=0):
         ds = D.ClipStream(self.sources, self.train, self.shifts, self.rowmaps, self.batch, 2, 0, start)
-        return ds, iter(ds)
+        return D.make_loader(ds, setting.get("workers", 0), False)
 
     def val_batches(self):
         _, gen = D.fixed_batches(self.sources, self.val, self.shifts, self.rowmaps, self.batch)

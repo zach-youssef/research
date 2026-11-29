@@ -53,14 +53,32 @@ def sha256_file(path, bufsize=1 << 22):
     return h.hexdigest()
 
 
-def _decompress(data):
-    # Frames may lack a content size in the header; stream-decode to be safe.
-    return zstandard.ZstdDecompressor().decompressobj().decompress(data)
+def _decompress(data, size=None):
+    """One zstd chunk in a single call into a buffer of the expected size.
+
+    Not `decompressobj().decompress()`: on Windows it took 2.6 s per 55 MB frame chunk against
+    0.06 s for this (TheaterPC, phase-1 rerun profile; 0.012 s either way on the Mac), and it was
+    99.9% of the loader's time. `size` (the bytes the chunk must hold) is required when the frame
+    header has no content size, and checked when it has one."""
+    d = zstandard.ZstdDecompressor()
+    fp = zstandard.get_frame_parameters(data)
+    known = fp.content_size if fp.content_size not in (None, zstandard.CONTENTSIZE_UNKNOWN, zstandard.CONTENTSIZE_ERROR) else None
+    if known is None and size is None:
+        raise ValueError("zstd chunk without a content size: pass the expected size")
+    try:
+        out = d.decompress(data, max_output_size=0 if known is not None else int(size))
+    except zstandard.ZstdError as e:  # more data than the expected size, or a corrupt chunk
+        raise ValueError("zstd chunk doesn't decode into %s bytes: %s" % (size, e)) from e
+    if size is not None and len(out) != size:
+        raise ValueError("zstd chunk holds %d bytes, expected %d" % (len(out), size))
+    return out
 
 
-# Decoded chunks a Shard keeps (per process); memguard.preflight counts them.
+# Decoded chunks a Shard keeps (per process); memguard.preflight counts them. Frames: 2 per
+# source (was 6): with decoding at 0.06 s a chunk, a bigger cache only multiplied each loader
+# worker's private memory (a 55 MB chunk x sources x workers) for a hit rate near 6/60.
 SPRITE_CACHE_CHUNKS = 4
-FRAME_CACHE_CHUNKS = 6
+FRAME_CACHE_CHUNKS = 2
 MASK_CACHE_CHUNKS = 3
 
 
@@ -100,7 +118,9 @@ class Shard:
 
     def sprite_chunk(self, c):
         if c not in self._sprite_cache:
-            raw = _decompress(self._zip.read("sprites_%05d.zst" % c))
+            f0 = c * self.sprite_chunk_frames
+            f1 = min(f0 + self.sprite_chunk_frames, self.n_lists)
+            raw = _decompress(self._zip.read("sprites_%05d.zst" % c), int(self.sprite_offsets[f1] - self.sprite_offsets[f0]) * SPRITE_DTYPE.itemsize)
             if len(raw) % SPRITE_DTYPE.itemsize:
                 raise ValueError("sprite chunk %d: %d bytes is not a multiple of 18" % (c, len(raw)))
             self._sprite_cache[c] = np.frombuffer(raw, dtype=SPRITE_DTYPE)
@@ -116,10 +136,13 @@ class Shard:
         b = self.sprite_offsets[li + 1] - base
         return self.sprite_chunk(c)[a:b]
 
+    def _chunk_len(self, c):
+        return min(self.chunk_samples, self.n_samples - c * self.chunk_samples)
+
     def frame_chunk(self, c):
         if c not in self._frame_cache:
-            raw = _decompress(self._zip.read("frames_%05d.zst" % c))
             h, w = self.meta["obs_size"]
+            raw = _decompress(self._zip.read("frames_%05d.zst" % c), self._chunk_len(c) * h * w * 3)
             arr = np.frombuffer(raw, dtype=np.uint8)
             self._frame_cache[c] = arr.reshape(-1, h, w, 3)
             if len(self._frame_cache) > FRAME_CACHE_CHUNKS:
@@ -130,8 +153,8 @@ class Shard:
         if self.mask_codes is None:
             raise ValueError("shard %s has no sprite masks" % self.path)
         if c not in self._mask_cache:
-            raw = _decompress(self._zip.read("spritemask_%05d.zst" % c))
             h, w = self.meta["obs_size"]
+            raw = _decompress(self._zip.read("spritemask_%05d.zst" % c), self._chunk_len(c) * h * w * 2)
             self._mask_cache[c] = np.frombuffer(raw, dtype="<u2").reshape(-1, h, w)
             if len(self._mask_cache) > MASK_CACHE_CHUNKS:
                 self._mask_cache.pop(next(iter(self._mask_cache)))

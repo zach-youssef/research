@@ -7,9 +7,37 @@
 3. choose: the fastest fitting row that passes the check is picked; a failing fastest row is
    replaced by the next (at most 2 replacements, then the fp32 baseline); the baseline needs no
    check; a row that doesn't fit is never picked however fast.
+4. want_w8: the 8-worker row runs only while every measured loader row waits on data for more
+   than 10% of its step time.
+5. measure's failure paths, each ending only that setting with a status: a worker that raises
+   (a missing file) gives "error", a worker that delivers nothing within the loader timeout
+   "timeout" (the watchdog kills it; the wait ends within seconds of the timeout), a CUDA
+   out-of-memory error "oom" (also as a plain RuntimeError: cuBLAS ALLOC_FAILED), and a
+   memory-guard trip while the main thread waits on real (spawned) workers "ram": the guard
+   kills the workers, the row is recorded and the guard recovers once they're gone, well
+   within the production grace time (on Windows too: run this check there, review H1). Each
+   row records its peak private memory. Stage P's extras fail the same way (`attempt`).
+6. The RAM pre-skip: only an estimate above the guard's hard ceiling skips a loader row; one
+   between the cap and the ceiling runs (review M1).
+7. run_stage_p on the tiny fixture: a setting that fails is recorded and the stage goes on; a
+   loader setting whose estimate is above the hard ceiling is "skipped: RAM" without starting
+   workers; a P1 failure stops the stage with its cause; every result is in rows.jsonl as it
+   completes, a second run at the same inputs measures only the failed setting again (same
+   block otherwise), and a run interrupted midway resumes from what it stored; another inputs
+   fingerprint measures everything again.
 """
 
+import json
+import os
+import tempfile
+import time
+
+import torch
+
+import memguard as MG
 import stagep
+
+from . import fixture
 
 GB = stagep.GB
 
@@ -48,7 +76,196 @@ def check_fits_and_choose():
     assert pick is base and tried == []
 
 
+def check_want_w8():
+    assert stagep.want_w8([{"status": "ok", "data_share": 0.2}, {"status": "ok", "data_share": 0.11}])
+    assert not stagep.want_w8([{"status": "ok", "data_share": 0.2}, {"status": "ok", "data_share": 0.05}])
+    assert stagep.want_w8([{"status": "ok", "data_share": 0.3}, {"status": "skipped: RAM"}])
+    assert not stagep.want_w8([{"status": "ram"}, {"status": "skipped: RAM"}])
+
+
+# Datasets for real worker processes (module level, so spawn can pickle them).
+class MissingFile(torch.utils.data.IterableDataset):
+    def __iter__(self):
+        open(os.path.join(tempfile.gettempdir(), "x4b-check-no-such-shard.zip"), "rb")
+        yield None
+
+
+class Slow(torch.utils.data.IterableDataset):
+    def __init__(self, delay_s):
+        self.delay_s = delay_s
+
+    def __iter__(self):
+        time.sleep(self.delay_s)
+        while True:
+            yield None
+
+
+class NoTrainer:
+    """A trainer that never gets a batch in these checks."""
+
+    def train_step(self, batch):
+        raise AssertionError("no batch should arrive")
+
+
+def check_measure_failures():
+    import data as D
+
+    def loader(ds, timeout_s=D.LOADER_TIMEOUT_S):
+        return lambda setting: D.make_loader(ds, 1, False, timeout_s=timeout_s)
+
+    def go(make_loader, make_trainer=lambda s: NoTrainer(), guard=None, test_cap=None):
+        return stagep.measure("x", fixture.TinyCtx.model_cfg(None, {"workers": 1}), make_trainer, make_loader, "cpu", 1, 1, guard=guard, test_cap=test_cap)
+
+    r = go(loader(MissingFile()))
+    assert r["status"] == "error" and "FileNotFoundError" in r["error"], r
+    t0 = time.time()
+    r = go(loader(Slow(60), timeout_s=2))
+    # Ends within torch's 5 s worker-status interval after the 2 s watchdog (plus start-up).
+    assert r["status"] == "timeout" and "no batch within 2 s" in r["error"], r
+    assert time.time() - t0 < 25, "the loader timeout didn't end the wait (%.0f s)" % (time.time() - t0)
+
+    def oom(setting):
+        raise torch.OutOfMemoryError("CUDA out of memory. Tried to allocate 2.00 GiB")
+
+    r = go(loader(MissingFile()), make_trainer=oom)
+    assert r["status"] == "oom", r
+
+    def alloc_failed(setting):
+        raise RuntimeError("CUDA error: CUBLAS_STATUS_ALLOC_FAILED when calling `cublasCreate(handle)`")
+
+    r = go(loader(MissingFile()), make_trainer=alloc_failed)
+    assert r["status"] == "oom", r
+    assert stagep.failure(D.LoaderTimeout("DataLoader timed out: x"))[0] == "timeout"
+    assert stagep.failure(RuntimeError("DataLoader timed out after 300 seconds"))[0] == "error"  # torch's own timeout is never used
+    msgs = []
+    # The production grace time: if the main thread's wait didn't end when the guard kills the
+    # workers (review H1, Windows), this process would hard-exit here.
+    guard = MG.MemoryGuard(64 * MG.GB, msgs.append, "cpu", poll_s=0.05, grace_s=MG.GRACE_S).start()
+    try:
+        t0 = time.time()
+        r = go(loader(Slow(120)), guard=guard, test_cap=1)
+        took = time.time() - t0
+        assert r["status"] == "ram" and r["recovered"] and "exceeded the RAM cap" in r["error"], r
+        assert took < MG.GRACE_S - 5, "the trip took %.0f s to end the wait on the workers" % took
+        assert guard.tripped is None and guard.cap == 64 * MG.GB and guard.on_trip is None
+        assert any("under the cap again" in m for m in msgs), msgs
+        assert r["peak_private_bytes"] > 0 and r["peak_rss_bytes"] > 0, r
+        # The extras: a failure is a status, a guard trip recovers.
+        assert stagep.attempt("x", lambda: alloc_failed(None), guard) == {"status": "oom", "error": "CUDA error: CUBLAS_STATUS_ALLOC_FAILED when calling `cublasCreate(handle)`"}
+
+        def trips():
+            with guard.test_cap(1):
+                guard.sample()
+                guard.check()
+
+        out = stagep.attempt("y", trips, guard)
+        assert out["status"] == "ram" and guard.tripped is None, (out, guard.tripped)
+    finally:
+        guard.stop()
+    print("check_stagep: loader timeout and guard-trip rows ended in %.0f s (trip)" % took)
+
+
+def check_ram_skip():
+    g = MG.MemoryGuard(10 * MG.GB, lambda m: None, "cpu")
+    assert g.hard == int(1.25 * 10 * MG.GB + 1.5 * MG.GB)
+    assert not stagep.ram_skip(11 * MG.GB, g.hard)  # over the cap, under the ceiling: the guard decides
+    assert stagep.ram_skip(g.hard + 1, g.hard)
+    assert not stagep.ram_skip(None, g.hard)
+
+
+COUNTS = {"warm": 1, "timed": 2, "numeric": 4, "block": 2, "chunks": (4,), "probe": 1, "rung_timed": 1}
+
+
+def stage(ctx, out, inputs, make_trainer=None, ram_fn=None, guard=None, log=lambda m: None):
+    base = ctx.model_cfg({})
+    return stagep.run_stage_p(base, make_trainer or ctx.make_trainer, ctx.make_loader, ctx.val_batches, "cpu", out, log, COUNTS, rung_cfgs={"R1": {"K": 3}}, guard=guard, ram_fn=ram_fn or (lambda s: 99 * MG.GB if s["workers"] else 0), inputs=inputs)
+
+
+def strip(block):
+    """The block as stage_p.json holds it (tuples become lists), without the measured memory of
+    failed rows (measured again on a rerun)."""
+    b = json.loads(json.dumps(block, default=float))
+    for r in b["rows"]:
+        if r.get("status") not in ("ok",) and not str(r.get("status")).startswith("skipped"):
+            r.pop("peak_private_bytes", None)
+            r.pop("peak_rss_bytes", None)
+    return b
+
+
+def check_run_stage_p(tmp):
+    guard = MG.MemoryGuard(64 * MG.GB, lambda m: None, "cpu", poll_s=0.05).start()
+    ctx = fixture.TinyCtx(tmp, guard)
+    try:
+        calls = []
+
+        def counted(fail_chunk=None, stop_at=None):
+            def make(setting):
+                calls.append(setting["dec_chunk"])
+                if stop_at is not None and len(calls) == stop_at:
+                    raise KeyboardInterrupt  # the run killed midway
+                if setting["dec_chunk"] == fail_chunk:
+                    raise ValueError("a setting that fails")
+                return ctx.make_trainer(setting)
+
+            return make
+
+        out = os.path.join(tmp, "sp")
+        b1 = stage(ctx, out, "A", counted(fail_chunk=4), guard=guard)
+        st = {r["name"]: r["status"] for r in b1["rows"]}
+        assert st["P1"] == "ok" and st["P4"] == "ok" and st["P7-P1-c4"] == "error", st
+        assert st["P2"].startswith("skipped") and st["P8"].startswith("skipped"), st
+        lw = [r for r in b1["rows"] if r["name"].startswith("L-")]
+        assert lw and all(r["status"].startswith("skipped: RAM") for r in lw), lw
+        assert b1["pick"]["workers"] == 0 and b1["rung_rows"][0]["status"] == "ok", b1["pick"]
+        n_full = len(calls)
+        lines = open(os.path.join(out, "rows.jsonl"), encoding="utf-8").read().splitlines()
+        assert len(lines) >= 8, lines
+        # A rerun at the same inputs measures only the failed setting again and returns the
+        # same block (review L4: a failed row isn't reused).
+        del calls[:]
+        msgs = []
+        b2 = stage(ctx, out, "A", counted(fail_chunk=4), guard=guard, log=msgs.append)
+        assert calls == [4], calls
+        assert any("P7-P1-c4 stored as error; measuring it again" in m for m in msgs), msgs
+        assert strip(b2) == strip(b1)
+        # Interrupted on the 5th setting, then resumed: the rerun measures only the rest.
+        out2 = os.path.join(tmp, "sp2")
+        del calls[:]
+        try:
+            stage(ctx, out2, "A", counted(fail_chunk=4, stop_at=5), guard=guard)
+            raise AssertionError("not interrupted")
+        except KeyboardInterrupt:
+            pass
+        del calls[:]
+        b3 = stage(ctx, out2, "A", counted(fail_chunk=4), guard=guard)
+        assert 0 < len(calls) < n_full, (len(calls), n_full)
+        # The compute rows are the same settings (the pick, and so the loader rows' names, may
+        # differ: the resumed run timed some settings again).
+        names = lambda b: [r["name"] for r in b["rows"] if r["name"][:2] in ("P1", "P2", "P3", "P4", "P5", "P6", "P7")]
+        assert names(b3) == names(b1), (names(b3), names(b1))
+        # Other inputs: everything measured again (the number of settings may differ: the
+        # pick, and with it the numeric checks, depends on the new timings).
+        del calls[:]
+        msgs = []
+        stage(ctx, out, "B", counted(fail_chunk=4), guard=guard, log=msgs.append)
+        assert len(calls) >= 6 and not [m for m in msgs if "reused" in m], (len(calls), [m for m in msgs if "reused" in m])
+        # P1 failing stops the stage with its cause.
+        try:
+            stage(ctx, os.path.join(tmp, "sp3"), "A", counted(fail_chunk=ctx.model_cfg({})["dec_chunk"]), guard=guard)
+            raise AssertionError("P1's failure didn't stop the stage")
+        except RuntimeError as e:
+            assert "P1 failed (error: ValueError: a setting that fails)" in str(e), e
+    finally:
+        guard.stop()
+        ctx.close()
+
+
 def run():
     check_numeric()
     check_fits_and_choose()
+    check_want_w8()
+    check_measure_failures()
+    check_ram_skip()
+    with tempfile.TemporaryDirectory() as tmp:
+        check_run_stage_p(tmp)
     return "ok"

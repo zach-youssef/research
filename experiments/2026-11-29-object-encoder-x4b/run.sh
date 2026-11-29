@@ -3,7 +3,8 @@
 # oracle on real frames, Stage P, and the gated ladder (Stage L).
 # Usage:
 #   run.sh --smoke        synthetic frames, CPU, no downloads besides the venv; writes only
-#                         runs/<id>/smoke/. CI runs it.
+#                         runs/<id>/smoke/. plan.md has ci_smoke: true, but the repo's CI doesn't run
+#                         experiment smokes yet (docs/experiments.md promises it), so run it by hand.
 #   run.sh --stage-b      Stage B's B1 and B2 on the CPU (about 40 min); writes runs/<id>/stage_b.json,
 #                         bound to this commit's inputs. Must pass before any GPU step.
 #   run.sh [--stop-after stage_p] [--keep-cache]

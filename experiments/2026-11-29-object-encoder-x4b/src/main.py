@@ -38,6 +38,7 @@ import evaluate as E  # noqa: E402
 import ladder  # noqa: E402
 import ladder_run  # noqa: E402
 import memguard as MG  # noqa: E402
+import motion  # noqa: E402
 import oracle  # noqa: E402
 import recog  # noqa: E402
 import shard_io  # noqa: E402
@@ -45,7 +46,7 @@ import stageb  # noqa: E402
 import stagep  # noqa: E402
 import train as TR  # noqa: E402
 from featcache import FeatureCache, FeatureCacheWriter, NonFiniteFeatures  # noqa: E402
-from checks import check_bootstrap, check_ladder, check_memguard, check_metrics, check_model, check_motion, check_oracle, check_stagep  # noqa: E402
+from checks import check_bootstrap, check_ladder, check_memguard, check_metrics, check_model, check_motion, check_oracle, check_shard_io, check_stagep  # noqa: E402
 
 CLAIMS = ["locatello2020slot#C10", "seitzer2023bridging#C4", "seitzer2023bridging#C9", "delfosse2023continuity#C2", "cheng2022masked#C12", "fan2024adaptive#C6", "fan2024adaptive#C11", "fan2024adaptive#C15"]
 SEED = 0
@@ -71,6 +72,8 @@ FULL = {
     "workers": 3,
     "eval_batch": 8,
     "feat_batch": 8,
+    "disp_batch": 32,  # frame pairs per block-match batch when building the displacement cache
+    "disp_check_batches": 8,  # training batches compared with on-the-fly block matching
     "b3_rows": 1000,
     "cap_s": 12 * 3600.0,
     "stop_margin_s": 6 * 60.0,
@@ -78,7 +81,7 @@ FULL = {
     "log_every": 50,
     "rules": {},  # ladder.Rules defaults: the plan's numbers
 }
-SMOKE = dict(FULL, n_train=40, n_eval=6, n_confirm=4, n_val=2, n_g1=3, n_probe=6, probe_patches=16, pca_dim=8, K=8, K_r3=4, dec_chunk=4, batch=2, group=2, workers=0, eval_batch=2, feat_batch=4, b3_rows=50, cap_s=28.0, stop_margin_s=2.0, ckpt_every_s=10.0, log_every=5, rules={"warmup": 4, "eval_every": 5, "w_s": 10, "w_p": 10, "half_life": 10, "g1_every": 20})
+SMOKE = dict(FULL, n_train=40, n_eval=6, n_confirm=4, n_val=2, n_g1=3, n_probe=6, probe_patches=16, pca_dim=8, K=8, K_r3=4, dec_chunk=4, batch=2, group=2, workers=0, eval_batch=2, feat_batch=4, disp_batch=8, disp_check_batches=2, b3_rows=50, cap_s=28.0, stop_margin_s=2.0, ckpt_every_s=10.0, log_every=5, rules={"warmup": 4, "eval_every": 5, "w_s": 10, "w_p": 10, "half_life": 10, "g1_every": 20})
 
 
 def rungs(cfg):
@@ -132,11 +135,12 @@ def run_checks(smoke):
         ("check_model", check_model, "chunked checkpointed decoder = naive (float64, both position codes); recompute on/off and dec-chunk 4/16/K equal in float64; every Stage P flag combination runs forward and backward; CPU bf16 loss within 5e-2 of fp32; the sampled init's statistics; gradcheck of the motion reconstruction"),
         ("check_bootstrap", check_bootstrap, "same seed same interval; resampling within strata; fixed-effect slope"),
         ("check_ladder", check_ladder, "the controller on the known-answer traces (never stuck; separated at 1,500 and 6,500), a flat collapsed trace (stuck at 2,500), a separated flat trace (halve, then converged-fail); shares, the continuation pick, a mid-rung resume; the schedule (no warm-up jump, never below half the peak); the collapse metrics on constructed alphas"),
-        ("check_stagep", check_stagep, "the numeric check, the fit rule and the pick on constructed timing and loss tables"),
+        ("check_shard_io", check_shard_io, "the single-call zstd chunk decode returns the original bytes with or without a content size in the header, and refuses a missing or wrong expected size"),
+        ("check_stagep", check_stagep, "the numeric check, the fit rule, the pick and the 8-worker gate on constructed tables; error, timeout (our watchdog, torch's timeout unused), oom (incl. cuBLAS ALLOC_FAILED) and memory-guard-trip rows (real spawned workers, the guard killing them and the wait ending within the production grace time, on Windows too) each end only their setting, with their peak private memory; Stage P's extras fail the same way; a loader row is pre-skipped only above the guard's hard ceiling; on a fixture, a failing setting is recorded and the stage goes on, a P1 failure stops the stage, and rows.jsonl makes a rerun re-measure only failed rows and an interrupted run resume"),
         ("check_oracle", check_oracle, "the one-label prediction scores recall 0.000 and merge_rate 1.0, the majority oracle 1.0 on cell-aligned sprites, on a fixture"),
     ]
     if not os.environ.get("X4_GUARD_CHILD"):
-        checks.append(("check_memguard", check_memguard, "a smoke run with a 0.05 GB RAM cap is refused by the preflight (exit 4) and, with the preflight skipped, stopped by the runtime guard (exit 3); a simulated trip in the ladder raises at the next step and writes the checkpoint; 3 sampling failures stop the run; the feature cache round-trips and refuses non-finite rows; the PCA refuses non-finite input"))
+        checks.append(("check_memguard", check_memguard, "a smoke run with a 0.05 GB RAM cap is refused by the preflight (exit 4) and, with the preflight skipped, stopped by the runtime guard (exit 3); a simulated trip in the ladder raises at the next step and writes the checkpoint; 3 sampling failures stop the run; the private-memory measure ignores a touched 256 MB file map and counts a 256 MB array; recover clears a trip only once back under the cap; a trip with no clean stop hard-exits (exit 3); the feature cache round-trips and refuses non-finite rows; the PCA refuses non-finite input"))
     for name, mod, what in checks:
         t = time.time()
         res = mod.run()
@@ -167,6 +171,13 @@ def splits(sources, cfg):
         if any(len(x) == 0 for x in sets):
             raise SystemExit("split: no %s clips in some recording (%s)" % (name, [len(x) for x in sets]))
     return {"train": train_ends, "eval": eval_ends, "confirm": conf_ends, "val": val_ends, "g1": g1_ends, "val_window": list(win), "val_fallback": bool(fallback), "train_end_min": train_end}
+
+
+def file_sha256(path):
+    """The source file's hash: a cache built by this code is stale once the code changes (the
+    displacement cache and motion.py; review nit)."""
+    with open(path, "rb") as f:
+        return hashlib.sha256(f.read().replace(b"\r\n", b"\n")).hexdigest()
 
 
 def order_hash(order, extra):
@@ -235,6 +246,78 @@ def feature_cache(cache_dir, sources, order, model_fn, device, cfg, guard, key):
     return FeatureCache(path), dict(info, reused=False)
 
 
+def disp_cache(cache_dir, sources, order, shifts, device, cfg, guard, key):
+    """The block-match displacement targets of every row's frame pair (the row's frame and its
+    source's previous sample, compensated by that pair's shift), int8 [rows, 2, H/4, W/4]; row
+    0 of a source (no previous frame) holds zeros and is never a pair inside a clip. Computed
+    with motion.motion_inputs and motion.displacements, the functions train.prepare uses on the
+    fly, so the cached values are the same numbers (check_disp_cache verifies it on real
+    batches before training). Reused when its done-marker matches `key`."""
+    h, w = sources[0].frame(0).shape[:2]
+    path = os.path.join(cache_dir, "disp_s4.npy")
+    done = path + ".done.json"
+    if os.path.exists(done) and os.path.exists(path):
+        d = json.load(open(done, encoding="utf-8"))
+        if d.get("key") == key:
+            log("displacement cache: reusing %s (%d rows, built %s)" % (path, d["rows"], d["built"]))
+            return path, dict(d, reused=True)
+        log("displacement cache: done-marker is for other rows or settings; rebuilding")
+    if os.path.exists(done):
+        os.remove(done)
+    shape = (len(order), 2, h // motion.CELL, w // motion.CELL)
+    wr = FeatureCacheWriter(path, shape, np.int8)
+    t0 = time.time()
+    last = t0
+    n = cfg["disp_batch"]
+    try:
+        i = 0
+        while i < len(order):
+            si = order[i][0]
+            j = i
+            while j < len(order) and j - i < n and order[j][0] == si:
+                j += 1
+            guard.check()
+            ss = [s for _, s in order[i:j]]
+            pairs = torch.from_numpy(np.stack([np.stack([sources[si].frame(max(s - 1, 0)), sources[si].frame(s)]) for s in ss]))
+            sh = torch.from_numpy(np.stack([shifts[si][s : s + 1] for s in ss]))
+            with torch.no_grad():
+                x, _, comp = motion.motion_inputs(pairs.to(device), sh)
+                d = motion.displacements(x, comp)[:, 0]
+            d = d.cpu().numpy()
+            d[[k for k, s in enumerate(ss) if s == 0]] = 0
+            if np.abs(d).max(initial=0) > 127:
+                raise ValueError("displacement cache: a displacement outside int8")
+            wr.append(d.astype(np.int8))
+            i = j
+            if time.time() - last > 60:
+                log("displacement cache: %d/%d rows, %.0f s" % (wr.n, len(order), time.time() - t0))
+                last = time.time()
+    finally:
+        wr.f.close()
+    wr.close()
+    info = {"key": key, "rows": len(order), "shape": list(shape), "bytes": os.path.getsize(path), "build_s": time.time() - t0, "built": datetime.datetime.now().isoformat(timespec="seconds")}
+    dump(done, info)
+    log("displacement cache: %d rows, %.2f GB in %.0f s" % (len(order), info["bytes"] / MG.GB, info["build_s"]))
+    return path, dict(info, reused=False)
+
+
+def check_disp_cache(ctx, n_batches):
+    """The loader's cached displacements equal train.prepare's on-the-fly block matching,
+    exactly, on n_batches real training batches (and its features equal the cache's rows).
+    Raises SystemExit otherwise: the cache would change the training targets."""
+    _, it = ctx.loader(0, False, feat_in=True)
+    for b in range(n_batches):
+        frames, sh, rows, feats, disp = next(it)
+        _, diff, ref = motion.motion_targets(frames.to(ctx.device), sh)
+        got = disp.to(ctx.device).float()
+        if not torch.equal(got, ref):
+            raise SystemExit("displacement cache: batch %d differs from on-the-fly block matching in %d of %d values; delete %s and rerun" % (b, int((got != ref).sum()), ref.numel(), ctx.disp_path))
+        if not np.array_equal(feats.numpy(), ctx.cache.rows(rows.numpy().reshape(-1)).reshape(feats.shape)):
+            raise SystemExit("loader features of batch %d differ from the feature cache's rows" % b)
+    log("displacement cache: equal to on-the-fly block matching on %d training batches (%d values each)" % (n_batches, ref.numel()))
+    return {"batches": n_batches, "values_per_batch": int(ref.numel()), "equal": True}
+
+
 def b3(cache, n_rows):
     """B3: no dead PCA channel. Per-channel std over n_rows evenly spaced rows > 1e-3."""
     ids = D.even(np.arange(len(cache)), n_rows)
@@ -249,7 +332,8 @@ def b3(cache, n_rows):
 class Ctx:
     """What Stage P and the ladder need: trainers, loaders, the fixed evaluation sets."""
 
-    def __init__(self, cfg, sources, shifts, sp, rowmaps, cache, device, guard, smoke):
+    def __init__(self, cfg, sources, shifts, sp, rowmaps, cache, disp_path, device, guard, smoke):
+        self.disp_path = disp_path
         self.cfg = cfg
         self.sources = sources
         self.shifts = shifts
@@ -271,16 +355,15 @@ class Ctx:
     def make_trainer(self, setting):
         return TR.Trainer(self.model_cfg(setting), self.device, self.cache)
 
-    def loader(self, workers, pin, start=0):
+    def loader(self, workers, pin, start=0, feat_in=False):
+        """The training batches: the workers read the clips, their feature rows (all T frames
+        with feat_in, else the last) and their cached displacements (data.ClipStream)."""
         c = self.cfg
-        if self.smoke:
-            workers = 0  # the smoke keeps to one process; the loader rows only exercise the logic
-        ds = D.ClipStream(self.sources, self.sp["train"], self.shifts, self.rowmaps, c["batch"], c["group"], SEED, start)
-        dl = torch.utils.data.DataLoader(ds, batch_size=None, num_workers=workers, persistent_workers=workers > 0, prefetch_factor=2 if workers else None, pin_memory=bool(pin) and self.device == "cuda")
-        return dl, iter(dl)
+        ds = D.ClipStream(self.sources, self.sp["train"], self.shifts, self.rowmaps, c["batch"], c["group"], SEED, start, feat_path=self.cache.path, feat_frames="all" if feat_in else "last", disp_path=self.disp_path)
+        return D.make_loader(ds, workers, bool(pin) and self.device == "cuda")
 
-    def make_loader(self, setting, start):
-        return self.loader(setting["workers"], setting["pin_memory"], start)
+    def make_loader(self, setting, start=0):
+        return self.loader(setting["workers"], setting["pin_memory"], start, feat_in=bool(setting.get("feat_in")))
 
     def val_batches(self):
         _, gen = D.fixed_batches(self.sources, self.sp["val"], self.shifts, self.rowmaps, self.cfg["batch"])
@@ -305,7 +388,7 @@ def vram_estimate(cfg, sources, device):
     def est(setting):
         c = dict(cfg, K=setting.get("K", cfg["K"]), dec_chunk=setting["dec_chunk"])
         n_params = sum(p.numel() for p in TR.build_model(dict(c, grid=(56, 80), feat_dim=cfg["pca_dim"], pos=setting.get("pos", "table"), feat_in=setting.get("feat_in", False))).parameters())
-        _, _, dev = MG.preflight(c, n_sources=len(sources), frame_hw=(h, w), chunk=16, cache_limits=(1, 1), recog_tokens=1, recog_dim=recog.DIM, n_params=n_params, device=device, n_eval=1, n_probe_total=1, feat_row_bytes=1)
+        _, _, dev = MG.preflight(c, n_sources=len(sources), frame_hw=(h, w), chunk=16, cache_limits=(1, 1), recog_tokens=1, recog_dim=recog.DIM, n_params=n_params, device=device, n_eval=1, n_probe_total=1, feat_row_bytes=1, disp_row_bytes=1)
         return sum(b for _, b in dev["train"]) if dev else None
 
     return est
@@ -444,16 +527,32 @@ def parse_args(argv=None):
     return ap.parse_args(argv)
 
 
-def run_preflight(cfg, sources, c, device):
+def preflight_items(cfg, sources, device):
     h, w = sources[0].frame(0).shape[:2]
     gh, gw = recog.grid_for(5, h, w)
     n_params = sum(p.numel() for p in TR.build_model(dict(cfg, grid=(56, 80), feat_dim=cfg["pca_dim"], feat_in=True)).parameters())
     chunk = max(int(getattr(s, "chunk", 1)) for s in sources)
-    items = MG.preflight(cfg, n_sources=len(sources), frame_hw=(h, w), chunk=chunk, cache_limits=(shard_io.FRAME_CACHE_CHUNKS, shard_io.MASK_CACHE_CHUNKS), recog_tokens=gh * gw, recog_dim=recog.DIM, n_params=n_params, device=device, n_eval=(cfg["n_g1"] + cfg["n_confirm"]) * len(sources), n_probe_total=cfg["n_probe"] * len(sources), feat_row_bytes=gh * gw * cfg["pca_dim"] * 2)
-    ok, lines, summary = MG.preflight_report(c, *items)
+    return MG.preflight(cfg, n_sources=len(sources), frame_hw=(h, w), chunk=chunk, cache_limits=(shard_io.FRAME_CACHE_CHUNKS, shard_io.MASK_CACHE_CHUNKS), recog_tokens=gh * gw, recog_dim=recog.DIM, n_params=n_params, device=device, n_eval=(cfg["n_g1"] + cfg["n_confirm"]) * len(sources), n_probe_total=cfg["n_probe"] * len(sources), feat_row_bytes=gh * gw * cfg["pca_dim"] * 2, disp_row_bytes=2 * (h // motion.CELL) * (w // motion.CELL))
+
+
+def run_preflight(cfg, sources, c, device):
+    ok, lines, summary = MG.preflight_report(c, *preflight_items(cfg, sources, device))
     for l in lines:
         log(l)
     return ok, summary
+
+
+def ram_fit(cfg, sources, c, device):
+    """ram_fn for Stage P: the expected host peak bytes of a loader setting during training,
+    from the same preflight as the run's with that setting's worker count. Stage P skips a row
+    only above the guard's hard ceiling and logs this beside the measured peak."""
+
+    def fn(setting):
+        host_fixed, stages_host, _ = preflight_items(dict(cfg, workers=setting["workers"]), sources, device)
+        hp, _ = MG.peak(host_fixed, {"train": stages_host["train"]})
+        return hp
+
+    return fn
 
 
 def main(argv=None):
@@ -569,6 +668,9 @@ def run(args, cfg, smoke, work, cache_dir, device, c, guard, t_start, sources, p
 
     with guard.stage("feature_cache"):
         cache, cache_info = feature_cache(cache_dir, sources, order, recognizer, device, cfg, guard, key)
+    with guard.stage("disp_cache"):
+        dkey = order_hash(order, {"shifts": hashlib.sha256(b"".join(np.ascontiguousarray(x).tobytes() for x in shifts)).hexdigest(), "motion": [motion.SEARCH, motion.CELL, motion.WIN, motion.STILL_SAD, motion.DISP_PENALTY], "motion_py": file_sha256(motion.__file__), "smoke": smoke, "sources": [s.name for s in sources]})
+        disp_path, disp_info = disp_cache(cache_dir, sources, order, shifts, device, cfg, guard, dkey)
     if device == "cuda":
         torch.cuda.empty_cache()
     try:
@@ -577,10 +679,22 @@ def run(args, cfg, smoke, work, cache_dir, device, c, guard, t_start, sources, p
         log("B3: per-channel std over %d rows %.4g..%.4g, %d dead channels, PCA explained variance %s -> %s" % (b3r["rows"], b3r["std_min"], b3r["std_max"], b3r["dead_channels"], b3r["pca_explained_var"], "pass" if b3r["pass"] else "FAIL"))
         if not b3r["pass"]:
             raise SystemExit("B3: dead PCA channels in the feature cache")
-        ctx = Ctx(cfg, sources, shifts, sp, rowmaps, cache, device, guard, smoke)
+        ctx = Ctx(cfg, sources, shifts, sp, rowmaps, cache, disp_path, device, guard, smoke)
+        with guard.stage("disp_check"):
+            disp_info["check"] = check_disp_cache(ctx, cfg["disp_check_batches"])
+        cache_info = dict(cache_info, disp_cache=disp_info)
         return run_training(args, cfg, smoke, work, device, c, guard, t_start, sources, pre, stage_b, check_lines, sp, oracle_rec, cache_info, b3r, ctx)
     finally:
         cache.close()
+
+
+def stagep_key(smoke, c):
+    """What Stage P's stored rows are keyed by: the code's inputs fingerprint, the config and
+    the memory caps (a row that ran out of RAM or VRAM under one cap says nothing about
+    another; review L4). A dirty tree's rows are never reused (its fingerprint doesn't describe
+    the code)."""
+    _, dirty, inputs, _ = provenance()
+    return {"inputs": inputs, "smoke": smoke, "ram_cap_bytes": c["ram_cap_bytes"], "vram_cap_bytes": c["vram_cap_bytes"], "dirty_run": time.time() if dirty else None}
 
 
 def run_training(args, cfg, smoke, work, device, c, guard, t_start, sources, pre, stage_b, check_lines, sp, oracle_rec, cache_info, b3r, ctx):
@@ -601,7 +715,7 @@ def run_training(args, cfg, smoke, work, device, c, guard, t_start, sources, pre
             cum = dict(cum, **over)
             rung_cfgs[name] = {k: v for k, v in cum.items() if k != "balance_motion"}
         with guard.stage("train"):
-            block = stagep.run_stage_p(base, ctx.make_trainer, lambda w, pin: ctx.loader(w, pin), ctx.val_batches, device, os.path.join(work, "stage_p"), log, stagep.SMOKE_COUNTS if smoke else stagep.FULL_COUNTS, est_fn=vram_estimate(cfg, sources, device), rung_cfgs=rung_cfgs)
+            block = stagep.run_stage_p(base, ctx.make_trainer, ctx.make_loader, ctx.val_batches, device, os.path.join(work, "stage_p"), log, stagep.SMOKE_COUNTS if smoke else stagep.FULL_COUNTS, est_fn=vram_estimate(cfg, sources, device), rung_cfgs=rung_cfgs, guard=guard, ram_fn=ram_fit(cfg, sources, c, device), inputs=stagep_key(smoke, c))
         proj = projection(block, cfg, len(rs))
         for n, p in proj.items():
             if p:
@@ -644,7 +758,10 @@ def run_training(args, cfg, smoke, work, device, c, guard, t_start, sources, pre
         os.remove(p)
         os.remove(p + ".done.json")
         log("deleted the feature cache %s" % p)
-    log("%s: done in %.1f s, peak RSS %.2f GB; ladder %s" % ("smoke" if smoke else "run", wall, guard.overall_peak / MG.GB, {n: r["outcome"] for n, r in state["records"].items()}))
+        os.remove(ctx.disp_path)
+        os.remove(ctx.disp_path + ".done.json")
+        log("deleted the displacement cache %s" % ctx.disp_path)
+    log("%s: done in %.1f s, peak private memory %.2f GB (%s), peak resident %.2f GB; ladder %s" % ("smoke" if smoke else "run", wall, guard.overall_peak / MG.GB, MG.PRIVATE_MEASURE, guard.overall_peak_rss / MG.GB, {n: r["outcome"] for n, r in state["records"].items()}))
     return 0
 
 

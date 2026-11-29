@@ -137,14 +137,27 @@ def motion_targets(clip, shifts):
     Returns rgb float [B, T, 3, H, W] in [0, 1], diff float [B, T, 3, H, W] (frame 0's is
     zero) in [-1, 1], disp float [B, T-1, 2, H/4, W/4] in px.
     """
+    x, diff, comp = motion_inputs(clip, shifts)
+    return x / 255.0, diff, displacements(x, comp)
+
+
+def motion_inputs(clip, shifts):
+    """The part of motion_targets every step needs: x float [B, T, 3, H, W] (0-255), diff (as
+    motion_targets) and comp (residuals')."""
     x = clip.float().permute(0, 1, 4, 2, 3).contiguous()
-    b, t, c, h, w = x.shape
     comp, res = residuals(x, shifts)
     diff = torch.cat([torch.zeros_like(x[:, :1]), res], 1) / 255.0
+    return x, diff, comp
+
+
+def displacements(x, comp):
+    """The block-match displacement targets of motion_targets: float [B, T-1, 2, H/4, W/4]. A
+    pair's value depends only on its two frames and their shift, so they can be computed once
+    per frame pair and cached (main.disp_cache; the loader then yields them)."""
+    b, t, c, h, w = x.shape
     cur = x[:, 1:].reshape(b * (t - 1), c, h, w)
     disp, _ = block_match(cur, comp.reshape(b * (t - 1), c, h, w))
-    disp = disp.reshape(b, t - 1, 2, h // CELL, w // CELL).float()
-    return x / 255.0, diff, disp
+    return disp.reshape(b, t - 1, 2, h // CELL, w // CELL).float()
 
 
 # --- M0, motion-only common-fate components ------------------------------------------------------
