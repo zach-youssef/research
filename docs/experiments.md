@@ -327,6 +327,12 @@ from the plan), and `## Notes`
   fingerprint that can't be computed must fail the run on a clean tree (a placeholder such as
   forty zeros is allowed only when the tree is dirty and the run is exploratory). A zeroed
   `inputs` on a clean tree is a bug: don't record it.
+- **Portable `run.sh`.** It runs under macOS's bash 3.2 as well as Linux bash and Git Bash
+  (on Windows). Under `set -u`, bash 3.2 fails on expanding an empty array: write
+  `${a[@]+"${a[@]}"}`. Run Python as `python -I -B -X utf8`: `-I` ignores every `PYTHON*`
+  variable, so `-B` (not `PYTHONDONTWRITEBYTECODE`) keeps `__pycache__` out of `src/`, which
+  would make the tree dirty, and `-X utf8` (not `PYTHONUTF8`) makes text IO UTF-8 on Windows
+  too, where it defaults to cp1252; open text files with `encoding="utf-8"` as well.
 - `./run.sh --smoke` finishes in under a minute on CPU with no downloads beyond the pinned
   requirements, writes only under `runs/<experiment>/smoke/` (never the committed results),
   and exits non-zero on failure. CI runs it for plans with `ci_smoke: true`.
