@@ -298,4 +298,4 @@ Area page: [areas/graphics.md](areas/graphics.md)
 | 2026-11-27-memory-token-toys | done | cherepanov2026recurrent#C1, cherepanov2026recurrent#C8, cherepanov2026recurrent#C12 | cherepanov2026recurrent#C1 inconclusive, cherepanov2026recurrent#C8 inconclusive, cherepanov2026recurrent#C12 supports |
 | 2026-11-27-sprite-grouping | done |  |  |
 | 2026-11-28-object-encoder | done | cheng2022masked#C12, delfosse2023continuity#C2, locatello2020slot#C10, seitzer2023bridging#C4, seitzer2023bridging#C9 | cheng2022masked#C12 inconclusive, delfosse2023continuity#C2 inconclusive, locatello2020slot#C10 inconclusive, seitzer2023bridging#C4 inconclusive, seitzer2023bridging#C9 inconclusive |
-| 2026-11-29-jowa-mspacman-borrow | proposed |  |  |
+| 2026-11-29-jowa-mspacman-borrow | approved |  |  |

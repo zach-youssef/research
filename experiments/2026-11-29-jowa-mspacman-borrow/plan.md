@@ -3,12 +3,12 @@ id: 2026-11-29-jowa-mspacman-borrow
 title: JOWA-150M on MsPacman with Berzerk's borrowed task embedding - full 18 actions vs MsPacman's 9-action mask vs MsPacman's own embedding, greedy, zero-shot
 claims: []
 assumptions: [cheng2025jointly#A1, cheng2025jointly#A3, cheng2025jointly#A5, cheng2025jointly#A6]
-status: proposed
+status: approved
 gpu: yes
 budget_wall_min: 320
 budget_downloads_mb: 40
 ci_smoke: true
-approved:
+approved: zach-youssef 2026-11-29
 ---
 
 # JOWA-150M on MsPacman with Berzerk's borrowed task embedding - full 18 actions vs MsPacman's 9-action mask vs MsPacman's own embedding, greedy, zero-shot
@@ -110,7 +110,7 @@ the same.)
 `JowaPolicy` takes the mask from `task_game` (`valid_actions="task_game"`), so it gets an
 explicit, required mask parameter, with no default:
 
-- **Recommended (a):** replace `valid_actions` with a required `mask_game`: `null` for all 18
+- **Recommended (a):** replace `valid_actions` with a required `mask_game`: `"atari_full"` for all 18
   actions (the old `"all"`) or one of upstream's `GAME_NAMES`, whose ALE minimal set
   (`LIMITED_ACTION_TO_FULL_ACTION[mask_game]`) is the mask; the old `"task_game"` is
   `mask_game=task_game`, written out. One keyword for one choice, and every call site says which
@@ -140,7 +140,7 @@ one `eval` block. The JOWA arms share every `JowaPolicy` setting except `task_ga
 
 | Arm | `task_game` (embedding) | mask | legal ALE actions |
 |---|---|---|---|
-| A `berzerk_full18` | Berzerk | all 18 (`mask_game=null`) | 0-17 |
+| A `berzerk_full18` | Berzerk | all 18 (`mask_game="atari_full"`) | 0-17 |
 | B `berzerk_mask9` | Berzerk | MsPacman (`mask_game="MsPacman"`) | 0, 2-9 |
 | C `mspacman_mask9` | MsPacman | MsPacman | 0, 2-9 |
 | R `random_full18` | none | all 18 | 0-17, uniform |
