@@ -3,12 +3,12 @@ id: 2026-11-28-object-encoder
 title: Unsupervised object discovery on crowded shmup frames (X4a) - where slot discovery breaks with 30-70 sprites, what motion, a frozen recognizer, slot count and masks buy, and a human-rated embedding atlas
 claims: [locatello2020slot#C10, seitzer2023bridging#C4, seitzer2023bridging#C9, delfosse2023continuity#C2, cheng2022masked#C12]
 assumptions: [locatello2020slot#A1, locatello2020slot#A2, locatello2020slot#A4, seitzer2023bridging#A2, seitzer2023bridging#A4, delfosse2023continuity#A1, delfosse2023continuity#A2, delfosse2023continuity#A3, delfosse2023continuity#A4, delfosse2023continuity#A5, delfosse2023continuity#A6, delfosse2023continuity#A7, cheng2022masked#A1, cheng2022masked#A2, cheng2022masked#A3]
-status: proposed
+status: approved
 gpu: yes
 budget_wall_min: 970
 budget_downloads_mb: 520
 ci_smoke: true
-approved:
+approved: Zoey 2026-11-28
 ---
 
 # Unsupervised object discovery on crowded shmup frames (X4a) - where slot discovery breaks with 30-70 sprites, what motion, a frozen recognizer, slot count and masks buy, and a human-rated embedding atlas
@@ -76,6 +76,16 @@ The tolerances are wide because the arms are short training runs on MPS, whose k
 bit-deterministic. The seed spread of B-full's 3 seeds is reported next to each difference.
 
 ## Method
+
+### Amendment at approval (2026-11-28, approved by the user)
+
+- The user approved this plan on 2026-11-28 with two changes. The A-role arm is dropped (it was
+  never in the frontmatter budget, so the budget keys are unchanged). Only Stages 0 and 1 run
+  now: the CPU checks, then the pilot with gate G1. The run stops after the pilot and reports,
+  whatever G1 says, and records Stage 0-1 results as partial and exploratory.
+- Stage 2 (the arms, the atlas and the GW baseline) is re-planned after the pilot around a
+  bigger game set, in a separate task. Until that re-plan is approved, the Stage 2 sections
+  below describe the design as proposed, not a run that will happen as written.
 
 ### Games: what trains and evaluates now, and what waits
 
@@ -170,10 +180,8 @@ bit-deterministic. The seed spread of B-full's 3 seeds is reported next to each 
 | B-sf10 | recognizer at x1.4 (896 -> 448 wide), patch 10 native px | 1 | resolution remedy |
 | B-full@K192 | B-full seed 0 evaluated with K raised to 192 at test time, no training ([[seitzer2023bridging#C10]], [[locatello2020slot#C4]]) | - | count remedy, eval only |
 | A-ref | B-full plus a mask loss: Hungarian matching of slot alpha masks to owner-plane visible-sprite masks (dice + BCE at stride 4), existence from alpha mass; categories never supervised | 1 | cheng2022masked#C12; what masks buy |
-| A-role (option) | A-ref plus a role cross-entropy head (weight 0.1) on gunbird (code, palette) roles from `roles_gunbird.json` | 1 | how much role supervision buys; **the user's keep-or-drop option** (Budget) |
 
-A-role is listed for the user's decision and is **not** in the frontmatter budget; if kept, it
-trains on the only role anchor, so its role readout uses a split disjoint in (code, palette).
+The A-role arm (a role-loss reference) was dropped by the user at approval (Amendment below).
 
 ### Stages and gates (where it breaks)
 
@@ -446,7 +454,6 @@ recorded in `results.json`), with its own `uv` environment and `gth cores fetch`
   - smoke runs and debugging while developing 30; margin 25.
   The reproduction's share is 450 min: the same full run once, without development and
   margin. The user's rating, about 40 min, is hers and not counted.
-- **Option A-role**: adds 45 min to the run and 45 to the reproduction (1,060 in total).
 - **Downloads, 520 MB.** The run's share is 260 MB: pip wheels for torch, numpy, scipy,
   scikit-learn, POT, pillow, zstandard and hypothesis for Python 3.9 on macOS arm64, about
   110 MB; DINOv2 ViT-S/14-reg weights and pinned hub code, about 90 MB; the harness's `uv`

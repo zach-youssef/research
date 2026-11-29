@@ -258,4 +258,4 @@
 | 2026-11-27-gw-couplings | abandoned | fickinger2022cross#C2, fickinger2022cross#C10 |  |
 | 2026-11-27-memory-token-toys | done | cherepanov2026recurrent#C1, cherepanov2026recurrent#C8, cherepanov2026recurrent#C12 | cherepanov2026recurrent#C1 inconclusive, cherepanov2026recurrent#C8 inconclusive, cherepanov2026recurrent#C12 supports |
 | 2026-11-27-sprite-grouping | done |  |  |
-| 2026-11-28-object-encoder | proposed | cheng2022masked#C12, delfosse2023continuity#C2, locatello2020slot#C10, seitzer2023bridging#C4, seitzer2023bridging#C9 |  |
+| 2026-11-28-object-encoder | approved | cheng2022masked#C12, delfosse2023continuity#C2, locatello2020slot#C10, seitzer2023bridging#C4, seitzer2023bridging#C9 |  |

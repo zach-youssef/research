@@ -185,5 +185,5 @@ better reconstruction target alone gives object grouping.
 ## Experiments
 
 <!-- kb:begin experiments -->
-- [2026-11-28-object-encoder](../../experiments/2026-11-28-object-encoder/plan.md) (proposed): tests C4, C9
+- [2026-11-28-object-encoder](../../experiments/2026-11-28-object-encoder/plan.md) (approved): tests C4, C9
 <!-- kb:end experiments -->
