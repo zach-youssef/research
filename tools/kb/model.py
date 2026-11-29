@@ -13,8 +13,8 @@ NOTE_KEYS = (
     "area", "area2", "status", "read",
 )
 # The research areas a note's `area` and `area2` name, as (slug, name), in the order of the
-# table in docs/knowledge-base.md ("Research areas"), which also gives each one's scope. A
-# test keeps the two equal.
+# table in docs/knowledge-base.md ("Research areas"). A test keeps the two, and AREA_SCOPES,
+# equal to the table.
 AREAS = (
     ("object-centric", "Object-centric representation"),
     ("segmentation", "Segmentation and tracking"),
@@ -36,6 +36,27 @@ AREAS = (
     ("graphics", "Graphics and neural rendering"),
 )
 AREA_SLUGS = tuple(slug for slug, _ in AREAS)
+# Each area's scope, the table's third column (the area index pages show it).
+AREA_SCOPES = {
+    "object-centric": "Slots, unsupervised object discovery and tracking, object and entity states for RL.",
+    "segmentation": "Image, video and motion segmentation, and promptable segmenters.",
+    "representation-learning": "Self-supervised and pretrained image and video encoders and tokenizers, in general and for RL and control.",
+    "world-models": "Learned generative or predictive models of environments, from video with or without actions.",
+    "model-based-rl": "Agents that learn or plan with a learned model: MuZero, Dreamer, TD-MPC and their kin.",
+    "memory": "Memory in agents and models, long context and its compression, sequence model architecture.",
+    "offline-in-context-rl": "RL from fixed datasets, return-conditioned sequence models, in-context and meta RL.",
+    "hierarchical-rl": "Options, manager-worker agents, subgoals, latent plans and skill abstractions.",
+    "exploration": "Exploration strategies, intrinsic motivation and task curricula.",
+    "generalization": "Zero-shot generalisation to new levels or variants, overfitting, robustness.",
+    "cross-domain-transfer": "Transfer across state and action spaces, morphologies and domains, cross-domain imitation, domain adaptation.",
+    "imitation-from-video": "Learning to act from action-free video: inverse dynamics, latent action models, video rewards.",
+    "game-agents": "One agent across many games or tasks, trained at scale from play data.",
+    "rl-algorithms": "Core model-free algorithms and theory, benchmarks, evaluation protocols and statistics.",
+    "llm-agents": "Language-model agents that act through prompts, memory and code, without weight updates.",
+    "audio-representation": "Audio and speech self-supervision, codecs and tokenizers, audio language models and generation.",
+    "audio-visual-agents": "Agents and environments that use sound alongside vision: audio-visual navigation, game sound.",
+    "graphics": "Rendering, sampling, avatars and Gaussian splatting.",
+}
 NOTE_SECTIONS = (
     "TL;DR", "Problem", "Method", "Assumptions", "Claims", "Implementation notes",
     "Limitations / open questions", "Related", "Experiments",

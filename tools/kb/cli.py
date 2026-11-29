@@ -24,7 +24,7 @@ def main(argv=None, root=None, out=None):
     pc = sub.add_parser("check", help="validate notes, topics and experiments")
     pc.add_argument("--base", default=DEFAULT_BASE,
                     help="the ref ids must stay stable against (default %s; `none` skips)" % DEFAULT_BASE)
-    pi = sub.add_parser("index", help="regenerate INDEX.md and the notes' Experiments blocks")
+    pi = sub.add_parser("index", help="regenerate INDEX.md, the area pages and the notes' Experiments blocks")
     pi.add_argument("--check", action="store_true", help="exit 1 when they are stale; write nothing")
     pn = sub.add_parser("new", help="scaffold a note or plan from templates/")
     pn.add_argument("kind", choices=("paper", "experiment"))
@@ -70,8 +70,8 @@ def main(argv=None, root=None, out=None):
                 print("stale: %s" % path, file=out)
             return 1 if changes else 0
         index.write(repo, changes)
-        for path, _ in changes:
-            print("wrote %s" % path, file=out)
+        for path, text in changes:
+            print("%s %s" % ("wrote" if text is not None else "removed", path), file=out)
         return 0
     if args.command == "search":
         if args.limit < 0:

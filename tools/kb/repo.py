@@ -9,6 +9,7 @@ from .model import EXPERIMENT_ID_RE, Note, Plan, Topic
 PAPERS_DIR = os.path.join("kb", "papers")
 TOPICS_DIR = os.path.join("kb", "topics")
 INDEX_PATH = os.path.join("kb", "INDEX.md")
+AREAS_DIR = os.path.join("kb", "areas")
 EXPERIMENTS_DIR = "experiments"
 TEMPLATES_DIR = "templates"
 REFERENCE_CSV = os.path.join("experiments", "_reference", "published-atari.csv")

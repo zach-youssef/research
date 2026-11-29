@@ -5,6 +5,8 @@
 
 ### Object-centric representation (`object-centric`)
 
+Area page: [areas/object-centric.md](areas/object-centric.md)
+
 | id | year | title | tags | status | TL;DR |
 |---|---|---|---|---|---|
 | aydemir2023self | 2023 | Self-supervised Object-Centric Learning for Videos | slot-attention, video, dinov2, slot-merging, token-drop, unsupervised-segmentation | read | SOLV: frozen DINOv2 features of a 5-frame clip (half the tokens dropped) go through slot attention, a temporal slot transformer, slot merging and an MLP broadcast decoder reconstructing the middle frame's features. FG-ARI 80.8 on MOVi-E (DINOSAUR 65.1), mIoU 45.32 on a YouTube-VIS 2019 subset. |
@@ -30,6 +32,8 @@
 
 ### Segmentation and tracking (`segmentation`)
 
+Area page: [areas/segmentation.md](areas/segmentation.md)
+
 | id | year | title | tags | status | TL;DR |
 |---|---|---|---|---|---|
 | cheng2022masked | 2022 | Masked-attention Mask Transformer for Universal Image Segmentation | segmentation, mask-classification, set-prediction, transformer, object-queries, hungarian-matching, detr | read | DETR-style mask classification whose decoder cross-attention is restricted to each query's previous mask. One architecture, trained per task, gets 57.8 PQ (COCO panoptic), 50.1 AP (instance), 57.7 mIoU (ADE20K) with Swin-L; R50 beats MaskFormer's 300-epoch result in 50 epochs. |
@@ -39,6 +43,8 @@
 | yang2021grouping | 2021 | Self-supervised Video Object Segmentation by Motion Grouping | motion-segmentation, optical-flow, slot-attention, self-supervised, video-object-segmentation, common-fate, unsupervised-object-discovery | read | Segments the moving object from a precomputed optical-flow frame alone, with a slot-attention-style binder (2 learnable queries) trained to reconstruct the flow as a mix of two layers. Reaches 68.3 J on DAVIS2016 without labels at 0.012 s per frame (flow excluded); only foreground vs background. |
 
 ### Visual representation learning (`representation-learning`)
+
+Area page: [areas/representation-learning.md](areas/representation-learning.md)
 
 | id | year | title | tags | status | TL;DR |
 |---|---|---|---|---|---|
@@ -63,6 +69,8 @@
 
 ### World models (`world-models`)
 
+Area page: [areas/world-models.md](areas/world-models.md)
+
 | id | year | title | tags | status | TL;DR |
 |---|---|---|---|---|---|
 | assran2025vjepa | 2025 | V-JEPA 2: Self-Supervised Video Models Enable Understanding, Prediction and Planning | world-model, jepa, latent-prediction, video, self-supervised, planning, robotics, action-conditioned, mpc | read | Stage 1 pretrains a ViT (up to 1B) with masked latent prediction on 1M+ hours of action-free video; stage 2 freezes it and trains a 300M action-conditioned predictor (V-JEPA 2-AC) on 62 h of Droid robot video. Plans by CEM on latent L1 to image goals, zero-shot on Franka arms; 16 s per action. |
@@ -72,6 +80,8 @@
 | wang2026audiovisual | 2026 | Audio-Visual World Models: Learning Physically Grounded Multisensory Dynamics | world-model, audio-visual, diffusion-transformer, binaural-audio, embodied-navigation, planning, simulation, action-conditioned | read | Defines an audio-visual world model (POMDP) and AVW-4k (30 h, Matterport3D/SoundSpaces 2.0, one ringtone). AV-CDiT (diffusion transformer, modality experts, 3-stage training) beats baselines and, as a lookahead planner, lifts a pretrained AV-Nav agent's SPL from 45.08 to 47.38. |
 
 ### Model-based RL and planning (`model-based-rl`)
+
+Area page: [areas/model-based-rl.md](areas/model-based-rl.md)
 
 | id | year | title | tags | status | TL;DR |
 |---|---|---|---|---|---|
@@ -86,6 +96,8 @@
 | ye2021mastering | 2021 | Mastering Atari Games with Limited Data | model-based-rl, muzero, efficientzero, mcts, sample-efficiency, atari, atari-100k, self-supervised, consistency-loss, value-prefix | read | EfficientZero adds three changes to MuZero Reanalyze: a SimSiam-style consistency loss between predicted and encoded next latent states, an LSTM "value prefix" in place of per-step rewards, and off- policy value correction. On Atari 100k it gets 194.3% mean and 109.0% median HNS (4 GPUs, 7 h). |
 
 ### Memory and sequence models (`memory`)
+
+Area page: [areas/memory.md](areas/memory.md)
 
 | id | year | title | tags | status | TL;DR |
 |---|---|---|---|---|---|
@@ -104,6 +116,8 @@
 
 ### Offline and in-context RL (`offline-in-context-rl`)
 
+Area page: [areas/offline-in-context-rl.md](areas/offline-in-context-rl.md)
+
 | id | year | title | tags | status | TL;DR |
 |---|---|---|---|---|---|
 | agarwal2020optimistic | 2020 | An Optimistic Perspective on Offline Reinforcement Learning | offline-rl, atari, dqn-replay, dataset, rem, benchmark | read | Releases the DQN Replay Dataset (5 DQN runs on each of 60 Atari games, 200M frames each) and shows offline QR-DQN and the new REM (random convex mixture of Q-heads) beat the fully trained online DQN on it. Table 2 fixes the Atari settings: sticky 0.25, skip 4, 84x84 grey, 108K cap. |
@@ -113,6 +127,8 @@
 | lee2022multigame | 2022 | Multi-Game Decision Transformers | reinforcement-learning, offline-rl, decision-transformer, multi-game, atari, scaling, transfer-learning, sequence-modeling | read | One decoder-only Decision Transformer (200M params) trained offline on mixed expert and non-expert DQN trajectories of 41 Atari games plays all of them at 126% human-normalized IQM (data: 101%), scales with model size, fine-tunes well to 5 held-out games, and beats BC, CQL and online C51. |
 
 ### Hierarchical RL and skills (`hierarchical-rl`)
+
+Area page: [areas/hierarchical-rl.md](areas/hierarchical-rl.md)
 
 | id | year | title | tags | status | TL;DR |
 |---|---|---|---|---|---|
@@ -126,6 +142,8 @@
 
 ### Exploration and curricula (`exploration`)
 
+Area page: [areas/exploration.md](areas/exploration.md)
+
 | id | year | title | tags | status | TL;DR |
 |---|---|---|---|---|---|
 | badia2020agent57 | 2020 | Agent57: Outperforming the Atari Human Benchmark | atari, reinforcement-learning, exploration, meta-controller, evaluation-protocol, human-normalized-score, benchmark, distributed-rl | read | Agent57 extends NGU with separate extrinsic and intrinsic Q-networks, a sliding-window UCB bandit that picks the exploration rate and discount per episode, and a longer backprop window; it is the first agent above the human baseline on all 57 Atari games (capped mean HNS 100%). |
@@ -133,6 +151,8 @@
 | zhang2026balanced | 2026 | A Balanced Data Diet: Addressing the Exploration Bottleneck in Mega-Scale RL for Robot Control | reinforcement-learning, curriculum-learning, task-sampling, exploration, massively-parallel-simulation, on-policy, robotics, sim-to-real | read | SGS samples each PPO episode's task configuration by a Beta-shaped score of its rolling success rate, peaking at moderate success; at 1M parallel envs it reaches 73% on 13-terrain quadruped locomotion (PLR 54%) and 70% on Franka nut-and-bolt (uniform 6%), and gains as envs grow where baselines stall. |
 
 ### Generalization and robustness (`generalization`)
+
+Area page: [areas/generalization.md](areas/generalization.md)
 
 | id | year | title | tags | status | TL;DR |
 |---|---|---|---|---|---|
@@ -142,6 +162,8 @@
 | mediratta2024generalization | 2024 | The Generalization Gap in Offline Reinforcement Learning | reinforcement-learning, offline-rl, behavioral-cloning, generalization, procgen, benchmark, zero-shot, decision-transformer | read | Procgen (16 games) and WebShop offline datasets for testing zero-shot generalization to new levels or instructions. Behavioral cloning beats BCQ, CQL, IQL, DT and BCT on unseen levels, all lag online PPO, and dataset diversity (levels), not size, shrinks the gap. |
 
 ### Cross-domain and cross-embodiment transfer (`cross-domain-transfer`)
+
+Area page: [areas/cross-domain-transfer.md](areas/cross-domain-transfer.md)
 
 | id | year | title | tags | status | TL;DR |
 |---|---|---|---|---|---|
@@ -166,6 +188,8 @@
 
 ### Imitation from video and latent actions (`imitation-from-video`)
 
+Area page: [areas/imitation-from-video.md](areas/imitation-from-video.md)
+
 | id | year | title | tags | status | TL;DR |
 |---|---|---|---|---|---|
 | baker2022video | 2022 | Video PreTraining (VPT): Learning to Act by Watching Unlabeled Online Videos | imitation-learning, inverse-dynamics, behavioral-cloning, pretraining, reinforcement-learning, minecraft, video, transformer, action-space | read | An IDM trained on ~2k h of labelled play pseudo-labels ~70k h of web Minecraft video; a 0.5B causal transformer is behaviour-cloned on it from 128x128 pixels with native 20 Hz keyboard+mouse, and BC then RL fine-tuning (PPG + KL to the prior) crafts a diamond pickaxe in 2.5% of 10-min episodes. |
@@ -174,6 +198,8 @@
 | ye2025latent | 2025 | Latent Action Pretraining From Videos | latent-actions, vision-language-action, robotics, vq-vae, pretraining, behavior-cloning, human-video, cross-embodiment, lapa | read | LAPA learns discrete latent actions between a frame and one a fixed window later (VQ-VAE, NSVQ), labels robot and human video with it, pretrains a 7B VLM to predict them, then swaps the head and fine-tunes on a small labelled set. It beats OpenVLA (50.1% vs 43.9%) on real tasks at ~1/30 the compute. |
 
 ### Generalist game agents (`game-agents`)
+
+Area page: [areas/game-agents.md](areas/game-agents.md)
 
 | id | year | title | tags | status | TL;DR |
 |---|---|---|---|---|---|
@@ -186,6 +212,8 @@
 
 ### RL algorithms and benchmarks (`rl-algorithms`)
 
+Area page: [areas/rl-algorithms.md](areas/rl-algorithms.md)
+
 | id | year | title | tags | status | TL;DR |
 |---|---|---|---|---|---|
 | agarwal2021deep | 2021 | Deep Reinforcement Learning at the Edge of the Statistical Precipice | evaluation, statistics, atari, benchmark, iqm, bootstrap | read | Shows that point estimates of mean or median normalised score from 3-10 runs are unreliable on Atari 100k, and recommends stratified-bootstrap CIs, performance profiles, IQM and optimality gap (the rliable library). It gives no emulator settings beyond sticky actions and no reference-score table. |
@@ -196,6 +224,8 @@
 
 ### LLM agents (`llm-agents`)
 
+Area page: [areas/llm-agents.md](areas/llm-agents.md)
+
 | id | year | title | tags | status | TL;DR |
 |---|---|---|---|---|---|
 | shinn2023reflexion | 2023 | Reflexion: Language Agents with Verbal Reinforcement Learning | llm-agents, self-reflection, episodic-memory, in-context-learning, no-weight-updates, alfworld, hotpotqa, code-generation, verbal-feedback | read | After a failed trial an LLM writes a verbal reflection from the trajectory and reward; the last 1-3 reflections sit in a text memory prepended to the next trial, with no weight updates. It beats ReAct/CoT baselines on ALFWorld (130/134 in 12 trials), HotpotQA and HumanEval (91%), not WebShop. |
@@ -204,6 +234,8 @@
 | zhao2024expel | 2024 | ExpeL: LLM Agents Are Experiential Learners | llm-agents, experience-memory, insight-extraction, retrieval, in-context-learning, no-weight-updates, transfer, alfworld, hotpotqa, webshop | read | An LLM agent gathers successes and failures on training tasks, distils them into a list of natural-language insights (ADD/EDIT/UPVOTE/DOWNVOTE) and keeps successful trajectories for retrieval; no weight updates. One attempt then beats ReAct on HotpotQA, ALFWorld, WebShop (39/59/41% vs 28/40/35%). |
 
 ### Audio representation and generation (`audio-representation`)
+
+Area page: [areas/audio-representation.md](areas/audio-representation.md)
 
 | id | year | title | tags | status | TL;DR |
 |---|---|---|---|---|---|
@@ -228,6 +260,8 @@
 
 ### Audio-visual agents (`audio-visual-agents`)
 
+Area page: [areas/audio-visual-agents.md](areas/audio-visual-agents.md)
+
 | id | year | title | tags | status | TL;DR |
 |---|---|---|---|---|---|
 | chen2020soundspaces | 2020 | SoundSpaces: Audio-Visual Navigation in 3D Environments | audio-visual, navigation, embodied-ai, reinforcement-learning, ppo, spectrogram, binaural, simulation, sound-generalization | read | Adds precomputed binaural room-acoustics renderings to Habitat (Replica, Matterport3D) and trains a PPO policy (separate CNNs on spectrogram and depth/RGB, concatenated into a GRU) to reach a sounding target. Audio plus vision beats vision-only point-goal navigation and tolerates GPS noise. |
@@ -242,6 +276,8 @@
 | silva2019dark | 2019 | Playing Games in the Dark: An approach for cross-modality transfer in reinforcement learning | audio, multimodal, cross-modality-transfer, zero-shot, vae, latent-representation, synthetic-sound, reinforcement-learning | read | Trains an associative multimodal VAE on (image, sound) pairs, learns a policy on the image latent only, then swaps in the sound encoder at test time for zero-shot "playing in the dark". On a Doppler-effect pendulum and a synthetic Space-Invaders-like game it beats an untrained agent; the sound is simulated, not recorded game audio. |
 
 ### Graphics and neural rendering (`graphics`)
+
+Area page: [areas/graphics.md](areas/graphics.md)
 
 | id | year | title | tags | status | TL;DR |
 |---|---|---|---|---|---|

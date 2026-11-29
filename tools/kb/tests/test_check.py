@@ -76,17 +76,19 @@ class FrontmatterRejectionTest(RepoTest):
 
     def test_area2_other_area_is_clean(self):
         self.edit(NOTE, "area2:\n", "area2: memory\n")
+        self.index()  # the memory area page now lists the note
         self.assertClean()
 
     def test_areas_match_docs(self):
-        """AREAS in model.py is the docs' Research areas table, in order."""
-        from kb.model import AREAS
+        """AREAS and AREA_SCOPES in model.py are the docs' Research areas table, in order."""
+        from kb.model import AREA_SCOPES, AREAS
         from kb.tests.helpers import REAL_ROOT
         with open(os.path.join(REAL_ROOT, "docs", "knowledge-base.md"), encoding="utf-8") as f:
             text = f.read()
         section = text.split("### Research areas\n", 1)[1].split("\n### ", 1)[0]
-        rows = re.findall(r"^\| `([a-z0-9-]+)` \| ([^|]+?) \| [^|]+ \|$", section, re.M)
-        self.assertEqual(rows, list(AREAS))
+        rows = re.findall(r"^\| `([a-z0-9-]+)` \| ([^|]+?) \| ([^|]+?) \|$", section, re.M)
+        self.assertEqual([r[:2] for r in rows], list(AREAS))
+        self.assertEqual({r[0]: r[2] for r in rows}, AREA_SCOPES)
 
     def test_title_heading(self):
         self.edit(NOTE, "# Jittered Grids: Fast Sampling", "# Jittered Grids: Faster Sampling")
