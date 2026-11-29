@@ -185,6 +185,19 @@ agreement and the evaluation's ms per step, and exits 1 when a torso's agreement
 95%. The CPU tests train the Nature torso to clone the expert and play it through
 `gth evaluate`; `check.sh --mps` runs the smoke on MPS.
 
+The smoke's 300 training steps don't settle the loss either (the CPU clone test's fragility,
+see "Testing" below), but its check doesn't depend on it: it gates on closed-loop agreement,
+not on a loss. Measured on MPS with `bc_settle` (2026-11-29, under the Mac GPU slot; the
+smoke's settings, batch 64, seeds 0-7, both torsos; peak RSS 0.6 GB):
+
+    PYTHONPATH=lib runs/gthbaselines/.venv/bin/python -m gthbaselines.bc_settle --out DIR \
+        --core-path LIB --device mps --torsos nature impala --steps 300 600 --seeds 8 --threads 1
+
+At 300 steps the second half still spikes (worst logged loss 0.072 for Nature, 0.097
+for IMPALA) while the final loss is at most 0.0035 and every run's agreement is 1.0; at 600
+steps the worst second-half loss is 0.0035 (Nature) and 0.0001 (IMPALA). So the smoke keeps
+300 steps, which its speed table is measured at, and its agreement check.
+
 Speed (Mac, M-series, torch 2.14.1, 84x84 gray, k = 4, 300 steps; training samples per
 second, warm-up included, measured by `bc_smoke` on 2,000 expert samples):
 
