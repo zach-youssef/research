@@ -205,10 +205,10 @@ def sync(device):
 
 
 def timed_steps(trainer, it, n, device, record=None, guard=None):
-    if guard is not None:
-        guard.check()
     """n training steps; per step (step s, data wait s, loss). The step time includes the data
     wait. guard: checked before every step (a trip raises MemoryCapExceeded)."""
+    if guard is not None:
+        guard.check()
     out = []
     for _ in range(n):
         if guard is not None:
@@ -294,10 +294,12 @@ def attempt(what, fn, guard=None, log=None):
             log("stage P: %s failed (%s): %s" % (what, status, msg))
             if status == "error":
                 log(traceback.format_exc())
-        gc.collect()
-        if status == "ram":
-            guard.recover(what)
-        return {"status": status, "error": msg}
+    # Collected and recovered outside the except block, once the exception and its traceback
+    # (which keep fn's frames, e.g. a trainer, alive) are released, so recovery measures honestly.
+    gc.collect()
+    if status == "ram":
+        guard.recover(what)
+    return {"status": status, "error": msg}
 
 
 def measure(name, setting, make_trainer, make_loader, device, n_warm, n_timed, smi_path=None, keep=None, vram_est=None, guard=None, log=None, test_cap=None, ram_est=None):
