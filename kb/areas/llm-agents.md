@@ -18,4 +18,4 @@ Primer: none yet.
 
 ## Experiments
 
-- none
+- [2026-11-29-memory-writer-bench](../../experiments/2026-11-29-memory-writer-bench/plan.md) (proposed): tests shinn2023reflexion#C1, shinn2023reflexion#C6, tan2025cradle#C4, zhao2024expel#C8

@@ -24,3 +24,4 @@ Primer: none yet.
 - [2026-11-24-jat-mac-smoke](../../experiments/2026-11-24-jat-mac-smoke/results.md): gallouedec2024jack#C4 inconclusive, gallouedec2024jack#C12 inconclusive
 - [2026-11-24-nitrogen-mac-smoke](../../experiments/2026-11-24-nitrogen-mac-smoke/results.md): magne2026nitrogen#C8 inconclusive
 - [2026-11-24-uitars-mac-smoke](../../experiments/2026-11-24-uitars-mac-smoke/results.md): wang2025gametars#C8 inconclusive
+- [2026-11-29-memory-writer-bench](../../experiments/2026-11-29-memory-writer-bench/plan.md) (proposed): tests tan2025cradle#C4
