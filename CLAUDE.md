@@ -13,7 +13,8 @@ Read the docs for the area you touch:
   doesn't cover. The saved searches and arXiv queries, and the scan log.
 - [docs/experiments.md](docs/experiments.md): before proposing, running or reviewing an
   experiment. Layout, `plan.md`, `results.json` (and its `eval` block), comparisons with
-  published numbers, reproducibility, budgets, the GPU slot.
+  published numbers, reproducibility, running on TheaterPC (Windows, CUDA), budgets, the GPU
+  slot.
 - [lib/gthbaselines/README.md](lib/gthbaselines/README.md): before changing the baseline
   policies for the harness's evaluation runner (GPL adapters such as JOWA), their pinned venv or
   `check.sh`, the check every commit touching them runs.

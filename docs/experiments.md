@@ -319,6 +319,8 @@ from the plan), and `## Notes`
   reproduces when every criterion's verdict is the same as the recorded one and each
   toleranced metric is within its tolerance. Then `git restore` the outputs and `git clean --
   experiments/<id>/figures/` (a rerun's new untracked figures aren't removed by restore).
+  An experiment that ran on TheaterPC is reproduced there, from a fresh clone of the same
+  bundle ("TheaterPC" below).
 - **Symlinked paths.** Call `run.sh` through a resolved path (`"$(cd <dir> && pwd -P)"/run.sh`),
   and write `run.sh` to resolve its own directory with `pwd -P` and the aggregation step to use
   `os.path.realpath`. `git rev-parse --show-toplevel` returns the real path, so a logical path
@@ -372,6 +374,40 @@ per check:
 ```
 or `- none (<why no check applies>)`. They aren't recorded in `results.json`: a failing
 check means there is no result to record.
+
+## TheaterPC (Windows, CUDA)
+
+TheaterPC is the Windows PC with an RTX 3080 that runs CUDA work: Git Bash, a non-admin user,
+experiments and caches under `D:\research\`. `2026-11-25-adaworld-shmup-latents` (plan.md
+"Compute", results.md "Reproduce") is a worked example.
+
+- **Clone from a bundle.** Commit on the Mac, `git bundle create` the branch, scp it over and
+  clone it at the commit into `D:\research\<slug>\run-<sha7>`, so the run is from a clean tree.
+  Copy `results.json`, `results.md`, `figures/` and `eval/` back to the worktree and check
+  `inputs` against HEAD before committing. The reproduction clones the same bundle into a fresh
+  `repro-<sha7>` with an empty `runs/`.
+- **Exit codes and waiting.** Over `ssh theaterpc` into Git Bash, `echo RUN_EXIT=\$?` inside
+  the cmd-quoted command string printed a literal `$?`: don't rely on `$` surviving the cmd
+  quoting. Have the remote command write its exit code to a file and wait by polling that
+  file, not the log: the log is buffered, and `dir` showed it at 0 bytes while the run was
+  going.
+- **Text encoding.** Windows Python defaults text IO to cp1252, and `-I` ignores `PYTHONUTF8`:
+  run Python with `-X utf8` and open text files with `encoding="utf-8"` (Reproducibility,
+  "Portable `run.sh`").
+- **Checkouts.** Git for Windows has git-lfs, which smudges LFS pointers whenever files are
+  checked out, a clone's checkout included: set `GIT_LFS_SKIP_SMUDGE=1` on clone and checkout
+  for a repo whose LFS objects aren't wanted. Clone with `core.autocrlf=false`
+  (`lib/gthbaselines/README.md`, "Windows and CUDA").
+- **uv.** Build venvs from an existing CPython with `python -m venv` (uv's own Python install
+  needs a junction a non-admin can't make) and install with uv. A `uv --offline` resolve, to see
+  whether the cache already holds CUDA torch, fails when any dependency (sympy, say) isn't
+  cached; its output still says whether `torch+cu128` itself is.
+- **PowerShell 5.1** (Windows' own, for `.ps1` scripts and commands outside Git Bash): `H` is
+  an alias of `Get-History`; an unquoted `a,b` is an array; a bare `--` passed through a
+  function is dropped (quote it, `'--'`); and a native command's non-zero exit doesn't stop a
+  script, so check `$LASTEXITCODE`.
+- **Leftovers.** A killed `gth` run leaves `gth-save-*` directories in
+  `C:\Users\claude\AppData\Local\Temp`; remove them after killing one.
 
 ## Budgets and the GPU
 
