@@ -254,7 +254,7 @@
 | 2026-11-24-nitrogen-mac-smoke | done | magne2026nitrogen#C8 | magne2026nitrogen#C8 inconclusive |
 | 2026-11-24-occam-hackatari-mac-smoke | done | delfosse2025intelligence#C8, delfosse2025intelligence#C9, delfosse2025intelligence#C11 | delfosse2025intelligence#C8 inconclusive, delfosse2025intelligence#C9 inconclusive, delfosse2025intelligence#C11 inconclusive |
 | 2026-11-24-uitars-mac-smoke | done | wang2025gametars#C8 | wang2025gametars#C8 inconclusive |
-| 2026-11-25-adaworld-shmup-latents | approved | gao2025adaworld#C3, jiang2026olaf#C4 |  |
+| 2026-11-25-adaworld-shmup-latents | done | gao2025adaworld#C3, jiang2026olaf#C4 | gao2025adaworld#C3 inconclusive, jiang2026olaf#C4 inconclusive |
 | 2026-11-27-gw-couplings | abandoned | fickinger2022cross#C2, fickinger2022cross#C10 |  |
 | 2026-11-27-memory-token-toys | done | cherepanov2026recurrent#C1, cherepanov2026recurrent#C8, cherepanov2026recurrent#C12 | cherepanov2026recurrent#C1 inconclusive, cherepanov2026recurrent#C8 inconclusive, cherepanov2026recurrent#C12 supports |
 | 2026-11-27-sprite-grouping | done |  |  |

@@ -95,5 +95,5 @@ AdaWorld (0.625 vs 0.482 and 0.590 vs 0.500), as does pose error after LoRA adap
 ## Experiments
 
 <!-- kb:begin experiments -->
-- [2026-11-25-adaworld-shmup-latents](../../experiments/2026-11-25-adaworld-shmup-latents/plan.md) (approved): tests C4
+- [2026-11-25-adaworld-shmup-latents](../../experiments/2026-11-25-adaworld-shmup-latents/results.md): C4 inconclusive
 <!-- kb:end experiments -->

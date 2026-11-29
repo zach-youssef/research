@@ -3,7 +3,7 @@ id: 2026-11-25-adaworld-shmup-latents
 title: Do the released AdaWorld latent actions encode shmup actions within a game and transfer across shmups?
 claims: [gao2025adaworld#C3, jiang2026olaf#C4]
 assumptions: [gao2025adaworld#A1, gao2025adaworld#A2, gao2025adaworld#A9, gao2025adaworld#A10, jiang2026olaf#A1, jiang2026olaf#A2, jiang2026olaf#A5, jiang2026olaf#A6]
-status: approved
+status: done
 gpu: yes
 budget_wall_min: 200
 budget_downloads_mb: 3500
