@@ -87,6 +87,28 @@ bit-deterministic. The seed spread of B-full's 3 seeds is reported next to each 
   bigger game set, in a separate task. Until that re-plan is approved, the Stage 2 sections
   below describe the design as proposed, not a run that will happen as written.
 
+### Amendment: machine and memory safeguards (2026-11-29, the user's direction)
+
+- The first full run took the 16 GB Mac down at the start of the pilot. The user's direction
+  (2026-11-29): "yeah mac's fine, move X4a to the PC since it doesn't fit here. But add some
+  memory size safeguards before you run it". Stages 0-1 therefore run on TheaterPC (RTX 3080
+  10 GB, 32 GB RAM, Windows, Git Bash) inside the supervisor's TheaterPC GPU slot, and the Mac
+  runs `--smoke` only. Where the plan says MPS or the Mac GPU, read CUDA on TheaterPC.
+- The environment moves with the machine: Python 3.12, torch 2.10.0 (CUDA 12.8 wheels on the
+  PC), numpy 2.4.1 and scikit-learn 1.9.1 (`requirements.txt`), installed with uv.
+- Memory safeguards, before any non-smoke run: caps computed from the machine (50% of RAM; on
+  CUDA 85% of VRAM and no more than is free at start, as the allocator's per-process cap),
+  logged, with override flags; a preflight that refuses to start when the expected bytes of the
+  large allocations exceed a cap; a runtime guard that stops the run cleanly (checkpoint,
+  message, non-zero exit) when the resident set of the run and its loader workers passes the
+  RAM cap; the feature cache read from disk one batch at a time, never held in RAM; and
+  finite checks that fail the run on any non-finite recognizer feature or PCA projection. Peak
+  RAM and VRAM per stage are recorded in `results.json` `env.memory`. A check
+  (`check_memguard`) shows the preflight and the guard each stop a smoke-sized run.
+- Nothing else changes: the hypothesis, claims, criteria, gates, metrics, tolerances, seeds and
+  budget keys are as approved. Re-downloading the packages and the DINOv2 weights on the PC
+  falls within `budget_downloads_mb`.
+
 ### Games: what trains and evaluates now, and what waits
 
 - **Train and auto-evaluate: gunbird and s1945 (Psikyo)**, the only games with owner-plane
