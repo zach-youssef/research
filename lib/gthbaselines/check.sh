@@ -104,6 +104,7 @@ if [ "$MODE" = mps ]; then
   for precision in float32 bfloat16_autocast; do
     "$PY" -m gthbaselines.jowa_smoke --out "$RUNS/smoke-mps-$precision-$(date +%Y%m%dT%H%M%S)" \
       --jowa-dir "$RUNS/JOWA" --weights-dir "$WEIGHTS" --core-path "$TESTCORE" \
-      --size JOWA_40M --device mps --precision "$precision" --steps 200 --threads 1
+      --size JOWA_40M --device mps --precision "$precision" --planning greedy --steps 200 \
+      --threads 1
   done
 fi

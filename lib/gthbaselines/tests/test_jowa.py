@@ -3,6 +3,7 @@ refusals, the policy with the real JOWA-40M weights on the CPU, and the testcore
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 from pathlib import Path
@@ -62,7 +63,7 @@ def play(policy: JowaPolicy, seed: int, obs: list[np.ndarray]) -> list[int]:
     "changes, message",
     [
         ({"size": "JOWA_70M"}, "size must be one of"),
-        ({"device": "cuda"}, "device must be one of"),
+        ({"device": "tpu"}, "device must be one of"),
         ({"planning": "mcts"}, "planning must be one of"),
         ({"valid_actions": "minimal"}, "valid_actions must be one of"),
         ({"threads": 0}, "threads must be"),
@@ -188,6 +189,15 @@ def test_bfloat16_autocast_plays() -> None:
     assert all(0 <= a < ATARI_ACTIONS for a in actions)
 
 
+def test_cuda_is_refused_without_cuda() -> None:
+    import torch
+
+    if torch.cuda.is_available():
+        pytest.skip("CUDA available: check.sh --cuda runs the JOWA smokes on it")
+    with pytest.raises(ValueError, match="torch reports CUDA unavailable"):
+        JowaPolicy(**kwargs(device="cuda"))
+
+
 def test_only_the_newest_frame_counts(greedy: JowaPolicy) -> None:
     obs = frames(2, 6)
     first = play(greedy, 0, obs)
@@ -232,23 +242,73 @@ def test_reset_refuses_flat_actions() -> None:
         policy.reset(0, GameInfo("testcore", 144, ("shot",)))
 
 
+def smoke_argv(out: Path, *planning: str, steps: int = 50) -> list[str]:
+    return [
+        "--out", str(out),
+        "--jowa-dir", env("GTHB_JOWA_DIR"),
+        "--weights-dir", env("GTHB_JOWA_WEIGHTS"),
+        "--core-path", env("GTHB_TESTCORE"),
+        "--size", "JOWA_40M",
+        "--device", "cpu",
+        "--precision", "float32",
+        *planning,
+        "--steps", str(steps),
+        "--threads", "2",
+    ]  # fmt: skip
+
+
 def test_testcore_smoke(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    status = jowa_smoke.main(
-        [
-            "--out", str(tmp_path / "smoke"),
-            "--jowa-dir", env("GTHB_JOWA_DIR"),
-            "--weights-dir", env("GTHB_JOWA_WEIGHTS"),
-            "--core-path", env("GTHB_TESTCORE"),
-            "--size", "JOWA_40M",
-            "--device", "cpu",
-            "--precision", "float32",
-            "--steps", "50",
-            "--threads", "2",
-        ]
-    )
+    status = jowa_smoke.main(smoke_argv(tmp_path / "smoke", "--planning", "greedy"))
     assert status == 0
     summary = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
     assert summary["checked"] and summary["truncated"] and summary["steps"] > 40
     assert summary["policy_id"].startswith("jowa-40m-greedy-ctx8-eps0.001-taskAssault")
     protocol = (tmp_path / "smoke" / "protocol.toml").read_text(encoding="utf-8")
     assert 'action_set = "atari_full"' in protocol and "frameskip = 4" in protocol
+
+
+@pytest.mark.parametrize(
+    "planning",
+    [
+        ["--planning", "greedy", "--beam-width", "2"],
+        ["--planning", "greedy", "--horizon", "0"],
+        ["--planning", "greedy", "--beam-width", "2", "--horizon", "2"],
+        ["--planning", "beam_search"],
+        ["--planning", "beam_search", "--beam-width", "2"],
+        ["--planning", "beam_search", "--horizon", "2"],
+    ],
+)
+def test_smoke_refuses_beam_flags_that_do_not_match_the_planning(
+    tmp_path: Path, planning: list[str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    with pytest.raises(SystemExit) as exit_:
+        jowa_smoke.main(smoke_argv(tmp_path / "smoke", *planning))
+    assert exit_.value.code == 2
+    assert "--beam-width and --horizon go with --planning beam_search" in capsys.readouterr().err
+    assert not (tmp_path / "smoke").exists()  # refused before writing anything
+
+
+def test_smoke_policy_kwargs_follow_the_planning() -> None:
+    def args(**changes: object) -> argparse.Namespace:
+        base = {"jowa_dir": "J", "weights_dir": "W", "size": "JOWA_40M", "device": "cpu"}
+        base |= {"precision": "float32", "threads": 1, "beam_width": None, "horizon": None}
+        return argparse.Namespace(**(base | changes))
+
+    greedy = jowa_smoke.policy_kwargs(args(planning="greedy"))
+    assert greedy["planning"] == "greedy" and greedy["valid_actions"] == "all"
+    assert "beam_width" not in greedy and "horizon" not in greedy
+    beam = jowa_smoke.policy_kwargs(args(planning="beam_search", beam_width=3, horizon=2))
+    assert beam["planning"] == "beam_search" and beam["valid_actions"] == "task_game"
+    assert (beam["beam_width"], beam["horizon"]) == (3, 2)
+
+
+def test_testcore_smoke_beam_search(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    argv = smoke_argv(
+        tmp_path / "smoke",
+        *["--planning", "beam_search", "--beam-width", "2", "--horizon", "2"],
+        steps=6,
+    )
+    assert jowa_smoke.main(argv) == 0
+    summary = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    assert summary["checked"] and summary["planning"] == "beam_search"
+    assert summary["policy_id"].startswith("jowa-40m-beam2x2-ctx8-eps0.001-taskAssault-task_game")

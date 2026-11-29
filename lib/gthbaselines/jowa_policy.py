@@ -25,7 +25,8 @@ What the policy does per step, as upstream's ``Agent.act`` and ``AgentEnv.step``
 Precision: upstream evaluates under ``torch.cuda.amp.autocast(dtype=bfloat16)``
 (``config/eval.yaml``), which is bfloat16 on CUDA and a no-op elsewhere; ``precision`` makes
 the choice explicit on every device: ``bfloat16_autocast`` (``torch.autocast`` on the
-policy's device: on the CPU and MPS the tokenizer runs in bfloat16, checked) or ``float32``.
+policy's device: on CUDA that is upstream's autocast; on the CPU and MPS the tokenizer runs in
+bfloat16, checked) or ``float32``.
 
 The Q heads' dropout (p = 0.01) stays active in upstream's evaluation, so its greedy action
 is stochastic; ``q_dropout="upstream"`` keeps that, with torch's generator seeded at each
@@ -51,7 +52,7 @@ ATARI_ACTIONS = 18
 PLANNING = ("greedy", "beam_search")
 VALID_ACTIONS = ("all", "task_game")
 Q_DROPOUT = ("upstream", "off")
-DEVICES = ("cpu", "mps")
+DEVICES = ("cpu", "mps", "cuda")
 PRECISIONS = ("bfloat16_autocast", "float32")
 
 
@@ -64,7 +65,8 @@ class JowaPolicy:
         jowa_dir: a clone of github.com/CJReinforce/JOWA at `_jowa_upstream.JOWA_COMMIT`.
         weights_dir: holds ``tokenizer.pt`` and ``<size>.pt`` (`jowa_weights`).
         size: ``JOWA_40M`` or ``JOWA_150M``.
-        device: ``cpu`` or ``mps`` (MPS needs the Mac GPU slot).
+        device: ``cpu``, ``mps`` (needs the Mac GPU slot) or ``cuda`` (TheaterPC, needs its
+            GPU slot).
         precision: ``bfloat16_autocast`` (upstream's, on CUDA) or ``float32``.
         threads: torch's CPU threads in this process (`torch.set_num_threads`); with
             ``--jobs N`` the processes share the cores.
@@ -137,6 +139,11 @@ class JowaPolicy:
 
         if device == "mps" and not torch.backends.mps.is_available():
             raise ValueError("device 'mps': torch reports MPS unavailable")
+        if device == "cuda" and not torch.cuda.is_available():
+            raise ValueError(
+                "device 'cuda': torch reports CUDA unavailable (a CPU-only torch build, or no"
+                " usable GPU and driver)"
+            )
         torch.set_num_threads(threads)
         jowa = Path(jowa_dir)
         _jowa_upstream.install(jowa)

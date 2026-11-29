@@ -38,7 +38,7 @@ what is played. The values that reproduce upstream's evaluation:
 | `q_dropout` | `upstream` (the Q heads' dropout is live at evaluation) | `off` (deterministic heads) |
 | `planning` | `beam_search`, with `beam_width` and `horizon` from `eval/JOWA_<size>_raw_scores.json` (it needs `valid_actions="task_game"`: upstream's world model plans over the minimal set only) | `greedy` |
 | `precision` | `bfloat16_autocast` (upstream's `torch.cuda.amp.autocast`, bfloat16 on CUDA, a no-op elsewhere) | `float32`; `bfloat16_autocast` runs `torch.autocast` on the device (works on the CPU and MPS) |
-| `device`, `threads` | | `cpu` or `mps`; torch's CPU threads |
+| `device`, `threads` | | `cpu`, `mps` or `cuda` (refused when torch reports it unavailable); torch's CPU threads |
 
 Observations: 84x84 gray, max-pooled, frame skip 4, and actions: ALE's 18 (`act` returns
 ALE action numbers, and the runner maps them onto the pad with `GameConfig.from_atari`), so
@@ -69,7 +69,9 @@ Fetch the weights (151 MB for the tokenizer and 40M, plus 511 MB for 150M):
     PYTHONPATH=lib runs/gthbaselines/.venv/bin/python -m gthbaselines.jowa_weights ~/.cache/jowa JOWA_40M
 
 `jowa_smoke.py` runs `gth evaluate` on the harness's test core under the `jowa2025` protocol
-(only the game, episode length and count changed), as the end-to-end check.
+(only the game, episode length and count changed), as the end-to-end check, greedy over all 18
+actions or (`--planning beam_search --beam-width W --horizon H`) beam search over Assault's
+minimal set.
 
 ## BC-CNN (`bc_cnn.BcCnnPolicy`)
 
@@ -199,8 +201,10 @@ repeatable, and the trainer's refusals. `--mps` also runs the BC-CNN smoke on MP
 The JOWA tests (`tests/`) check the weights' hashes, loading upstream JOWA, the argument refusals,
 and the real JOWA-40M on the CPU: the same actions as upstream's own `Agent.act` loop,
 determinism, the seeded epsilon and dropout draws, the action mask, the sliding
-context, beam search, bfloat16 autocast, and the testcore smoke through `gth evaluate`.
-`--mps` runs the JOWA smoke on MPS in both precisions.
+context, beam search, bfloat16 autocast, and the testcore smoke through `gth evaluate`
+(greedy, and a few steps of beam search, with the smoke's refusals of mismatched beam flags).
+`--mps` runs the JOWA smoke on MPS in both precisions. Without CUDA, a test checks that
+`device="cuda"` is refused.
 
 To move a pin: change `JOWA_COMMIT` in both `check.sh` and `_jowa_upstream.py`, or
 `HARNESS_COMMIT` in `check.sh`, and rerun `check.sh`. To change a dependency, edit the direct

@@ -1,15 +1,18 @@
 """The JOWA adapter's smoke run: ``gth evaluate`` on the harness's test core under jowa2025.
 
     python -m gthbaselines.jowa_smoke --out DIR --jowa-dir J --weights-dir W --core-path LIB \\
-        --size JOWA_40M --device cpu --precision float32 --steps 200 --threads 4
+        --size JOWA_40M --device cpu --precision float32 --planning greedy --steps 200 --threads 4
+
+``--planning beam_search --beam-width W --horizon H`` plans with upstream's beam search instead
+(over Assault's minimal set, which beam search needs).
 
 The protocol is the harness's ``jowa2025`` preset with only what the test core needs changed:
 the game (``testcore``), a cap of ``--steps`` agent steps, and one episode. The ``atari_full``
 action set (the runner maps JOWA's ALE actions onto the pad), frame skip, max-pool, 84x84 gray
 area-resized observations, sticky actions and no-ops stay jowa2025's. The test core isn't an
 Atari game, so the run checks plumbing (loading, the observation path, the action map, the
-results files), not play: the task embedding and mask are Assault's, with all 18 actions
-valid.
+results files), not play: the task embedding is Assault's, with all 18 actions valid
+(greedy) or Assault's minimal set (beam search).
 
 It writes DIR/data (the test core's content and stand-in BIOS, as the harness's
 tests/conftest.py writes them), DIR/protocol.toml and DIR/results (the run), and prints one
@@ -71,11 +74,16 @@ def policy_kwargs(args: argparse.Namespace) -> dict[str, object]:
         "precision": args.precision,
         "threads": args.threads,
         "task_game": "Assault",
-        "valid_actions": "all",
+        "valid_actions": "all" if args.planning == "greedy" else "task_game",
         "context_steps": 8,
         "epsilon": 0.001,
         "q_dropout": "upstream",
-        "planning": "greedy",
+        "planning": args.planning,
+        **(
+            {"beam_width": args.beam_width, "horizon": args.horizon}
+            if args.planning == "beam_search"
+            else {}
+        ),
     }
 
 
@@ -88,9 +96,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--size", required=True)
     parser.add_argument("--device", required=True)
     parser.add_argument("--precision", required=True)
+    parser.add_argument("--planning", choices=("greedy", "beam_search"), required=True)
+    parser.add_argument("--beam-width", type=int, help="beam_search only")
+    parser.add_argument("--horizon", type=int, help="beam_search only")
     parser.add_argument("--steps", type=int, required=True)
     parser.add_argument("--threads", type=int, required=True)
     args = parser.parse_args(argv)
+    beam = (args.beam_width, args.horizon)
+    if (beam != (None, None)) if args.planning == "greedy" else (None in beam):
+        parser.error("--beam-width and --horizon go with --planning beam_search, and only with it")
 
     from gtharness.cli import main as gth
     from gtharness.evaluate import check_results
@@ -128,7 +142,8 @@ def main(argv: list[str] | None = None) -> int:
         json.dumps(
             {
                 "device": args.device,
-        "precision": args.precision,
+                "precision": args.precision,
+                "planning": args.planning,
                 "size": args.size,
                 "policy_id": episode["policy_id"],
                 "score": episode["score"],
