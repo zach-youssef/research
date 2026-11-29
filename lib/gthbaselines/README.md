@@ -64,6 +64,15 @@ forward hook) but is slower than float32 on both Mac devices; it matches upstrea
 which is what the PC (CUDA) runs should use. Beam search costs one world-model rollout per beam and step (1-2 s a
 step on the Mac, the `2026-11-24-jowa-mac-smoke` experiment), so it's for the PC.
 
+On TheaterPC (RTX 3080, `check.sh --cuda`'s smokes, 2026-11-28): greedy 24.4 ms a step in
+`float32` and 32.4 ms in `bfloat16_autocast` (199 steps); beam search with 2 beams and horizon
+2 in `bfloat16_autocast`, 989 ms a step.
+
+Attention: upstream's CUDA evaluation ran with flash-attn, which isn't in either venv here, so
+JOWA prints "using slow attention" and takes its masked-attention path on every device. The
+results are close to the flash path's but not bit-identical, so CUDA runs here aren't exact
+reproductions of upstream's numerics.
+
 Fetch the weights (151 MB for the tokenizer and 40M, plus 511 MB for 150M):
 
     PYTHONPATH=lib runs/gthbaselines/.venv/bin/python -m gthbaselines.jowa_weights ~/.cache/jowa JOWA_40M
@@ -184,13 +193,17 @@ The research repo has no CI, so `check.sh` is the check: run it on every commit 
 
     lib/gthbaselines/check.sh           # set up if needed, then the CPU tests (~50 s once set up)
     lib/gthbaselines/check.sh --mps     # also the testcore smokes on MPS: needs the Mac GPU slot
+    lib/gthbaselines/check.sh --cuda    # also the JOWA smokes on CUDA: Windows, TheaterPC's GPU slot
     lib/gthbaselines/check.sh --setup   # set up only
 
 It builds everything under the git-ignored `runs/gthbaselines/`: a pinned uv, the venv from
-`requirements.txt` (rebuilt when the file changes), upstream JOWA and the harness at their
-pinned commits (`GTH_HARNESS_URL` overrides the harness's remote, for a local clone), the
-harness's extension module and test core. It fetches the tokenizer and JOWA-40M into
-`$JOWA_WEIGHTS_DIR` when missing. The first run takes about 10 minutes and 1.5 GB.
+`requirements.txt` on macOS or `requirements-windows-cuda.txt` on Windows (rebuilt when the
+file changes), upstream JOWA and the harness at their pinned commits (`GTH_HARNESS_URL`
+overrides the harness's remote, for a local clone), the harness's extension module and test
+core. It fetches the tokenizer and JOWA-40M into `$JOWA_WEIGHTS_DIR` when missing. The first
+run takes about 10 minutes and 1.5 GB on macOS (more on Windows, where CUDA torch's wheel
+alone is about 2 GB; see "Windows and CUDA" below). `--cuda` is refused on macOS, and `--mps`
+on Windows.
 
 The BC-CNN tests check the mask, the Atari table against the harness's
 `GameConfig.from_atari`, both torsos' shapes, checkpoints, the policy's refusals, masking,
@@ -204,8 +217,27 @@ determinism, the seeded epsilon and dropout draws, the action mask, the sliding
 context, beam search, bfloat16 autocast, and the testcore smoke through `gth evaluate`
 (greedy, and a few steps of beam search, with the smoke's refusals of mismatched beam flags).
 `--mps` runs the JOWA smoke on MPS in both precisions. Without CUDA, a test checks that
-`device="cuda"` is refused.
+`device="cuda"` is refused; `--cuda` runs the JOWA smoke on CUDA, greedy in both precisions and
+beam search (2 beams, horizon 2) in bfloat16 autocast.
 
 To move a pin: change `JOWA_COMMIT` in both `check.sh` and `_jowa_upstream.py`, or
 `HARNESS_COMMIT` in `check.sh`, and rerun `check.sh`. To change a dependency, edit the direct
-list in `requirements.txt`'s header and regenerate it with the command written there.
+list in `requirements.txt`'s header and regenerate it, then `requirements-windows-cuda.txt`,
+with the commands written in their headers.
+
+### Windows and CUDA (TheaterPC)
+
+`check.sh` also runs in Git Bash on Windows, where the venv is `requirements-windows-cuda.txt`'s:
+the same pins with torch's cu130 build (about 2 GB) and the torchvision that index has. It needs
+`GTHB_PYTHON`, a CPython 3.12 `python.exe`, because a non-admin can't use the junction uv's own
+Python install makes (os error 448); on TheaterPC that interpreter's path is in
+`D:\research\tools\python312.txt` (`D:\research\tools\setup.ps1` installs it, with uv and Rust).
+Check the repo out with `core.autocrlf=false` (Git for Windows defaults it to true, and bash
+can't run a CRLF `check.sh`), and set `JOWA_WEIGHTS_DIR` to a directory on D: there.
+
+    GTHB_PYTHON="$(cat /d/research/tools/python312.txt)" JOWA_WEIGHTS_DIR=D:/research/jowa \
+        lib/gthbaselines/check.sh --cuda
+
+Known on Windows (2026-11-28, open): the BC-CNN test that clones the testcore expert on the CPU
+(`test_nature_clones_the_expert_and_plays_through_gth_evaluate`) ends at loss 0.34, not under
+0.05 as on the Mac, so `--cuda` stops before its smokes there.
