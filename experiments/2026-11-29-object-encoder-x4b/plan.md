@@ -5,7 +5,7 @@ claims: [locatello2020slot#C10, seitzer2023bridging#C4, seitzer2023bridging#C9, 
 assumptions: [locatello2020slot#A1, locatello2020slot#A2, locatello2020slot#A4, seitzer2023bridging#A2, seitzer2023bridging#A4, delfosse2023continuity#A1, delfosse2023continuity#A2, delfosse2023continuity#A3, delfosse2023continuity#A4, delfosse2023continuity#A5, delfosse2023continuity#A6, delfosse2023continuity#A7, cheng2022masked#A1, cheng2022masked#A2, cheng2022masked#A3, fan2024adaptive#A1, fan2024adaptive#A2, fan2024adaptive#A3, fan2024adaptive#A4, fan2024adaptive#A5, fan2024adaptive#A6]
 status: proposed
 gpu: yes
-budget_wall_min: 470
+budget_wall_min: 510
 budget_downloads_mb: 150
 ci_smoke: true
 approved:
@@ -23,12 +23,30 @@ same vector after slot attention (mean pairwise cosine 0.9994), the alpha logits
 slots by about 1e-3, and in 100-150 training steps no single change (schedule, slot init, K,
 decoder position encoding, recognizer features as the input) breaks the symmetry on the CPU.
 X4a's pilot ran only 115 steps, with a warm-up that jumped from 4e-6 to 4e-4 at step 10 and a
-cosine decay to zero by step 115, against the 100k-500k steps of the published recipes. Expected:
+cosine decay to zero by step 115, against the 100k-500k steps of the published recipes.
+
+**No implementation bug was found** (Method, "Background: the bug check", exploratory). An
+independent Slot Attention (Locatello et al. 2020, Algorithm 1) and MLP broadcast decoder,
+written without X4a's code and loaded with matched weights, agree with X4a's SlotAttention,
+chunked decoder and whole model + losses on every output, attention map, alpha and parameter
+gradient (136 comparisons in float64, none off by more than 1e-5 relative); the pipeline
+outside the model (frames, diff maps, targets, feature-target layout and ids, optimizer
+coverage, schedule) is consistent. In a known-answer test X4a's own encoder, Slot Attention,
+learned per-slot init and decoder, trained on synthetic sprites, start in the same symmetric
+state (slot cosine 0.98, `spread_slot` 0.004) and leave it within 1,500 steps (2 min of CPU),
+ending at FG-ARI 0.62 and object recall 0.80. So identical slots at initialisation are the normal
+starting state of this code, and X4a's 115 steps were far too few to leave it. The check also
+measured a design hazard that the ladder now addresses: at X4a's init the motion L1 term
+carries about 70x the gradient of the feature and pixel terms, and the global gradient norm
+(11.9) is clipped to 1, so the reconstruction terms that drive separation get about 1/12 of
+their gradient (H6, rung R1 under D5).
+
+Expected:
 
 - (i) **Length is necessary but not sufficient.** X4a's recipe with only the schedule fixed and
   about 4x the steps (rung R0) still collapses; the recipe moved toward DINOSAUR's and
-  VideoSAUR's (shared sampled slot init, a smooth decoder position code, frozen recognizer
-  features as the slot-attention input, rungs R1-R2) leaves the collapsed state and passes
+  VideoSAUR's (a smooth decoder position code and a balanced motion term, then frozen recognizer
+  features as the slot-attention input, rungs R1-R2; the slot init per D2) leaves the collapsed state and passes
   G1-style gates within about 45 min of GPU per rung.
 - (ii) **K=128 is not the cause of the collapse** (K=32 collapses the same way on the CPU), but it
   is the dominant cost (the per-slot decoder runs at K x 4,480 positions), so K=32 (rung R3)
@@ -112,7 +130,7 @@ collapse hypothesis it raises.
 | K and token count | K = 128 over 4,480 tokens | K = 6-24 over 196-784 tokens; too many slots over-segment ([[fan2024adaptive#C3]]), K = 11 vs 7 "slightly harmful" ([[locatello2020slot#C13]]) | H3: K dilution; also K x positions sets the decoder's cost |
 | slot dim, iterations | 128, 3 | 128/256 (DINOSAUR; 64/128 "can collapse", [[seitzer2023bridging#C8]], for the Transformer decoder); 3, then 2 on later frames (VideoSAUR) | minor; the MLP decoder is reported robust |
 | decoder size | hidden 64, 2 layers | hidden 1024-2048, 4 layers (DINOSAUR; AdaSlot) | H10: too little capacity per slot (cost grows with K x positions x hidden) |
-| loss balance | feat MSE (PCA-64, unwhitened, about 4) x1, motion L1 x1, pixels x0.1 | feature reconstruction only (DINOSAUR); plus a temporal similarity loss (VideoSAUR, whose Mixer decoder is unstable without it, [[zadaianchuk2023videosaur#C12]]) | H6: the feature term dominates; X4a's feat loss rose from 3.98 to 4.91 after the lr jump |
+| loss balance | feat MSE (PCA-64, unwhitened, about 4) x1, motion L1 x1, pixels x0.1 | feature reconstruction only (DINOSAUR); plus a temporal similarity loss (VideoSAUR, whose Mixer decoder is unstable without it, [[zadaianchuk2023videosaur#C12]]) | H6: one term dominates the gradient. Measured by the bug check: the **motion** L1 term (about 70% of its target cells are 0, so one slot predicting 0 everywhere is a cheap minimum) has about 70x the gradient norm of feat and pix on slot attention at init, and the global clip to 1 scales the rest down about 12x; X4a's feat loss rose from 3.98 to 4.91 after the lr jump |
 | batch, clip, precision | 16 clips, clip 1.0, fp32 | DINOSAUR 64, clip 1, 16-bit; VideoSAUR 128, clip 0.05; SAVi 64, clip 0.05 | H9: noisier gradients; secondary |
 | throughput | 295 s of the pilot's 472 s waiting for data; steady 4.1 s/step | - | H7: the GPU idles, so a time budget buys few steps |
 | mask grid | 80x56 (4 native px) | the 14-16 px patch grid | H8: fine masks need more steps to organise; kept on purpose (bullets are 2-6 px) |
@@ -201,6 +219,66 @@ segmentation ([[fan2024adaptive#C3]]), which is what an adaptive count addresses
 adaptive stage (Stage 3) follows a passing fixed-K recipe and starts from its checkpoint (Options,
 D3).
 
+### Background: the bug check (exploratory)
+
+Prompted by the user's question whether identical slots point to an undiscovered bug: the
+diagnostics above replay X4a's own code, so they cannot rule one out. Code in `src/check/`
+(committed): `refsa.py` (the reference, written from the papers: every op spelled out, LayerNorm,
+GRU gates and softmax included, not calling the modules under test), `reference.py` (checks 1, 2,
+4) and `known_answer.py` (check 3). Mac CPU, one process at a time, no downloads, no MPS.
+
+1. **Reference comparison** (float64, `reference.py`, 7.6 s, peak RSS 2.17 GB): X4a's
+   SlotAttention at K = 7 and 128 (slots, attention, gradients of inputs, slots and every
+   parameter), the Decoder in its chunked, checkpointed training path (alpha, recon, velocity and
+   gradients, with and without the feature outputs), and the whole SlotVideoModel + `losses` on
+   2 real clips at X4a's resolution (K = 20; slots, alpha and recon per frame, the loss and all 55
+   parameter gradients), the predictor being torch's own layer in both. **136 comparisons, 0
+   mismatches**; the worst relative error is 4e-4 of a 4e-16 value (absolute 4e-16).
+2. **Symmetry at init** (random weights, 3 seeds, 4 real frames through X4a's random-weight
+   encoder, or Gaussian inputs; off-diagonal slot cosine):
+
+   | init | inputs | K | cos before | after 1 iteration | after 3 |
+   |---|---|---|---|---|---|
+   | X4a per-slot, `randn/sqrt(D)` | X4a encoder, real frames | 128 | 0.00 | 0.90 | 0.98 |
+   | reference shared Gaussian (Glorot mu, log sigma) | X4a encoder, real frames | 128 | 0.02 | 0.10 | 0.54 |
+   | X4a per-slot | Gaussian inputs | 128 | 0.00 | 0.43 | 0.73 |
+   | reference shared Gaussian | Gaussian inputs | 128 | 0.02 | 0.07 | 0.34 |
+
+   K = 7 gives the same values to 0.01. Two things make X4a's start more symmetric than the
+   reference's: the init vectors are small (norm about 1 against about 11), so the GRU's output is
+   dominated by the update, which is the same for every slot while attention is near uniform;
+   and the random-weight encoder's tokens are themselves similar (mean cosine 0.87), so attention
+   has little to discriminate on. Neither is a bug; check 3 shows the state is left in training.
+3. **Known answer** (`known_answer.py`, 18 min each, peak RSS 1.09 / 0.87 GB): X4a's encoder,
+   SlotAttention and Decoder (no predictor, single frames, pixel MSE only, K = 6, stride-4 grid
+   of 16x16, AdamW 4e-4 with a 500-step warm-up, clip 1.0, batch 32) on 64x64 synthetic sprites
+   (2-4 flat-coloured squares and discs on black), evaluated on 256 fixed held-out images:
+
+   | impl | steps | left symmetry (slot_cos < 0.9) | FG-ARI | recall at IoU 0.5 | slot_cos | spread_slot |
+   |---|---|---|---|---|---|---|
+   | X4a (per-slot init) | 14,678 | by step 1,500 | 0.62 | 0.80 | 0.43 | 7.4 |
+   | reference (shared Gaussian init) | 14,233 | at about step 6,000 | 0.79 | 0.03 | 0.46 | 0.99 |
+
+   Both leave the symmetric state and group the sprites. X4a's path segments them (recall 0.80);
+   the reference with the shared sampled init groups foreground well (FG-ARI 0.79) but its slots
+   also take large parts of the background, so few masks reach IoU 0.5 with an object, and it
+   left the symmetric start 4x later. This bears on rung R1 (D2).
+4. **Pipeline audit** (`reference.py`): consecutive frames differ (mean absolute difference
+   0.033-0.036); frame 0's diff map is 0 and the others equal current minus the compensated
+   previous frame (max error 6e-8), 18-19% of their pixels non-zero; the RGB targets are the 4x4
+   averages, y-major like every other flattening; displacements non-zero in 30% of cells (max 6
+   px); a constructed feature cache shows `feature_targets` maps target ids to rows and keeps the
+   y and x orientation through the resampling; clip target ids address the cache row of the clip's
+   last frame (`data.py`, `base + j`). All 55 parameters, `init` included, are in AdamW (weight
+   decay 0.01, which also decays `init`; negligible at 4e-4 x 0.01 per step) and receive finite,
+   non-zero gradients; the per-slot `init` gradients are nearly parallel (mean cosine 0.89),
+   which is the symmetry, not a fault. Loss parts at init: feat 1.01 (random target), motion
+   0.26, pix 0.19; gradient norm on slot attention 0.14 (feat), 9.7 (motion), 0.06 (pix x0.1);
+   global norm before clipping 11.9. The schedule function does what its docstring says (the
+   step jump X4a's pilot saw came from S = 115, not from `lr_at`). Not checkable here: the real
+   DINOv2 PCA targets, since the cache is gone (X4a recorded the PCA's explained variance; the
+   rebuilt cache's per-channel std is checked in Stage B, below).
+
 ### Games, data and what is reused from X4a
 
 - Train and evaluate on gunbird and s1945 (Psikyo), X4a's four recordings, X4a's time split
@@ -265,17 +343,39 @@ one velocity per slot, losses feat MSE x1 / motion L1 x1 / pixel MSE x0.1, AdamW
 batch 16, clip 1.0, fp32), changed only as each rung says. Collapse metrics on 64 fixed clips;
 G1 metrics on 500 evaluation frames (125 per recording, evenly spaced; the full 2,000 in Stage 2).
 
+### Stage B: implementation checks (Mac CPU, before any GPU step; must pass)
+
+`run.sh` runs these first and stops with a non-zero exit, before the ladder, if one fails.
+
+- **B1, reference comparison**: `src/check/reference.py` against the code the ladder trains (X4a's
+  model plus every rung's changes: the sampled init, the Fourier position code, the feature input
+  path, each compared with its reference counterpart), float64. Passes if every comparison is
+  within 1e-5 relative (or 1e-8 absolute) and the pipeline audit's assertions hold (optimizer
+  coverage, non-zero finite gradients for every parameter, target alignment, feature layout).
+  About 1 min.
+- **B2, known answer**: `src/check/known_answer.py`, 18 min each, seed 0, for X4a's path and for
+  the R1 recipe's slot init. Each passes if, at its end, `slot_cos` <= 0.7 and `spread_slot` >=
+  0.5 (left the symmetric state) and FG-ARI >= 0.5. Object recall at IoU 0.5 is reported, not
+  gated (the reference's sampled init reached 0.03 with FG-ARI 0.79 in the bug check). A failure
+  stops the run; it means the code that would run on the GPU cannot separate sprites.
+- **B3, feature cache**: after the rebuild, per-channel std of the PCA targets over 1,000 rows
+  must be above 1e-3 for every channel (targets not constant), logged with the explained variance.
+
+These are decision rules, not claim criteria, and get no tolerance. Thresholds were set after the
+exploratory bug check above (X4a's path: slot_cos 0.43, spread_slot 7.4, FG-ARI 0.62), with
+margin.
+
 ### Stage L: the gated ladder (TheaterPC CUDA, inside the supervisor's GPU slot)
 
 Rungs run in order; each is a fresh model from seed 0. A rung's changes are cumulative on the
 previous rung's (R0 is X4a's recipe). The changes are ordered by the audit's evidence: R1 the two
-cheap changes that touch the symmetry (init and position code), R2 the DINOSAUR route (features
+cheap changes that touch the symmetry (position code and loss balance, plus the init under D2 b), R2 the DINOSAUR route (features
 as input), R3 the speed lever (K).
 
 | rung | changes | warm-up | wall cap |
 |---|---|---|---|
 | R0 control | X4a's B-full; only the probe and schedule fixed (above) | 500 steps | 30 min |
-| R1 | + shared sampled slot init (learned mean and log-sigma, sigma initialised to 1; tests H4) and a Fourier position code (8 frequencies, linear map) in the decoder instead of the per-position table (H2) | 1,000 | 45 min |
+| R1 | + a Fourier position code (8 frequencies, linear map) in the decoder instead of the per-position table (H2); + the motion weight set so its gradient norm on slot attention at init equals the feature term's (H6, D5 a); the slot init per D2 (recommended: X4a's per-slot init kept) | 1,000 | 45 min |
 | R2 | + frozen DINOv2 features (the rebuilt cache, PCA-64, at 80x56) as slot-attention input through LayerNorm + 2-layer MLP, with the scroll-compensated diff map (pooled to stride 4) concatenated, instead of the scratch conv encoder (H5, DINOSAUR's main route); targets unchanged | 1,000 | 45 min |
 | R3 | + K = 32 (cost; H3 as a lever, not a cause) | 1,000 | 45 min |
 | R-long | only if no rung passes: the rung with the largest `spread_slot` at its end, continued from its checkpoint at the same lr | - | 120 min |
@@ -364,7 +464,8 @@ fixed clips. Adaptive metrics as in Stage 3.
 - X4a's checks, carried over: permutation invariance of matching, recall 1 / 0 on constructed
   cases, merge and split rates, scroll compensation, block-matching displacement, gradchecks on
   the mask loss and the motion reconstruction, bootstrap determinism.
-- New: the oracle check (above); the schedule check (no jump in the warm-up, lr never 0 in a
+- New: Stage B's reference comparison and pipeline audit (`src/check/reference.py`, B1); the
+  oracle check (above); the schedule check (no jump in the warm-up, lr never 0 in a
   rung); the collapse metrics on constructed alpha tensors (identical slots give `spread_slot` 0
   and `slot_cos` 1; one-hot masks give `top_share` 1/K); the sampled init's statistics (mean and
   sigma of drawn slots within 5% of the parameters over 10,000 draws); AdaSlot's zero-mask
@@ -393,13 +494,23 @@ later main commit, as in X4a.
     Stages 2-3 then run as an amendment approved with measured step times and steps-to-pass,
     with the criteria above unchanged. Why: X4a's budget rested on an unmeasured step time and
     was wrong by 2x; the ladder's outcome decides whether Stages 2-3 and their reproduction, about 23 h of GPU, are
-    worth running at all, and what S should be. Budget 470 min, 150 MB (this frontmatter).
+    worth running at all, and what S should be. Budget 510 min, 150 MB (this frontmatter).
   - (b) Everything in one run (ladder, then Stages 2-3 automatically if a rung passes),
-    reproducible, with the 7a reproduction. Budget 1,880 min and 300 MB (below). Fewer approval
+    reproducible, with the 7a reproduction. Budget 1,960 min and 300 MB (below). Fewer approval
     rounds; most of the budget rides on the ladder's outcome and on step times not yet measured.
-- **D2, ladder order.** (a) **Recommended: as above** (init and position first, then features as
-  input, then K). (b) Features as input first (R2 before R1): DINOSAUR's main lever, but it
-  changes the most at once and hides whether the cheap init fix was enough.
+- **D2, ladder order and R1's slot init.** (a) **Recommended: as above, with X4a's per-slot
+  init kept in R1** (position code and loss balance first, then features as input, then K). The
+  bug check's known-answer test is the reason: X4a's per-slot init left the symmetric start 4x
+  sooner than the shared sampled init and segmented the sprites (recall 0.80 vs 0.03), against
+  the published preference for sampled init ([[locatello2020slot#C13]], on CLEVR). (b) R1 with the
+  shared sampled init (learned mean and log sigma, sigma initialised to 1) as first planned,
+  testing H4 directly. (c) Features as input first (R2 before R1): DINOSAUR's main lever, but it
+  changes the most at once and hides whether the cheap fixes were enough.
+- **D5, the loss balance (H6).** (a) **Recommended: in R1, scale the motion term** so its
+  gradient norm on slot attention at init matches the feature term's (computed on the first
+  batch by the Stage B audit code and recorded; about 1/70 at X4a's init), keeping the clip at
+  1.0. (b) Keep X4a's weights (motion stays a confound for every rung). (c) Replace the global
+  clip with a per-loss normalisation: more change than a diagnostic rung needs.
 - **D3, the adaptive count.**
   - (a) **Recommended: after a passing fixed-K recipe, from its checkpoint** (Stage 3), because
     AdaSlot cannot separate identical slots and starts from a trained fixed-K_max model in the
@@ -419,10 +530,12 @@ later main commit, as in X4a.
 - `gpu: yes`, TheaterPC (RTX 3080 10 GB, CUDA), inside the supervisor's GPU slot. The CPU cannot
   reach the step counts that matter (above); the Mac's MPS is off the table (X4a crashed the Mac).
   Smoke and the checks run on the Mac CPU.
-- **Wall clock, 470 min (scope D1 a, exploratory, so no 7a reproduction share).**
+- **Wall clock, 510 min (scope D1 a, exploratory, so no 7a reproduction share).**
   - bundle, clone and venv from the PC's uv cache 15; shard manifest check 5; feature-cache
     rebuild (DINOv2 on about 14,000 frames, every clip frame) 25; checks and the oracle on real
     frames 10;
+  - **Stage B, 40**: on the Mac CPU, B1 1 and B2's two known-answer runs of 18 min (one process
+    at a time, peak RSS about 1.1 GB, measured); B3 1 on the PC after the rebuild; overhead 2;
   - ladder: R0 30, R1-R3 45 each (135), R-long 120 (only if no rung passes), G1 evaluation 5 per
     rung (25): 310;
   - smoke runs and debugging while developing 40; margin 65.
@@ -430,11 +543,11 @@ later main commit, as in X4a.
   (data wait fixed), R0 is about 440 steps and R1-R2 about 650; R3 at K=32 perhaps 2.9x more
   (the CPU ratio). These are far below the published 100k+ steps; if no rung passes in 45 min,
   the length question stays partly open, which is why R-long exists.
-- **Scope D1 b, 1,880 min** (2,000 with D4 a): the run's share 985, that is the 470 above
+- **Scope D1 b, 1,960 min** (2,080 with D4 a): the run's share 1,025, that is the 510 above
   with its 65 margin replaced by 50, plus Stage 2's 7 runs x 60 min = 420 and its evaluation 40,
   plus Stage 3's AdaSlot and B-cont at 30 min each = 60 and evaluation 10 (D4 a adds 60); the
-  reproduction's share 895 (955 with D4 a), the same run in a fresh clone without the
-  development time and the margin.
+  reproduction's share 935 (995 with D4 a), the same run in a fresh clone (Stage B's 40
+  included) without the development time and the margin.
 - **Downloads, 150 MB (D1 a)**: the DINOv2 weights and hub code, about 90 MB, if `TORCH_HOME`
   outside the clone doesn't serve them; small wheels the PC's uv cache lacks, about 20 MB (torch
   2.10.0+cu128 is cached there); margin 40. Under D1 b, 300 MB (the reproduction's fresh clone
