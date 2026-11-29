@@ -234,6 +234,10 @@ Python install makes (os error 448); on TheaterPC that interpreter's path is in
 `D:\research\tools\python312.txt` (`D:\research\tools\setup.ps1` installs it, with uv and Rust).
 Check the repo out with `core.autocrlf=false` (Git for Windows defaults it to true, and bash
 can't run a CRLF `check.sh`), and set `JOWA_WEIGHTS_DIR` to a directory on D: there.
+Git for Windows has git-lfs, which smudges LFS pointers whenever files are checked out, so
+`check.sh` sets `GIT_LFS_SKIP_SMUDGE=1` on its checkout (and fetch) of upstream JOWA, whose
+checkpoints are pointers into a repository with LFS disabled (the weights come from
+`jowa_weights.py`); set it on clone and checkout for a manual clone too.
 
     GTHB_PYTHON="$(cat /d/research/tools/python312.txt)" JOWA_WEIGHTS_DIR=D:/research/jowa \
         lib/gthbaselines/check.sh --cuda
