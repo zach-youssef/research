@@ -4,7 +4,7 @@ import argparse
 import os
 import sys
 
-from . import check, index, new, search, show
+from . import browse, check, index, new, search, show
 from .repo import Repo
 
 DEFAULT_BASE = "origin/main"
@@ -36,6 +36,9 @@ def main(argv=None, root=None, out=None):
     ps.add_argument("--limit", type=int, default=search.DEFAULT_LIMIT, help="0 for no limit")
     pw = sub.add_parser("show", help="a note's frontmatter, outline, claims and backlinks")
     pw.add_argument("id")
+    pb = sub.add_parser("browse", help="write the KB as one self-contained HTML page for reading")
+    pb.add_argument("--out", required=True,
+                    help="the HTML file to write (keep it out of the repo, or don't commit it)")
     args = p.parse_args(argv)
 
     if args.command == "new":
@@ -84,5 +87,14 @@ def main(argv=None, root=None, out=None):
             print("kb.py show: no note or topic %s" % args.id, file=sys.stderr)
             return 1
         print("\n".join(lines), file=out)
+        return 0
+    if args.command == "browse":
+        try:
+            with open(args.out, "w", encoding="utf-8") as f:
+                f.write(browse.render(repo))
+        except OSError as e:
+            print("kb.py browse: %s" % e, file=sys.stderr)
+            return 1
+        print(args.out, file=out)
         return 0
     return 2

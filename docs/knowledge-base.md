@@ -410,6 +410,15 @@ where `GIT_DIR` and friends may be set. Commands:
   nearest `##` or `###` heading, `frontmatter` or `title`; `--limit` defaults to 20, 0 for all;
 - `kb.py show <id>`: frontmatter, heading outline with line numbers, claims and backlinks (from
   notes, topics and experiment plans), without the body.
+- `kb.py browse --out <file>`: writes the KB as one self-contained HTML page for reading on a
+  phone (inline CSS and script, nothing loaded from the network; the only URLs are the notes'
+  `url` links): papers grouped by `area` with counts, filters by area (optionally matching
+  `area2`), tag and status, a search over id, title, TL;DR, tags and claim text, and each paper
+  expandable to its TL;DR, claims (with assumption ids and the experiments testing them),
+  assumptions and Related links, which jump within the page; then the experiments with their
+  verdicts. It follows the system's light or dark theme, and the same tree gives the same
+  bytes. `--out` is required: write it outside the repo (`--out /tmp/kb.html`) and never commit
+  it, since it duplicates the notes.
 
 CI (`.github/workflows/kb.yml`) runs the tests, `kb.py check` and `kb.py index --check` on every
 push and pull request with Python 3.9 and full history. A pull request's base is its target
