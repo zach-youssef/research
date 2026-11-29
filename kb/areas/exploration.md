@@ -3,6 +3,8 @@
 
 Scope: Exploration strategies, intrinsic motivation and task curricula.
 
+Primer: none yet.
+
 ## Papers
 
 - [badia2020agent57](../papers/badia2020agent57.md) (2020, read): Agent57: Outperforming the Atari Human Benchmark. Agent57 extends NGU with separate extrinsic and intrinsic Q-networks, a sliding-window UCB bandit that picks the exploration rate and discount per episode, and a longer backprop window; it is the first agent above the human baseline on all 57 Atari games (capped mean HNS 100%).

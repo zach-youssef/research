@@ -3,6 +3,8 @@
 
 Scope: One agent across many games or tasks, trained at scale from play data.
 
+Primer: none yet.
+
 ## Papers
 
 - [almeida2026jev](../papers/almeida2026jev.md) (2026, read): Introducing System One Models & Jev. Vendor launch post (TypeSafe), not a paper: Jev answers typed questions (yes/no, Score, Choice of up to 255 options) about a text state with calibrated probabilities, in parallel in one call, trained by "RLCD"; vendor evals: 67.8% (best 74.1%) at 0.4 s, $0.0004 per case; Doom demo on text state.

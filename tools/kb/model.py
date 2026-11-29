@@ -67,6 +67,7 @@ STATUSES = ("skimmed", "read", "verified")
 RELATIONS = ("extends", "uses", "contradicts", "related")
 
 TOPIC_KEYS = ("id", "title", "tags", "updated")
+PRIMER_KEYS = ("id", "title", "updated")
 
 PLAN_KEYS = (
     "id", "title", "claims", "assumptions", "status", "gpu", "budget_wall_min",
@@ -406,6 +407,69 @@ class Topic(Document):
     def id(self):
         value = self.fm.get("id")
         return value if isinstance(value, str) else self.file_id
+
+
+class Primer(Document):
+    """An area primer, kb/primers/<area>.md. `basis` maps each note or experiment id in its
+    written-against block to (line, {key: value}); it is None when the file has no block."""
+
+    BEGIN = "<!-- kb:written-against"
+    END = "-->"
+    _ENTRY_RE = re.compile(r"^([a-z0-9_][a-z0-9_-]*)((?: [A-Za-z0-9_]+=[^ =]+)*)$")
+
+    def __init__(self, path, text, file_id):
+        self.file_id = file_id
+        self.basis = None
+        self.basis_lines = None  # (begin, end) line numbers, 1-based, of the block's markers
+        super().__init__(path, text)
+        self._parse_basis()
+
+    @property
+    def id(self):
+        value = self.fm.get("id")
+        return value if isinstance(value, str) else self.file_id
+
+    def prose_lines(self):
+        """The number of lines between the frontmatter and the block (or the end), not
+        counting the blank lines before the block."""
+        end = (self.basis_lines[0] - 1) if self.basis_lines else len(self.lines)
+        body = self.lines[self.fm.end:end]
+        while body and not body[-1].strip():
+            body.pop()
+        return len(body)
+
+    def _parse_basis(self):
+        begin = None
+        for i, text in enumerate(self.lines):
+            if text.strip() == self.BEGIN:
+                begin = i
+                break
+        if begin is None:
+            return
+        end = None
+        for i in range(begin + 1, len(self.lines)):
+            if self.lines[i].strip() == self.END:
+                end = i
+                break
+        if end is None:
+            self.error(begin + 1, "the written-against block has no closing `-->` line")
+            return
+        self.basis_lines = (begin + 1, end + 1)
+        self.basis = {}
+        for i in range(begin + 1, end):
+            n, text = i + 1, self.lines[i].strip()
+            if not text:
+                continue
+            m = self._ENTRY_RE.match(text)
+            if not m:
+                self.error(n, "written-against line must read `<id> <key>=<value> ...`; "
+                           "run kb.py stamp %s" % self.id)
+                continue
+            if m.group(1) in self.basis:
+                self.error(n, "written-against lists %s twice" % m.group(1))
+                continue
+            parts = dict(kv.split("=", 1) for kv in m.group(2).split())
+            self.basis[m.group(1)] = (n, parts)
 
 
 class Plan(Document):

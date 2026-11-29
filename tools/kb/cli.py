@@ -4,7 +4,7 @@ import argparse
 import os
 import sys
 
-from . import browse, check, index, new, search, show
+from . import browse, check, index, new, primers, search, show
 from .repo import Repo
 
 DEFAULT_BASE = "origin/main"
@@ -26,9 +26,11 @@ def main(argv=None, root=None, out=None):
                     help="the ref ids must stay stable against (default %s; `none` skips)" % DEFAULT_BASE)
     pi = sub.add_parser("index", help="regenerate INDEX.md, the area pages and the notes' Experiments blocks")
     pi.add_argument("--check", action="store_true", help="exit 1 when they are stale; write nothing")
-    pn = sub.add_parser("new", help="scaffold a note or plan from templates/")
-    pn.add_argument("kind", choices=("paper", "experiment"))
-    pn.add_argument("name", help="the paper id, or the experiment slug")
+    pn = sub.add_parser("new", help="scaffold a note, plan or primer from templates/")
+    pn.add_argument("kind", choices=("paper", "experiment", "primer"))
+    pn.add_argument("name", help="the paper id, the experiment slug or the area slug")
+    pt = sub.add_parser("stamp", help="record an area's notes as they are now in its primer")
+    pt.add_argument("area")
     ps = sub.add_parser("search", help="lines containing every term")
     ps.add_argument("query", nargs="+")
     ps.add_argument("--tag")
@@ -45,8 +47,11 @@ def main(argv=None, root=None, out=None):
         try:
             if args.kind == "paper":
                 path = new.new_paper(root, args.name)
-            else:
+            elif args.kind == "experiment":
                 path = new.new_experiment(root, args.name)
+            else:
+                path = new.new_primer(root, args.name)
+                primers.stamp(Repo(root), args.name)  # nothing to clear in a new primer
         except new.NewError as e:
             print("kb.py new: %s" % e, file=sys.stderr)
             return 1
@@ -54,6 +59,17 @@ def main(argv=None, root=None, out=None):
         return 0
 
     repo = Repo(root)
+    if args.command == "stamp":
+        try:
+            path, cleared = primers.stamp(repo, args.area)
+        except ValueError as e:
+            print("kb.py stamp: %s" % e, file=sys.stderr)
+            return 1
+        # What the writer is accepting as read, so it shows and can go in the commit message.
+        for message in cleared:
+            print("cleared: %s" % message, file=out)
+        print(path, file=out)
+        return 0
     if args.command == "check":
         base = None if args.base in ("", "none") else args.base
         issues = check.run(repo, base)

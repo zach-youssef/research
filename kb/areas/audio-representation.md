@@ -3,6 +3,8 @@
 
 Scope: Audio and speech self-supervision, codecs and tokenizers, audio language models and generation.
 
+Primer: none yet.
+
 ## Papers
 
 - [borsos2023audiolm](../papers/borsos2023audiolm.md) (2023, read): AudioLM: a Language Modeling Approach to Audio Generation. Three decoder-only Transformers model semantic tokens (w2v-BERT, 25 Hz), then coarse and fine acoustic tokens (SoundStream, 50 Hz x 12 codebooks). Trained on 60k h of speech (and 40k h of piano), it continues 3 s prompts; raters told 7 s continuations from originals at chance (51.2%).

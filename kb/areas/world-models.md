@@ -3,6 +3,8 @@
 
 Scope: Learned generative or predictive models of environments, from video with or without actions.
 
+Primer: none yet.
+
 ## Papers
 
 - [assran2025vjepa](../papers/assran2025vjepa.md) (2025, read): V-JEPA 2: Self-Supervised Video Models Enable Understanding, Prediction and Planning. Stage 1 pretrains a ViT (up to 1B) with masked latent prediction on 1M+ hours of action-free video; stage 2 freezes it and trains a 300M action-conditioned predictor (V-JEPA 2-AC) on 62 h of Droid robot video. Plans by CEM on latent L1 to image goals, zero-shot on Franka arms; 16 s per action.

@@ -3,6 +3,8 @@
 
 Scope: Zero-shot generalisation to new levels or variants, overfitting, robustness.
 
+Primer: none yet.
+
 ## Papers
 
 - [delfosse2025intelligence](../papers/delfosse2025intelligence.md) (2025, read): Deep Reinforcement Learning Agents are not even close to Human Intelligence. HackAtari: 224+ RAM-edited variants of 33+ ALE games, mostly simplifications (Kangaroo without enemies, Freeway with stopped cars, recolors). Agents trained on the originals drop sharply on them, even IMPALA and object-centric ones, while 128 non-expert humans mostly improve.

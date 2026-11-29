@@ -3,6 +3,8 @@
 
 Scope: Memory in agents and models, long context and its compression, sequence model architecture.
 
+Primer: none yet.
+
 ## Papers
 
 - [bulatov2022recurrent](../papers/bulatov2022recurrent.md) (2022, read): Recurrent Memory Transformer. Adds m learned memory tokens at the start (read) and end (write) of each segment of a decoder-only transformer, the write outputs feeding the next segment, trained by BPTT through 0-4 segments. Beats Transformer-XL on copy/reverse over many segments, and matches it on WikiText-103 with less memory.

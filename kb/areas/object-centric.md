@@ -3,6 +3,8 @@
 
 Scope: Slots, unsupervised object discovery and tracking, object and entity states for RL.
 
+Primer: none yet.
+
 ## Papers
 
 - [aydemir2023self](../papers/aydemir2023self.md) (2023, read): Self-supervised Object-Centric Learning for Videos. SOLV: frozen DINOv2 features of a 5-frame clip (half the tokens dropped) go through slot attention, a temporal slot transformer, slot merging and an MLP broadcast decoder reconstructing the middle frame's features. FG-ARI 80.8 on MOVi-E (DINOSAUR 65.1), mIoU 45.32 on a YouTube-VIS 2019 subset.

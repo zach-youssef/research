@@ -3,6 +3,8 @@
 
 Scope: Rendering, sampling, avatars and Gaussian splatting.
 
+Primer: none yet.
+
 ## Papers
 
 - [saito2024relightable](../papers/saito2024relightable.md) (2024, read): Relightable Gaussian Codec Avatars. RGCA: a CVAE expression code (z ∈ R²⁵⁶) and gaze drive 2D-CNN decoders that output one 3D Gaussian per texel of a 1024² UV map, with learned radiance transfer (SH diffuse, spherical Gaussian specular), relit in real time; beats MVP/Linear/EyeNeRF combos on most metrics, ~31 ms/frame.

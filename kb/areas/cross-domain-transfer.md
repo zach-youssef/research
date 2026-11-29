@@ -3,6 +3,8 @@
 
 Scope: Transfer across state and action spaces, morphologies and domains, cross-domain imitation, domain adaptation.
 
+Primer: none yet.
+
 ## Papers
 
 - [bouammar2015autonomous](../papers/bouammar2015autonomous.md) (2015, read): Autonomous Cross-Domain Knowledge Transfer in Lifelong Policy Gradient Reinforcement Learning. Extends PG-ELLA across task domains: policy parameters are Psi^(g) L s (shared basis L, per-domain projection Psi^(g), sparse per-task s), updated online from one gradient step per task. On control domains it beats PG-ELLA and PG in DCP and HC, matches PG-ELLA in CP, and speeds learning in a held-out domain (HC).

@@ -103,9 +103,10 @@ class IndexTest(RepoTest):
         for slug, _ in AREAS:
             self.assertTrue(os.path.isfile(self.path("kb/areas/%s.md" % slug)), slug)
         graphics = self.read("kb/areas/graphics.md").split("\n")
-        self.assertEqual(graphics[:6], [
+        self.assertEqual(graphics[:8], [
             index.HEADER, "# Graphics and neural rendering (`graphics`)", "",
-            "Scope: Rendering, sampling, avatars and Gaussian splatting.", "", "## Papers"])
+            "Scope: Rendering, sampling, avatars and Gaussian splatting.", "", "Primer: none yet.", "",
+            "## Papers"])
         text = "\n".join(graphics)
         papers = text.split("## Papers\n\n", 1)[1].split("\n\n", 1)[0].split("\n")
         self.assertEqual([l.split("]")[0][3:] for l in papers], ["example2000jittered", "sample2001hashing"])

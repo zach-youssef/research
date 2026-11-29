@@ -3,6 +3,8 @@
 
 Scope: Options, manager-worker agents, subgoals, latent plans and skill abstractions.
 
+Primer: none yet.
+
 ## Papers
 
 - [bacon2017option](../papers/bacon2017option.md) (2017, read): The Option-Critic Architecture. Derives policy-gradient theorems for options (intra-option policy and termination function), so options and the policy over them are learned end to end from reward with only the option count fixed. In 4 Atari games 8 options beat DQN in 3; options specialise (up/down in Seaquest).

@@ -3,6 +3,8 @@
 
 Scope: Agents and environments that use sound alongside vision: audio-visual navigation, game sound.
 
+Primer: none yet.
+
 ## Papers
 
 - [chen2020soundspaces](../papers/chen2020soundspaces.md) (2020, read): SoundSpaces: Audio-Visual Navigation in 3D Environments. Adds precomputed binaural room-acoustics renderings to Habitat (Replica, Matterport3D) and trains a PPO policy (separate CNNs on spectrogram and depth/RGB, concatenated into a GRU) to reach a sounding target. Audio plus vision beats vision-only point-goal navigation and tolerates GPS noise.

@@ -3,6 +3,8 @@
 
 Scope: Learning to act from action-free video: inverse dynamics, latent action models, video rewards.
 
+Primer: none yet.
+
 ## Papers
 
 - [baker2022video](../papers/baker2022video.md) (2022, read): Video PreTraining (VPT): Learning to Act by Watching Unlabeled Online Videos. An IDM trained on ~2k h of labelled play pseudo-labels ~70k h of web Minecraft video; a 0.5B causal transformer is behaviour-cloned on it from 128x128 pixels with native 20 Hz keyboard+mouse, and BC then RL fine-tuning (PPG + KL to the prior) crafts a diamond pickaxe in 2.5% of 10-min episodes.

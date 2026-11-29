@@ -5,10 +5,11 @@ from .model import join_items
 
 
 def backlinks(repo, target_id):
-    """[(path, line, text)] of links to `target_id` (any of its items) from notes and topics,
-    and plans whose claims or assumptions name it."""
+    """[(path, line, text)] of links to `target_id` (any of its items) from notes, topics and
+    primers, and plans whose claims or assumptions name it."""
     out = []
-    docs = [repo.notes[k] for k in sorted(repo.notes)] + [repo.topics[k] for k in sorted(repo.topics)]
+    docs = ([repo.notes[k] for k in sorted(repo.notes)] + [repo.topics[k] for k in sorted(repo.topics)]
+            + [repo.primers[k] for k in sorted(repo.primers)])
     for doc in docs:
         if getattr(doc, "is_example", False) or doc.id == target_id:
             continue

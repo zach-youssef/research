@@ -132,8 +132,11 @@ def render_index(repo):
 
 
 def area_links(repo, slug):
-    """The line under an area's heading in INDEX.md that points to its area page."""
-    return ["Area page: [areas/%s.md](areas/%s.md)" % (slug, slug)]
+    """The line under an area's heading in INDEX.md that points to its area page and primer."""
+    line = "Area page: [areas/%s.md](areas/%s.md)" % (slug, slug)
+    if slug in repo.primers:
+        line += " · primer: [primers/%s.md](primers/%s.md)" % (slug, slug)
+    return [line]
 
 
 def area_note_line(note):
@@ -177,6 +180,11 @@ def render_area(repo, slug):
     name = dict(AREAS)[slug]
     primary, secondary = area_notes(repo, slug)
     lines = [HEADER, "# %s (`%s`)" % (name, slug), "", "Scope: " + AREA_SCOPES[slug], ""]
+    if slug in repo.primers:
+        lines.extend(["Primer: [primers/%s.md](../primers/%s.md), the area in plain language; "
+                      "read it first." % (slug, slug), ""])
+    else:
+        lines.extend(["Primer: none yet.", ""])
     lines.extend(["## Papers", ""])
     lines.extend([area_note_line(n) for n in primary] or ["- none"])
     lines.extend(["", "## Also in this area (`area2`)", ""])

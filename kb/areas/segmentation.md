@@ -3,6 +3,8 @@
 
 Scope: Image, video and motion segmentation, and promptable segmenters.
 
+Primer: none yet.
+
 ## Papers
 
 - [cheng2022masked](../papers/cheng2022masked.md) (2022, read): Masked-attention Mask Transformer for Universal Image Segmentation. DETR-style mask classification whose decoder cross-attention is restricted to each query's previous mask. One architecture, trained per task, gets 57.8 PQ (COCO panoptic), 50.1 AP (instance), 57.7 mIoU (ADE20K) with Swin-L; R50 beats MaskFormer's 300-epoch result in 50 epochs.

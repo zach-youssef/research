@@ -6,7 +6,8 @@ A knowledge base of research-paper notes (`kb/`), experiments that test their cl
 Read the docs for the area you touch:
 
 - [docs/knowledge-base.md](docs/knowledge-base.md): before writing or changing a note, searching
-  the KB, or changing `tools/kb`. Note format, ids, claims, links, generated blocks, `INDEX.md`.
+  the KB, or changing `tools/kb`. Note format, ids, claims, links, generated blocks, `INDEX.md`,
+  area pages, primers, and the search order (an area's primer and page before its notes).
 - [docs/intake.md](docs/intake.md): before fetching or reading a paper. Who picks papers, where
   PDFs live, reading big PDFs, licensing.
 - [docs/recent-work-scan.md](docs/recent-work-scan.md): before checking for new papers the KB

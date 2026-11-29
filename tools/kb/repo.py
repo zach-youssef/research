@@ -1,15 +1,16 @@
-"""Loading the whole repository (notes, topics, experiments) and the git helpers."""
+"""Loading the whole repository (notes, topics, primers, experiments) and the git helpers."""
 
 import json
 import os
 import subprocess
 
-from .model import EXPERIMENT_ID_RE, Note, Plan, Topic
+from .model import EXPERIMENT_ID_RE, Note, Plan, Primer, Topic
 
 PAPERS_DIR = os.path.join("kb", "papers")
 TOPICS_DIR = os.path.join("kb", "topics")
 INDEX_PATH = os.path.join("kb", "INDEX.md")
 AREAS_DIR = os.path.join("kb", "areas")
+PRIMERS_DIR = os.path.join("kb", "primers")
 EXPERIMENTS_DIR = "experiments"
 TEMPLATES_DIR = "templates"
 REFERENCE_CSV = os.path.join("experiments", "_reference", "published-atari.csv")
@@ -58,10 +59,12 @@ class Repo:
         self.root = root
         self.notes = {}  # file id -> Note, examples included
         self.topics = {}
+        self.primers = {}  # file id (an area slug, when valid) -> Primer
         self.experiments = {}
         self.experiment_dirs_bad = []  # directory names that aren't experiment ids
         self._load_notes()
         self._load_topics()
+        self._load_primers()
         self._load_experiments()
 
     def abspath(self, rel):
@@ -82,6 +85,11 @@ class Repo:
         for f in self._md_files(TOPICS_DIR):
             rel = os.path.join(TOPICS_DIR, f)
             self.topics[f[:-3]] = Topic(rel, read_text(self.abspath(rel)), f[:-3])
+
+    def _load_primers(self):
+        for f in self._md_files(PRIMERS_DIR):
+            rel = os.path.join(PRIMERS_DIR, f)
+            self.primers[f[:-3]] = Primer(rel, read_text(self.abspath(rel)), f[:-3])
 
     def _load_experiments(self):
         d = self.abspath(EXPERIMENTS_DIR)

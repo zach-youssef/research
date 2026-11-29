@@ -3,6 +3,8 @@
 
 Scope: Language-model agents that act through prompts, memory and code, without weight updates.
 
+Primer: none yet.
+
 ## Papers
 
 - [shinn2023reflexion](../papers/shinn2023reflexion.md) (2023, read): Reflexion: Language Agents with Verbal Reinforcement Learning. After a failed trial an LLM writes a verbal reflection from the trajectory and reward; the last 1-3 reflections sit in a text memory prepended to the next trial, with no weight updates. It beats ReAct/CoT baselines on ALFWorld (130/134 in 12 trials), HotpotQA and HumanEval (91%), not WebShop.

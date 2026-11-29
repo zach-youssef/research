@@ -3,6 +3,8 @@
 
 Scope: Self-supervised and pretrained image and video encoders and tokenizers, in general and for RL and control.
 
+Primer: none yet.
+
 ## Papers
 
 - [assran2023joint](../papers/assran2023joint.md) (2023, read): Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture. I-JEPA predicts the embeddings (from an EMA target encoder) of large masked image blocks from one context block: no pixel decoder, no view augmentations, images only (no actions, no simulator). A ViT-H/14 trains on ImageNet in under 72 h on 16 A100s and beats MAE on linear probing.

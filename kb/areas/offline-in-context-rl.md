@@ -3,6 +3,8 @@
 
 Scope: RL from fixed datasets, return-conditioned sequence models, in-context and meta RL.
 
+Primer: none yet.
+
 ## Papers
 
 - [agarwal2020optimistic](../papers/agarwal2020optimistic.md) (2020, read): An Optimistic Perspective on Offline Reinforcement Learning. Releases the DQN Replay Dataset (5 DQN runs on each of 60 Atari games, 200M frames each) and shows offline QR-DQN and the new REM (random convex mixture of Q-heads) beat the fully trained online DQN on it. Table 2 fixes the Atari settings: sticky 0.25, skip 4, 84x84 grey, 108K cap.

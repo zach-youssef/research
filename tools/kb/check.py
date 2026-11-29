@@ -1,4 +1,4 @@
-"""`kb.py check`: validates notes, topics, experiments and the generated content.
+"""`kb.py check`: validates notes, topics, primers, experiments and the generated content.
 
 Each rule cites the doc section it implements: docs/knowledge-base.md (KB) or
 docs/experiments.md (EXP).
@@ -14,7 +14,7 @@ from .model import (
     join_items, related_line_issue, split_full_id, top_level_items,
 )
 from .repo import PAPERS_DIR, GitError, files_at, merge_base, rev_parse
-from . import evalblock, glossary as glossary_mod, results as results_mod
+from . import evalblock, glossary as glossary_mod, primers as primers_mod, results as results_mod
 
 MAX_NOTE_LINES = 250
 MAX_TLDR_LINES = 3
@@ -88,6 +88,8 @@ class Checker:
             self.check_note(note)
         for topic in self.repo.topics.values():
             self.check_topic(topic)
+        for primer in self.repo.primers.values():
+            primers_mod.check(self, primer)
         for name in self.repo.experiment_dirs_bad:
             self.error("experiments/" + name, 0,
                        "not an experiment id <YYYY-MM-DD>-<slug> (EXP Layout)")

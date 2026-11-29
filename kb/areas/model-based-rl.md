@@ -3,6 +3,8 @@
 
 Scope: Agents that learn or plan with a learned model: MuZero, Dreamer, TD-MPC and their kin.
 
+Primer: none yet.
+
 ## Papers
 
 - [alonso2024diffusion](../papers/alonso2024diffusion.md) (2024, read): Diffusion for World Modeling: Visual Details Matter in Atari. DIAMOND trains an actor-critic entirely inside an EDM-diffusion world model (a U-Net conditioned on the last 4 frames and actions, 3 denoising steps) that predicts the next frame in pixels. It reaches mean human-normalised score 1.46 on Atari 100k, best among world-model agents; no transformer, no discrete latents.

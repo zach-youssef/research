@@ -1,10 +1,10 @@
-"""`kb.py new`: scaffolds a paper note or an experiment plan from templates/."""
+"""`kb.py new`: scaffolds a paper note, an experiment plan or an area primer from templates/."""
 
 import datetime
 import os
 
-from .model import EXPERIMENT_ID_RE, PAPER_ID_RE
-from .repo import EXPERIMENTS_DIR, PAPERS_DIR, TEMPLATES_DIR, read_text
+from .model import AREAS, AREA_SLUGS, EXPERIMENT_ID_RE, PAPER_ID_RE
+from .repo import EXPERIMENTS_DIR, PAPERS_DIR, PRIMERS_DIR, TEMPLATES_DIR, read_text
 
 
 class NewError(Exception):
@@ -50,5 +50,18 @@ def new_experiment(root, slug, today=None):
     if os.path.exists(os.path.join(root, EXPERIMENTS_DIR, exp_id)):
         raise NewError("%s already exists" % os.path.join(EXPERIMENTS_DIR, exp_id))
     text = _fill_id(read_text(os.path.join(root, TEMPLATES_DIR, "experiment-plan.md")), exp_id)
+    _write_new(os.path.join(root, rel), text)
+    return rel
+
+
+def new_primer(root, slug, today=None):
+    """Writes kb/primers/<area>.md (without its written-against block, which `kb.py stamp`
+    adds); returns its path relative to the root."""
+    if slug not in AREA_SLUGS:
+        raise NewError("%r is not an area slug (docs/knowledge-base.md, Research areas)" % slug)
+    rel = os.path.join(PRIMERS_DIR, slug + ".md")
+    text = _fill_id(read_text(os.path.join(root, TEMPLATES_DIR, "primer.md")), slug)
+    name = dict(AREAS)[slug]
+    text = text.replace("<area name>", name).replace("<YYYY-MM-DD>", today or datetime.date.today().isoformat())
     _write_new(os.path.join(root, rel), text)
     return rel

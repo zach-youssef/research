@@ -3,6 +3,8 @@
 
 Scope: Core model-free algorithms and theory, benchmarks, evaluation protocols and statistics.
 
+Primer: none yet.
+
 ## Papers
 
 - [agarwal2021deep](../papers/agarwal2021deep.md) (2021, read): Deep Reinforcement Learning at the Edge of the Statistical Precipice. Shows that point estimates of mean or median normalised score from 3-10 runs are unreliable on Atari 100k, and recommends stratified-bootstrap CIs, performance profiles, IQM and optimality gap (the rliable library). It gives no emulator settings beyond sticky actions and no reference-score table.
