@@ -62,7 +62,7 @@ No notebooks: they diff, review and run in CI badly. Plain Python modules in `sr
 | `gpu` | `yes` or `no`: whether any step uses the GPU. |
 | `budget_wall_min` | Wall-clock budget in minutes for all runs, smoke runs included. |
 | `budget_downloads_mb` | Download budget in MB: datasets, models and packages all count. |
-| `ci_smoke` | `true` or `false`: whether CI runs `./run.sh --smoke`. |
+| `ci_smoke` | `true` or `false`: whether CI runs `./run.sh --smoke` ("CI smoke" below). Set it only when the smoke needs no GPU, ROM, private data or download beyond the pinned requirements. |
 | `approved` | Empty until approved, then `<user> <YYYY-MM-DD>` (`zach-youssef 2026-11-03`). |
 
 `gpu`, `budget_wall_min` and `budget_downloads_mb` are the plan's budget. Sections, in this
@@ -337,7 +337,7 @@ from the plan), and `## Notes`
   too, where it defaults to cp1252; open text files with `encoding="utf-8"` as well.
 - `./run.sh --smoke` finishes in under a minute on CPU with no downloads beyond the pinned
   requirements, writes only under `runs/<experiment>/smoke/` (never the committed results),
-  and exits non-zero on failure. CI runs it for plans with `ci_smoke: true`.
+  and exits non-zero on failure. CI runs it for plans with `ci_smoke: true` ("CI smoke").
 - **Inputs made on another machine** (frames played on the Mac, where the emulator is, then
   copied to TheaterPC) carry the `inputs` fingerprint of the commit that made them, and the
   run should refuse a mismatch, so any change to `src/`, `run.sh` or `requirements.txt` means
@@ -350,6 +350,37 @@ from the plan), and `## Notes`
 - Experiments that need domain code (ZGAL in zgal, vulkan_splatting) get it on a working
   branch in that repo, through that repo's normal review and merge. The experiment runs against
   the merged commit and records its sha in `commits`.
+
+## CI smoke
+
+`.github/workflows/experiments-smoke.yml` runs `./run.sh --smoke` for each experiment whose
+`plan.md` sets `ci_smoke: true`, that has a `run.sh` (a proposal, `plan.md` only, is skipped),
+and whose code the push or pull request changes: anything under `src/`, `run.sh` or
+`requirements.txt`. Changes to anything else (notes, `plan.md`, `results.*`, `figures/`,
+`docs/`) run no smoke, so setting `ci_smoke: true` in `plan.md` alone doesn't smoke the
+experiment until its code next changes (or the workflow does). The diff is from the same base as
+the kb workflow: a pull request's target, where `main` was before a push to it, or the merge base
+with `main` for a push to any other branch, so every push to a working branch smokes everything
+the branch changes. A change to the workflow, to `tools/ci/` (`smoke_matrix.py` picks the experiments;
+`python3 tools/ci/smoke_matrix.py --base origin/main` shows what a branch would run) or to the
+frontmatter parser it uses smokes every flagged experiment, as does a push to `main` whose
+previous commit isn't in the clone (after a force-push).
+
+- **Runner: macos-15 (arm64).** The `run.sh` files build their venvs from `/usr/bin/python3`,
+  which is 3.9.x there (a step fails the job otherwise), as on the Mac they were tested on (on ubuntu-24.04 it is 3.12, which
+  the 3.9-era pins don't promise to install), and editing `run.sh` to choose another Python
+  would change the `inputs` fingerprint of recorded results. An experiment that needs another
+  Python pins it in `run.sh` itself (`2026-11-28-object-encoder` has uv install 3.12).
+- **Venv cache.** Each experiment's `runs/<id>/.venv` (with uv and its Pythons) is cached,
+  keyed on `requirements.txt` and `run.sh`, so a cached run times the smoke itself. Known
+  limit: the `run.sh` files' own venv stamps hash only `requirements.txt`, so locally a `run.sh`
+  change to how the venv is built (another Python, uv version or install flag) reuses the old
+  venv; delete `runs/<id>/.venv` after such a change. CI is unaffected, since the cache key
+  changes. Fixing the stamps would mean editing `run.sh`, which changes recorded `inputs`.
+- **Wall time.** The job writes each smoke's wall time to the run summary and warns, without
+  failing, when a cached run takes 60 s or more: fix the smoke, or say why in `plan.md`.
+- A smoke runs only on CPU, so it must not need a GPU, ROMs, shards or private data; a smoke
+  that does sets `ci_smoke: false`.
 
 ## Correctness checks
 

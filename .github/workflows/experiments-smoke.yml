@@ -1,0 +1,108 @@
+# Runs `./run.sh --smoke` for every experiment whose plan.md sets `ci_smoke: true` and whose code
+# (src/, run.sh, requirements.txt) the push or pull request changes; docs-only changes run
+# nothing (docs/experiments.md, "CI smoke").
+name: experiments-smoke
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push to the same working branch cancels the older run (never on main). A pull request's
+# run is in its own group, so a pushed PR branch is still smoked twice, once per event, as kb.yml
+# is checked twice. Each run on main has its own group (the sha), because a group keeps only one
+# pending run and each push to main diffs from its own base: a shared group could drop a push.
+concurrency:
+  group: smoke-${{ github.event_name }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      ids: ${{ steps.matrix.outputs.ids }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - name: Unit tests
+        run: python -m unittest discover -s tools/ci/tests -t tools
+      - name: Changed experiments
+        id: matrix
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          BEFORE: ${{ github.event.before }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          # The same bases as kb.yml: a pull request diffs from its target, a push to main from
+          # where main was (every flagged experiment when main is new, or when `before` isn't in
+          # the clone after a force-push: smoke_matrix.py checks), any other push from its merge
+          # base with main.
+          if [ "$EVENT" = pull_request ]; then
+            base="origin/$BASE_REF"
+          elif [ "$REF" = refs/heads/main ]; then
+            if [ -z "$BEFORE" ] || [ "$BEFORE" = 0000000000000000000000000000000000000000 ]; then
+              base=none
+            else
+              base="$BEFORE"
+            fi
+          else
+            base=origin/main
+          fi
+          ids="$(python tools/ci/smoke_matrix.py --base "$base")"
+          echo "base $base: $ids"
+          echo "ids=$ids" >> "$GITHUB_OUTPUT"
+
+  smoke:
+    needs: changes
+    if: needs.changes.outputs.ids != '[]'
+    # macOS arm64: the run.sh files build their venvs from /usr/bin/python3, which is the 3.9.6
+    # they were tested with on macOS (3.12 on ubuntu-24.04), and the smokes were pinned on arm64.
+    runs-on: macos-15
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        id: ${{ fromJSON(needs.changes.outputs.ids) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: System Python
+        # run.sh hard-codes /usr/bin/python3 and the digests were pinned on arm64.
+        run: |
+          /usr/bin/python3 --version
+          uname -m
+          /usr/bin/python3 --version 2>&1 | grep -q '^Python 3\.9\.' || { echo "need system Python 3.9.x"; exit 1; }
+          [ "$(uname -m)" = arm64 ] || { echo "need arm64"; exit 1; }
+      - name: Cache the venv
+        id: venv
+        uses: actions/cache@v4
+        with:
+          # The venv, plus uv and the Python it installs for run.sh files that use uv (the
+          # venv links to that Python, so caching the venv alone would leave it broken). Keyed
+          # on run.sh too: it decides how the venv is built, but its own stamp hashes only
+          # requirements.txt.
+          path: |
+            runs/${{ matrix.id }}/.venv
+            runs/${{ matrix.id }}/.boot
+            ~/.local/share/uv/python
+          key: smoke-venv-${{ matrix.id }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles(format('experiments/{0}/requirements.txt', matrix.id), format('experiments/{0}/run.sh', matrix.id)) }}
+      - name: run.sh --smoke
+        env:
+          ID: ${{ matrix.id }}
+          CACHED: ${{ steps.venv.outputs.cache-hit == 'true' }}
+        run: |
+          start=$(date +%s)
+          "$(cd "experiments/$ID" && pwd -P)/run.sh" --smoke
+          wall=$(( $(date +%s) - start ))
+          echo "$ID: run.sh --smoke took ${wall}s (venv cached: $CACHED)" | tee -a "$GITHUB_STEP_SUMMARY"
+          # docs/experiments.md promises under a minute; with a cold venv the time includes the
+          # pinned installs, so only a cached run is held to it. Slow is reported, not failed.
+          if [ "$CACHED" = true ] && [ "$wall" -ge 60 ]; then
+            echo "::warning title=slow smoke::$ID took ${wall}s, over the 60 s docs/experiments.md promises"
+          fi
