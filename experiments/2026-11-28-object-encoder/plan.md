@@ -3,7 +3,7 @@ id: 2026-11-28-object-encoder
 title: Unsupervised object discovery on crowded shmup frames (X4a) - where slot discovery breaks with 30-70 sprites, what motion, a frozen recognizer, slot count and masks buy, and a human-rated embedding atlas
 claims: [locatello2020slot#C10, seitzer2023bridging#C4, seitzer2023bridging#C9, delfosse2023continuity#C2, cheng2022masked#C12]
 assumptions: [locatello2020slot#A1, locatello2020slot#A2, locatello2020slot#A4, seitzer2023bridging#A2, seitzer2023bridging#A4, delfosse2023continuity#A1, delfosse2023continuity#A2, delfosse2023continuity#A3, delfosse2023continuity#A4, delfosse2023continuity#A5, delfosse2023continuity#A6, delfosse2023continuity#A7, cheng2022masked#A1, cheng2022masked#A2, cheng2022masked#A3]
-status: approved
+status: done
 gpu: yes
 budget_wall_min: 970
 budget_downloads_mb: 520
