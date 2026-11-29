@@ -36,14 +36,25 @@ what is played. The values that reproduce upstream's evaluation:
 | `context_steps` | per game: `buffer_size` in `eval/JOWA_<size>_raw_scores.json` (Assault: 3 for 40M, 4 for 150M) | 1..8; 8 is only `config/eval.yaml`'s default, which the jowa smoke's greedy runs used |
 | `epsilon` | 0.001 | any in [0, 1) |
 | `q_dropout` | `upstream` (the Q heads' dropout is live at evaluation) | `off` (deterministic heads) |
+| `action_set` | the protocol's: `atari_minimal` (the v2 presets, each game's minimal set) | `atari_full` (ALE's 18) |
 | `planning` | `beam_search`, with `beam_width` and `horizon` from `eval/JOWA_<size>_raw_scores.json` (it needs `valid_actions="task_game"`: upstream's world model plans over the minimal set only) | `greedy` |
 | `precision` | `bfloat16_autocast` (upstream's `torch.cuda.amp.autocast`, bfloat16 on CUDA, a no-op elsewhere) | `float32`; `bfloat16_autocast` runs `torch.autocast` on the device (works on the CPU and MPS) |
 | `device`, `threads` | | `cpu`, `mps` or `cuda` (refused when torch reports it unavailable); torch's CPU threads |
 
-Observations: 84x84 gray, max-pooled, frame skip 4, and actions: ALE's 18 (`act` returns
-ALE action numbers, and the runner maps them onto the pad with `GameConfig.from_atari`), so
-the protocol's action set must be `atari_full` (`jowa2025-v2` plays each game's minimal set,
-which the adapter doesn't map yet). JOWA reads only the newest frame of the stack and keeps its own context of image
+Observations: 84x84 gray, max-pooled, frame skip 4. Actions: JOWA picks an ALE action, and
+`act` returns it as the protocol's `action_set` wants it: the ALE number under `atari_full`,
+its index in the runner's `GameInfo.atari_actions` (the game's minimal set) under
+`atari_minimal`; the runner maps it onto the pad with `GameConfig.from_atari`. Under
+`atari_minimal` every valid action must be in the game's set, so `reset` refuses
+`valid_actions="all"` and a `task_game` whose set doesn't fit the game's (the harness's
+minimal sets are upstream's masks for the games both have, tested). `task_game` picks both
+the embedding and the mask, so of upstream's borrowed embeddings for held-out games
+(`map_test_env_to_similar_train_env`) MsPacman's, Berzerk (18 actions), doesn't fit
+`atari-ms-pacman`'s 9 and is refused there: play it with `task_game="MsPacman"`. Gravitar's
+(TimePilot), Robotank's (Phoenix) and YarsRevenge's (ChopperCommand) fit (tested); whether
+to take the mask from the game instead is open. The policy id doesn't name
+the action set: the same frames play the same ALE actions under either, and the protocol's
+SHA-1 records it. JOWA reads only the newest frame of the stack and keeps its own context of image
 and action tokens, so the policy asks for no particular stack depth. The weights are checked
 against `jowa_weights.FILES` (SHA-256) before loading, and `checkpoint_sha256` is the model
 file's. The policy id names every setting that changes play, the device included (CPU and MPS
@@ -79,9 +90,11 @@ Fetch the weights (151 MB for the tokenizer and 40M, plus 511 MB for 150M):
     PYTHONPATH=lib runs/gthbaselines/.venv/bin/python -m gthbaselines.jowa_weights ~/.cache/jowa JOWA_40M
 
 `jowa_smoke.py` runs `gth evaluate` on the harness's test core under the `jowa2025-v2` protocol
-(only the game, episode length and count changed, and the action set to `atari_full`), as the end-to-end check, greedy over all 18
-actions or (`--planning beam_search --beam-width W --horizon H`) beam search over Assault's
-minimal set.
+(only the game, episode length and count changed; the action set stays `atari_minimal`), as
+the end-to-end check, greedy or (`--planning beam_search --beam-width W --horizon H`) beam
+search over Assault's minimal set. The test core has no minimal set, so the smoke plays a copy
+of its game.toml given `atari-assault`'s (`--games-dir`); greedy play over all 18 actions is
+covered by the policy's tests.
 
 ## BC-CNN (`bc_cnn.BcCnnPolicy`)
 

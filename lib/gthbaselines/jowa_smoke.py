@@ -6,18 +6,21 @@
 ``--planning beam_search --beam-width W --horizon H`` plans with upstream's beam search instead
 (over Assault's minimal set, which beam search needs).
 
-The protocol is the harness's ``jowa2025-v2`` preset with only what the test core and the
-adapter need changed: the game (``testcore``), a cap of ``--steps`` agent steps, one episode,
-and the ``atari_full`` action set (the runner maps JOWA's ALE actions onto the pad), where v2
-plays each game's minimal set: the adapter plays ALE's 18 only. Frame skip, max-pool, 84x84
-gray area-resized observations, sticky actions and no-ops stay jowa2025-v2's. The test core isn't an
-Atari game, so the run checks plumbing (loading, the observation path, the action map, the
-results files), not play: the task embedding is Assault's, with all 18 actions valid
-(greedy) or Assault's minimal set (beam search).
+The protocol is the harness's ``jowa2025-v2`` preset with only what the test core needs
+changed: the game (``testcore``), a cap of ``--steps`` agent steps and one episode. Its action
+set stays v2's ``atari_minimal`` (each game's minimal set), frame skip, max-pool, 84x84 gray
+area-resized observations, sticky actions, no-ops and chained episodes too. The test core
+isn't an Atari game and its game.toml has no minimal set, so the smoke plays a copy of it
+(DIR/games/testcore) given Assault's (``atari-assault``'s ``atari_minimal_actions``): the task
+embedding is Assault's and the valid actions are Assault's minimal set, greedy or with beam
+search, and the runner maps JOWA's ALE actions through that set onto the pad. The run checks
+plumbing (loading, the observation path, the action map, the results files), not play.
+Greedy play over all 18 actions (``atari_full``) is the policy's tests' job.
 
 It writes DIR/data (the test core's content and stand-in BIOS, as the harness's
-tests/conftest.py writes them), DIR/protocol.toml and DIR/results (the run), and prints one
-JSON line: the episode's score, steps, the policy's ms per step and the run's wall time.
+tests/conftest.py writes them), DIR/games, DIR/protocol.toml and DIR/results (the run), and
+prints one JSON line: the episode's score, steps, the policy's ms per step and the run's wall
+time.
 """
 
 from __future__ import annotations
@@ -35,6 +38,8 @@ from pathlib import Path
 TESTCORE_CONTENT = b"gth-testcore content: seeds the test core's PRNG\n"
 TESTCORE_BIOS = b"gth-testcore stand-in BIOS: the test core reads none\n"
 FRAMESKIP = 4
+TASK_GAME = "Assault"  # upstream's GAME_NAMES entry, and the harness's game it lends its set
+TASK_GAME_ID = "atari-assault"
 
 
 def write_testcore_data(root: Path) -> tuple[Path, Path]:
@@ -52,16 +57,33 @@ def write_testcore_data(root: Path) -> tuple[Path, Path]:
     return root / "data", roms
 
 
+def write_testcore_games(root: Path) -> Path:
+    """A games directory holding the harness's test core config with the task game's minimal
+    action set added, which ``atari_minimal`` needs."""
+    from gtharness import _native
+    from gtharness.env import GAMES_DIR
+
+    task_config = _native.GameConfig.load(GAMES_DIR / TASK_GAME_ID / "game.toml")
+    minimal = list(task_config.atari_minimal_actions)
+    text = (GAMES_DIR / "testcore" / "game.toml").read_text(encoding="utf-8")
+    first_table = text.index("\n[") + 1  # a top-level key goes before the first table
+    line = f"atari_minimal_actions = {minimal}  # {TASK_GAME_ID}'s, added by jowa_smoke\n\n"
+    games = root / "games"
+    (games / "testcore").mkdir(parents=True)
+    (games / "testcore" / "game.toml").write_text(
+        text[:first_table] + line + text[first_table:], encoding="utf-8"
+    )
+    return games
+
+
 def smoke_protocol(steps: int) -> str:
-    """jowa2025-v2 on the test core with ALE's 18 actions, capped at ``steps`` agent steps
-    (canonical text)."""
+    """jowa2025-v2 on the test core, capped at ``steps`` agent steps (canonical text)."""
     from gtharness.protocol import PROTOCOLS_DIR, load
 
     base = load(PROTOCOLS_DIR / "jowa2025-v2.toml")
     protocol = dataclasses.replace(
         base,
         games=("testcore",),
-        action_set="atari_full",
         max_episode_frames=steps * FRAMESKIP,
         episodes_per_seed=1,
     )
@@ -76,12 +98,13 @@ def policy_kwargs(args: argparse.Namespace) -> dict[str, object]:
         "device": args.device,
         "precision": args.precision,
         "threads": args.threads,
-        "task_game": "Assault",
-        "valid_actions": "all" if args.planning == "greedy" else "task_game",
+        "task_game": TASK_GAME,
+        "valid_actions": "task_game",
         "context_steps": 8,
         "epsilon": 0.001,
         "q_dropout": "upstream",
         "planning": args.planning,
+        "action_set": "atari_minimal",
         **(
             {"beam_width": args.beam_width, "horizon": args.horizon}
             if args.planning == "beam_search"
@@ -113,6 +136,7 @@ def main(argv: list[str] | None = None) -> int:
     from gtharness.evaluate import check_results
 
     data, roms = write_testcore_data(args.out)
+    games = write_testcore_games(args.out)
     os.environ["GTH_ROM_DIR"] = str(roms)
     protocol = args.out / "protocol.toml"
     protocol.write_text(smoke_protocol(args.steps), encoding="utf-8")
@@ -129,6 +153,8 @@ def main(argv: list[str] | None = None) -> int:
             json.dumps(policy_kwargs(args)),
             "--core-path",
             str(args.core_path),
+            "--games-dir",
+            str(games),
             "--out",
             str(results),
             "--jobs",

@@ -37,6 +37,7 @@ def kwargs(**changes: object) -> dict[str, object]:
         "epsilon": 0.0,
         "q_dropout": "off",
         "planning": "greedy",
+        "action_set": "atari_full",
     }
     base.update(changes)
     return base
@@ -47,6 +48,17 @@ def game_info(game_id: str = "testcore"):
 
     # As the runner makes it under atari_full: ALE's 18 actions.
     return GameInfo(game_id, ATARI_ACTIONS, tuple(range(ATARI_ACTIONS)), ("shot", "bomb", "aux1", "aux2"))
+
+
+def minimal_game_info(game_id: str):
+    """As the runner makes it under atari_minimal: the harness game's minimal set."""
+    from gtharness import _native
+    from gtharness.env import GAMES_DIR
+    from gtharness.policies import GameInfo
+
+    config = _native.GameConfig.load(GAMES_DIR / game_id / "game.toml")
+    actions = tuple(config.atari_minimal_actions)
+    return GameInfo(game_id, len(actions), actions, tuple(config.mapped_slots))
 
 
 def frames(seed: int, n: int) -> list[np.ndarray]:
@@ -82,6 +94,7 @@ def play(policy: JowaPolicy, seed: int, obs: list[np.ndarray]) -> list[int]:
         ),
         ({"q_dropout": "on"}, "q_dropout must be one of"),
         ({"task_game": "Gradius"}, "task_game must be one of"),
+        ({"action_set": "harness"}, "action_set must be one of"),
     ],
 )
 def test_refuses_bad_arguments(changes: dict[str, object], message: str) -> None:
@@ -238,8 +251,93 @@ def test_reset_refuses_flat_actions() -> None:
     from gtharness.policies import GameInfo
 
     policy = JowaPolicy(**kwargs())
-    with pytest.raises(ValueError, match="JOWA plays ALE's 18"):
+    with pytest.raises(ValueError, match="JOWA plays ALE's actions"):
         policy.reset(0, GameInfo("testcore", 144, None, ("shot",)))
+
+
+def test_harness_minimal_sets_match_upstreams() -> None:
+    """The harness's atari_minimal_actions (ALE's getMinimalActionSet) are upstream's
+    per-game masks (Table 17) for the games both have, so task_game's set is the game's."""
+    from action_tokenizer import LIMITED_ACTION_TO_FULL_ACTION  # type: ignore[import-not-found]
+
+    pairs = {"atari-alien": "Alien", "atari-assault": "Assault", "atari-seaquest": "Seaquest"}
+    pairs |= {"atari-demon-attack": "DemonAttack", "atari-space-invaders": "SpaceInvaders"}
+    pairs |= {"atari-phoenix": "Phoenix", "atari-star-gunner": "StarGunner"}
+    # jowa2025-v2's games, the held-out five
+    pairs |= {"atari-gravitar": "Gravitar", "atari-ms-pacman": "MsPacman", "atari-pong": "Pong"}
+    pairs |= {"atari-robotank": "Robotank", "atari-yars-revenge": "YarsRevenge"}
+    for game_id, name in pairs.items():
+        ours = minimal_game_info(game_id).atari_actions
+        assert ours == tuple(sorted(LIMITED_ACTION_TO_FULL_ACTION[name].tolist())), game_id
+
+
+@pytest.mark.parametrize(
+    "game_id, task_game, fits",
+    [
+        ("atari-ms-pacman", "Berzerk", False),  # 18 actions on MsPacman's 9
+        ("atari-ms-pacman", "MsPacman", True),
+        ("atari-gravitar", "TimePilot", True),
+        ("atari-robotank", "Phoenix", True),
+        ("atari-yars-revenge", "ChopperCommand", True),
+    ],
+)
+def test_upstreams_borrowed_task_games_under_atari_minimal(
+    game_id: str, task_game: str, fits: bool
+) -> None:
+    """Upstream borrows a training game's embedding for four held-out games
+    (action_tokenizer.map_test_env_to_similar_train_env); here task_game is the mask too, so
+    MsPacman's borrowing (Berzerk) doesn't fit its minimal set and is refused."""
+    policy = JowaPolicy(
+        **kwargs(valid_actions="task_game", task_game=task_game, action_set="atari_minimal")
+    )
+    game = minimal_game_info(game_id)
+    if fits:
+        policy.reset(0, game)
+        assert 0 <= policy.act(frames(13, 1)[0]) < game.n_actions
+    else:
+        with pytest.raises(ValueError, match="aren't in the game's atari_minimal set"):
+            policy.reset(0, game)
+
+
+def test_atari_minimal_plays_indices_into_the_games_set() -> None:
+    """Under atari_minimal `act` returns the index of the ALE action atari_full plays on the
+    same frames (task game Assault on Assault's minimal set)."""
+    full = JowaPolicy(**kwargs(valid_actions="task_game", epsilon=0.5))
+    minimal = JowaPolicy(
+        **kwargs(valid_actions="task_game", epsilon=0.5, action_set="atari_minimal")
+    )
+    assert minimal.obs_requirements.action_set == "atari_minimal"
+    game = minimal_game_info("atari-assault")
+    assert len(game.atari_actions) < ATARI_ACTIONS
+    obs = frames(12, 30)
+    minimal.reset(3, game)
+    indices = [minimal.act(o) for o in obs]
+    ale = play(full, 3, obs)
+    assert all(0 <= i < game.n_actions for i in indices)
+    assert [game.atari_actions[i] for i in indices] == ale
+    assert len(set(ale)) > 1  # epsilon 0.5: more than one action, so the map is exercised
+
+
+@pytest.mark.parametrize(
+    "changes, game_id, message",
+    [
+        ({"action_set": "atari_minimal"}, "atari-assault", r"valid ALE actions \[5, 6, 7"),
+        (  # Assault's set has actions Pong's lacks
+            {"action_set": "atari_minimal", "valid_actions": "task_game"},
+            "atari-pong",
+            "aren't in the game's atari_minimal set",
+        ),
+        ({}, "atari-assault", "not atari_full's 18"),
+    ],
+)
+def test_reset_refuses_actions_outside_the_games_set(
+    changes: dict[str, object], game_id: str, message: str
+) -> None:
+    policy = JowaPolicy(**kwargs(**changes))
+    with pytest.raises(ValueError, match=message):
+        policy.reset(0, minimal_game_info(game_id))
+    with pytest.raises(ValueError, match="before the first reset"):
+        policy.act(frames(0, 1)[0])  # a refused reset leaves no action map behind
 
 
 def smoke_argv(out: Path, *planning: str, steps: int = 50) -> list[str]:
@@ -262,9 +360,10 @@ def test_testcore_smoke(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> N
     assert status == 0
     summary = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
     assert summary["checked"] and summary["truncated"] and summary["steps"] > 40
-    assert summary["policy_id"].startswith("jowa-40m-greedy-ctx8-eps0.001-taskAssault")
+    assert summary["policy_id"].startswith("jowa-40m-greedy-ctx8-eps0.001-taskAssault-task_game")
     protocol = (tmp_path / "smoke" / "protocol.toml").read_text(encoding="utf-8")
-    assert 'action_set = "atari_full"' in protocol and "frameskip = 4" in protocol
+    assert 'action_set = "atari_minimal"' in protocol and "frameskip = 4" in protocol
+    assert 'later_episodes = "chain"' in protocol  # jowa2025-v2's, unchanged
 
 
 @pytest.mark.parametrize(
@@ -295,7 +394,8 @@ def test_smoke_policy_kwargs_follow_the_planning() -> None:
         return argparse.Namespace(**(base | changes))
 
     greedy = jowa_smoke.policy_kwargs(args(planning="greedy"))
-    assert greedy["planning"] == "greedy" and greedy["valid_actions"] == "all"
+    assert greedy["planning"] == "greedy" and greedy["valid_actions"] == "task_game"
+    assert greedy["action_set"] == "atari_minimal"
     assert "beam_width" not in greedy and "horizon" not in greedy
     beam = jowa_smoke.policy_kwargs(args(planning="beam_search", beam_width=3, horizon=2))
     assert beam["planning"] == "beam_search" and beam["valid_actions"] == "task_game"

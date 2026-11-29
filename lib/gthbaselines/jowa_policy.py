@@ -37,6 +37,12 @@ The valid actions are JOWA's 18 (ALE's full set, in ALE's order) or, with
 Table 17). ``task_game`` also picks the task embedding: upstream's training game index, so a
 game JOWA never saw has to borrow one (upstream itself maps its held-out games onto similar
 training games for this).
+
+The protocol's action set is the ``action_set`` keyword: ``atari_full`` (``act`` returns the
+ALE action number) or ``atari_minimal`` (the presets' v2, each game's minimal set: ``act``
+returns the index of JOWA's ALE action in the runner's ``GameInfo.atari_actions``). Under
+``atari_minimal`` the valid actions must all be in the game's minimal set, which `reset`
+checks: ``valid_actions="all"`` can't play there, and ``task_game``'s set must fit the game's.
 """
 
 from __future__ import annotations
@@ -53,6 +59,7 @@ PLANNING = ("greedy", "beam_search")
 VALID_ACTIONS = ("all", "task_game")
 Q_DROPOUT = ("upstream", "off")
 DEVICES = ("cpu", "mps", "cuda")
+ACTION_SETS = ("atari_full", "atari_minimal")
 PRECISIONS = ("bfloat16_autocast", "float32")
 
 
@@ -83,8 +90,11 @@ class JowaPolicy:
             ``horizon`` (upstream's per-game values are in its ``eval/*_raw_scores.json``)
             and about 1-2 s a step on the Mac (the jowa smoke), so it is for the PC.
 
-    `act` returns ALE action numbers (0..17), so the protocol's action set is ``atari_full``
-    (`obs_requirements`); the runner maps them onto the game's pad (``GameConfig.from_atari``).
+        action_set: the protocol's, ``atari_full`` (`act` returns ALE action numbers) or
+            ``atari_minimal`` (`act` returns indices into the game's minimal set,
+            ``GameInfo.atari_actions``); `obs_requirements` names it, so the runner refuses
+            another. The runner maps the ALE action onto the game's pad
+            (``GameConfig.from_atari``).
     """
 
     def __init__(
@@ -103,6 +113,7 @@ class JowaPolicy:
         epsilon: float,
         q_dropout: str,
         planning: str,
+        action_set: str,
         beam_width: int | None = None,
         horizon: int | None = None,
     ) -> None:
@@ -112,6 +123,7 @@ class JowaPolicy:
         _choice("valid_actions", valid_actions, VALID_ACTIONS)
         _choice("planning", planning, PLANNING)
         _choice("q_dropout", q_dropout, Q_DROPOUT)
+        _choice("action_set", action_set, ACTION_SETS)
         if not isinstance(threads, int) or threads < 1:
             raise ValueError(f"threads must be an integer >= 1, not {threads!r}")
         if not isinstance(context_steps, int) or not 1 <= context_steps <= 8:
@@ -193,6 +205,8 @@ class JowaPolicy:
         self._autocast = precision == "bfloat16_autocast"
         self._rng: np.random.Generator | None = None
         self._last: int | None = None
+        self._action_set = action_set
+        self._index: dict[int, int] | None = None  # ALE action -> the policy's, per game
 
         from gtharness.policies import ObsRequirements
 
@@ -209,7 +223,7 @@ class JowaPolicy:
             maxpool=True,
             frame_stack=None,  # JOWA reads the newest observation; its context is tokens
             frameskip=4,
-            action_set="atari_full",
+            action_set=action_set,
         )
 
     def reset(self, seed: int | None, game: Any) -> None:
@@ -221,18 +235,32 @@ class JowaPolicy:
                 self._torch.manual_seed(seed)
         elif self._rng is None:
             raise ValueError("the first reset needs a seed")
-        if game.n_actions != ATARI_ACTIONS:
+        self._index = None  # set again once the game passes the checks below
+        if game.atari_actions is None:
             raise ValueError(
-                f"{game.game_id}: {game.n_actions} actions; JOWA plays ALE's {ATARI_ACTIONS}"
-                " (action set atari_full)"
+                f"{game.game_id}: {game.n_actions} flat actions; JOWA plays ALE's actions"
+                f" (action set {self._action_set})"
             )
+        if self._action_set == "atari_full" and game.atari_actions != tuple(range(ATARI_ACTIONS)):
+            raise ValueError(
+                f"{game.game_id}: {len(game.atari_actions)} ALE actions, not atari_full's"
+                f" {ATARI_ACTIONS}: the protocol's action set isn't the policy's"
+            )
+        missing = sorted(set(self._valid.tolist()) - set(game.atari_actions))
+        if missing:
+            raise ValueError(
+                f"{game.game_id}: the valid ALE actions {missing} aren't in the game's"
+                f" {self._action_set} set {list(game.atari_actions)}; under atari_minimal,"
+                " take valid_actions='task_game' with a task game whose set fits the game's"
+            )
+        self._index = {int(ale): i for i, ale in enumerate(game.atari_actions)}
         self._agent.reset(1)
         self._last = None
 
     def act(self, obs: np.ndarray) -> int:
         torch = self._torch
         agent = self._agent
-        if self._rng is None:
+        if self._rng is None or self._index is None:
             raise ValueError("act before the first reset")
         if obs.ndim != 4 or obs.shape[1:] != (84, 84, 1) or obs.dtype != np.uint8:
             raise ValueError(f"obs must be uint8[stack, 84, 84, 1], not {obs.dtype}{obs.shape}")
@@ -254,7 +282,7 @@ class JowaPolicy:
                 )
                 action = int(agent.choose_action(out.logits_q)[0])
         self._last = action
-        return action
+        return self._index[action]
 
 
 def _choice(name: str, value: object, choices: tuple[str, ...]) -> None:
