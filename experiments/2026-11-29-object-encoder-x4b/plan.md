@@ -3,12 +3,12 @@ id: 2026-11-29-object-encoder-x4b
 title: X4b - why X4a's slots collapsed, a gated GPU ladder of setup fixes that re-runs gate G1, then X4a's claims and an adaptive-slot stage on the first recipe that passes
 claims: [locatello2020slot#C10, seitzer2023bridging#C4, seitzer2023bridging#C9, delfosse2023continuity#C2, cheng2022masked#C12, fan2024adaptive#C6, fan2024adaptive#C11, fan2024adaptive#C15]
 assumptions: [locatello2020slot#A1, locatello2020slot#A2, locatello2020slot#A4, seitzer2023bridging#A2, seitzer2023bridging#A4, delfosse2023continuity#A1, delfosse2023continuity#A2, delfosse2023continuity#A3, delfosse2023continuity#A4, delfosse2023continuity#A5, delfosse2023continuity#A6, delfosse2023continuity#A7, cheng2022masked#A1, cheng2022masked#A2, cheng2022masked#A3, fan2024adaptive#A1, fan2024adaptive#A2, fan2024adaptive#A3, fan2024adaptive#A4, fan2024adaptive#A5, fan2024adaptive#A6]
-status: proposed
+status: approved
 gpu: yes
 budget_wall_min: 925
 budget_downloads_mb: 150
 ci_smoke: true
-approved:
+approved: zyoussef 2026-11-29
 ---
 
 # X4b - why X4a's slots collapsed, a gated GPU ladder of setup fixes that re-runs gate G1, then X4a's claims and an adaptive-slot stage on the first recipe that passes
@@ -712,6 +712,9 @@ later main commit, as in X4a.
 
 ## Budget
 
+- **Run split (the user's request at approval):** the run stops after Stage P at a supervisor gate;
+  Stage L (the 12 h hold) starts only on the supervisor's go, after the optimisation results and the
+  papers being read in parallel are in. The budget numbers are unchanged.
 - `gpu: yes`, TheaterPC (RTX 3080 10 GB, CUDA), inside the supervisor's GPU slot. The CPU cannot
   reach the step counts that matter (above); the Mac's MPS is off the table (X4a crashed the Mac).
   Smoke and the checks run on the Mac CPU.

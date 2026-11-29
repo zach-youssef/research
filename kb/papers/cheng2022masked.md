@@ -159,5 +159,5 @@ one image per 32 GB GPU) (Sec. 1, pp. 1-2).
 
 <!-- kb:begin experiments -->
 - [2026-11-28-object-encoder](../../experiments/2026-11-28-object-encoder/results.md): C12 inconclusive
-- [2026-11-29-object-encoder-x4b](../../experiments/2026-11-29-object-encoder-x4b/plan.md) (proposed): tests C12
+- [2026-11-29-object-encoder-x4b](../../experiments/2026-11-29-object-encoder-x4b/plan.md) (approved): tests C12
 <!-- kb:end experiments -->
