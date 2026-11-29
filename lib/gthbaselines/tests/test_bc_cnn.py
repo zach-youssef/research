@@ -270,11 +270,17 @@ def train(out: Path, shard: Path, **changes: object) -> dict:
 def test_nature_clones_the_expert_and_plays_through_gth_evaluate(
     testcore: dict[str, Path], tmp_path: Path
 ) -> None:
-    summary = train(tmp_path / "run", testcore["shard"])
+    # 600 steps, where 300 still saw loss spikes: CPU float rounding differs between platforms
+    # (the runs agree to about step 70, then part), so a check at a step where training hasn't
+    # settled passes or fails by the platform's luck (Windows: loss 0.34 at step 300, the Mac
+    # under 0.05, with 0.12 at step 200). Every loss logged in the second half must be low.
+    steps = 600
+    summary = train(tmp_path / "run", testcore["shard"], steps=steps)
     assert summary["train"]["windows"] == 397  # 400 steps, 399 samples, k = 4
-    # A pass is 13 batches, the last of 13 windows: 23 passes and one batch of the 24th.
-    assert (summary["passes"], summary["samples"]) == (24, 23 * 397 + 32)
-    assert summary["log"][-1]["loss"] < 0.05
+    # A pass is 13 batches, the last of 13 windows: 46 passes and two batches of the 47th.
+    assert (summary["passes"], summary["samples"]) == (47, 46 * 397 + 2 * 32)
+    late = {r["step"]: r["loss"] for r in summary["log"] if r["step"] > steps // 2}
+    assert len(late) == 6 and max(late.values()) < 0.05, late
     assert summary["samples_per_s"] > 0
     checkpoint = tmp_path / "run" / "model.pt"
     assert summary["checkpoint_sha256"] == bc_cnn.sha256(checkpoint)

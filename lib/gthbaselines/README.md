@@ -209,7 +209,10 @@ The BC-CNN tests check the mask, the Atari table against the harness's
 `GameConfig.from_atari`, both torsos' shapes, checkpoints, the policy's refusals, masking,
 sampling and action sets, and train on a testcore expert's shard on the CPU (the smoke above):
 the Nature torso clones it and plays through `gth evaluate`, IMPALA trains, training is
-repeatable, and the trainer's refusals. `--mps` also runs the BC-CNN smoke on MPS.
+repeatable, and the trainer's refusals. Runs on different platforms part after about 70
+steps (CPU float rounding), so the clone test trains until the loss has settled (600 steps) and
+checks every loss logged in the second half, not just the last: at 300 steps it still spiked,
+and passed or failed by the platform's luck. `--mps` also runs the BC-CNN smoke on MPS.
 
 The JOWA tests (`tests/`) check the weights' hashes, loading upstream JOWA, the argument refusals,
 and the real JOWA-40M on the CPU: the same actions as upstream's own `Agent.act` loop,
@@ -241,7 +244,3 @@ checkpoints are pointers into a repository with LFS disabled (the weights come f
 
     GTHB_PYTHON="$(cat /d/research/tools/python312.txt)" JOWA_WEIGHTS_DIR=D:/research/jowa \
         lib/gthbaselines/check.sh --cuda
-
-Known on Windows (2026-11-28, open): the BC-CNN test that clones the testcore expert on the CPU
-(`test_nature_clones_the_expert_and_plays_through_gth_evaluate`) ends at loss 0.34, not under
-0.05 as on the Mac, so `--cuda` stops before its smokes there.
