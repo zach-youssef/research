@@ -14,10 +14,13 @@ from .model import (
     join_items, related_line_issue, split_full_id, top_level_items,
 )
 from .repo import PAPERS_DIR, GitError, files_at, merge_base, rev_parse
-from . import evalblock, results as results_mod
+from . import evalblock, glossary as glossary_mod, results as results_mod
 
 MAX_NOTE_LINES = 250
 MAX_TLDR_LINES = 3
+# An acronym-shaped token in at least this many notes, with no glossary entry for them and not
+# under `## Not terms`, gets a warning (KB Glossary).
+UNDEFINED_TERM_MIN_NOTES = 3
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 ARXIV_RE = re.compile(r"^(?:[0-9]{4}\.[0-9]{4,5}|[a-z-]+(?:\.[A-Z]{2})?/[0-9]{7})$")
 DOI_RE = re.compile(r"^10\.[0-9]{4,9}/\S+$")
@@ -90,6 +93,7 @@ class Checker:
                        "not an experiment id <YYYY-MM-DD>-<slug> (EXP Layout)")
         for exp in self.repo.experiments.values():
             self.check_experiment(exp)
+        self.check_glossary()
         self.check_stability()
         self.check_generated()
         return self.issues
@@ -481,6 +485,27 @@ class Checker:
                     elif item.withdrawn and not now.withdrawn:
                         self.error(current.path, now.line, "%s%d is withdrawn on %s; it stays withdrawn "
                                    "(ids are never reused)" % (kind, num, self.base))
+
+    # --- glossary -----------------------------------------------------------------------
+
+    def check_glossary(self):
+        g = glossary_mod.load(self.repo.root)
+        if g is None:
+            return
+        self.issues.extend(g.issues)
+        self.issues.extend(g.check({n.id for n in self.repo.papers()}))
+        undefined = {}
+        for note in self.repo.papers():
+            for token in glossary_mod.acronym_tokens(note):
+                if token in g.not_terms or g.covers(note, token):
+                    continue
+                undefined.setdefault(token, []).append(note.id)
+        for token in sorted(undefined):
+            ids = undefined[token]
+            if len(ids) >= UNDEFINED_TERM_MIN_NOTES:
+                self.warn(g.path, 0, "%s is in %d notes (%s) but not in the glossary; add an entry or "
+                          "list it under ## Not terms (KB Glossary)" % (
+                              token, len(ids), ", ".join(ids[:3]) + (", ..." if len(ids) > 3 else "")))
 
     # --- generated content --------------------------------------------------------------
 

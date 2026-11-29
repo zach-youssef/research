@@ -1,14 +1,16 @@
 """`kb.py browse`: one self-contained HTML page for reading the knowledge base on a phone.
 
 Everything is rendered here, in Python, so the page reads without JavaScript; the inline script
-only filters, searches and opens the paper a link points to. Nothing in the page loads from the
-network: the only URLs in it are the notes' own `url` values. The output depends only on the
-tree (no dates, no git state), so the same tree gives the same bytes.
+only filters, searches, opens the paper a link points to and shows a glossary term's meaning
+on tap (on hover, the `<abbr title>` shows it without the script). Nothing in the page loads
+from the network: the only URLs in it are the notes' own `url` values. The output depends only
+on the tree (no dates, no git state), so the same tree gives the same bytes.
 """
 
 import html
 import re
 
+from . import glossary
 from .index import UNKNOWN_AREA, has_results, plan_claims, tldr_text, verdict_of
 from .model import AREAS, AREA_SLUGS, LINK_TARGET_RE, NONE, NOT_READ, STATUSES, join_items
 
@@ -52,6 +54,7 @@ class Page:
         self.repo = repo
         self.papers = repo.papers()
         self.ids = {n.id for n in self.papers}
+        self.glossary = glossary.load(repo.root)
         # full claim id -> [(experiment id, verdict or None when it has no results yet)]
         self.tests = {}
         for exp_id in sorted(repo.experiments):
@@ -77,17 +80,41 @@ class Page:
                 return '<a href="#%s">%s</a>' % (esc(item_anchor(note.id, "%s%d" % (m.group(2), num))), label)
         return '<a href="#%s">%s</a>' % (esc(paper_anchor(note.id)), label)
 
-    def inline(self, text):
+    def matcher(self, note=None):
+        """The glossary matcher for a note's text (None: the global entries), or None."""
+        return self.glossary.matcher(note) if self.glossary is not None else None
+
+    def gloss(self, text, matcher, seen):
+        """Escaped plain text with each glossary name wrapped in <abbr>, the first time its
+        entry occurs in the block (`seen` holds the entries already wrapped)."""
+        if matcher is None:
+            return esc(text)
+        out = []
+        pos = 0
+        for start, end, entry in matcher.spans(text):
+            if id(entry) in seen:
+                continue
+            seen.add(id(entry))
+            out.append(esc(text[pos:start]))
+            out.append('<abbr title="%s">%s</abbr>' % (esc(entry.meaning), esc(text[start:end])))
+            pos = end
+        out.append(esc(text[pos:]))
+        return "".join(out)
+
+    def inline(self, text, matcher=None, seen=None):
+        """`code`, [[links]] and escaped text; with a glossary matcher, the text between them
+        is glossed, sharing `seen` across the calls for one block."""
+        seen = set() if seen is None else seen
         out = []
         pos = 0
         for m in _INLINE_RE.finditer(text):
-            out.append(esc(text[pos:m.start()]))
+            out.append(self.gloss(text[pos:m.start()], matcher, seen))
             if m.group(1) is not None:
                 out.append("<code>%s</code>" % esc(m.group(1)))
             else:
                 out.append(self.link(m.group(2)))
             pos = m.end()
-        out.append(esc(text[pos:]))
+        out.append(self.gloss(text[pos:], matcher, seen))
         return "".join(out)
 
     # Papers ----------------------------------------------------------------------------
@@ -117,13 +144,14 @@ class Page:
         return [t.strip()[2:] if t.strip().startswith("- ") else t.strip() for _, t in join_items(content)], None
 
     def claim_html(self, note, claim, kind):
+        g, seen = self.matcher(note), set()
         anchor = item_anchor(note.id, claim.label)
         cls = "item withdrawn" if claim.withdrawn else "item"
         out = ['<li id="%s" class="%s"><a class="cid" href="#%s">%s</a> ' % (
             esc(anchor), cls, esc(anchor), esc(claim.label))]
         if claim.withdrawn:
-            out.append('<span class="why">withdrawn: %s</span> ' % self.inline(claim.why or ""))
-        text = self.inline(claim.text.strip())
+            out.append('<span class="why">withdrawn: %s</span> ' % self.inline(claim.why or "", g, seen))
+        text = self.inline(claim.text.strip(), g, seen)
         out.append('<span class="s">%s</span>' % text if kind == "C" else text)
         if kind == "C" and claim.assumptions is not None:
             refs = [self.link("%s#A%d" % (note.id, a), "A%d" % a) for a in claim.assumptions]
@@ -165,7 +193,8 @@ class Page:
             meta.append("arXiv " + esc(arxiv))
         areas = [esc(names.get(area, area))] + ([esc(names.get(area2, area2))] if area2 else [])
         related, marker = self.section_items(note, "Related")
-        rel_html = ('<ul class="related">%s</ul>' % "".join("<li>%s</li>" % self.inline(r) for r in related)
+        rel_html = ('<ul class="related">%s</ul>' % "".join(
+            "<li>%s</li>" % self.inline(r, self.matcher(note)) for r in related)
                     if related else '<p class="muted">%s</p>' % esc(marker or "none"))
         return "".join([
             "<details %s>" % attrs,
@@ -177,7 +206,7 @@ class Page:
             '<p class="meta">%s</p>' % " / ".join(areas),
             '<p class="tags">%s</p>' % " ".join(
                 '<button type="button" class="tag s" data-tag="%s">%s</button>' % (esc(t), esc(t)) for t in tags),
-            "<h4>TL;DR</h4><p class=\"s\">%s</p>" % self.inline(tldr_text(note)),
+            "<h4>TL;DR</h4><p class=\"s\">%s</p>" % self.inline(tldr_text(note), self.matcher(note)),
             "<h4>Claims</h4>", self.items_html(note, "Claims", "C", note.claims, note.claim_order),
             "<h4>Assumptions</h4>",
             self.items_html(note, "Assumptions", "A", note.assumptions, note.assumption_order),
@@ -204,7 +233,7 @@ class Page:
         return "".join([
             '<div class="exp" id="%s">' % esc(experiment_anchor(exp_id)),
             '<div class="title">%s</div>' % esc(exp_id),
-            '<div>%s</div>' % self.inline(title) if title else "",
+            '<div>%s</div>' % self.inline(title, self.matcher()) if title else "",
             '<div class="sub">%s</div>' % " · ".join(sub),
             '<ul class="items">%s</ul>' % "".join(rows) if rows else '<p class="muted">no claims</p>',
             "</div>",
@@ -283,6 +312,7 @@ TEMPLATE = """<!doctype html>
 %(groups)s
 <section id="experiments"><h2>Experiments</h2>%(experiments)s</section>
 </main>
+<div id="gloss" role="tooltip" hidden></div>
 <script>%(js)s</script>
 </body>
 </html>
@@ -332,6 +362,12 @@ border:0;margin:2px 2px 0 0;text-decoration:none;color:var(--fg)}
 .exp .title{font-weight:600}
 code{font-size:.9em;background:var(--chip);padding:0 3px;border-radius:3px}
 section.group[hidden]{display:none}
+abbr[title]{text-decoration:underline dotted;text-underline-offset:2px;cursor:help}
+@media (hover:none){abbr[title]{cursor:pointer}}
+#gloss{position:absolute;z-index:10;max-width:min(340px,calc(100vw - 24px));padding:6px 9px;
+background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;
+box-shadow:0 2px 8px rgba(0,0,0,.25);font-size:.9em}
+#gloss[hidden]{display:none}
 """
 
 JS = """
@@ -356,6 +392,7 @@ function apply(){
     g.hidden=k===0;c.textContent=filtered?k+' / '+c.dataset.total:c.dataset.total;
   });
   shown.textContent=filtered?n+' of '+papers.length+' papers match':'';
+  hideGloss();
 }
 function reset(){q.value='';area.value='';tag.value='';status.value='';area2.checked=true;apply();}
 function dec(h){try{return decodeURIComponent(h);}catch(e){return h;}}
@@ -368,7 +405,25 @@ function reveal(id){
 }
 [q,area,area2,tag,status].forEach(function(e){e.addEventListener('input',apply);e.addEventListener('change',apply);});
 document.getElementById('reset').addEventListener('click',reset);
+// Glossary: a tap or click shows the meaning under the term. iOS Safari sends a tap on a
+// term to this document listener only because of its cursor:pointer (the CSS above).
+var gloss=document.getElementById('gloss'),glossFor=null;
+function hideGloss(){gloss.hidden=true;glossFor=null;}
+function showGloss(t){
+  if(glossFor===t){hideGloss();return;}
+  gloss.textContent='';var b=document.createElement('b');b.textContent=t.textContent;
+  gloss.appendChild(b);gloss.appendChild(document.createTextNode(': '+t.title));
+  gloss.hidden=false;glossFor=t;
+  var r=t.getBoundingClientRect(),w=gloss.offsetWidth,max=document.documentElement.clientWidth-w-12;
+  gloss.style.left=Math.max(12,Math.min(r.left+window.scrollX,max+window.scrollX))+'px';
+  gloss.style.top=(r.bottom+window.scrollY+4)+'px';
+}
+document.addEventListener('keydown',function(e){if(e.key==='Escape')hideGloss();});
+papers.forEach(function(p){p.addEventListener('toggle',function(){if(!p.open&&glossFor&&p.contains(glossFor))hideGloss();});});
 document.addEventListener('click',function(e){
+  var g=e.target.closest('abbr[title]');
+  if(g){e.preventDefault();showGloss(g);return;}
+  if(!e.target.closest('#gloss'))hideGloss();
   var b=e.target.closest('button.tag');
   if(b){tag.value=b.dataset.tag;apply();return;}
   var a=e.target.closest('a[href^="#"]');

@@ -9,6 +9,7 @@ kb/INDEX.md            generated: one line per paper, plus the experiments table
 kb/papers/<id>.md      one note per paper
 kb/papers/_*.md        format examples (not papers; see "Examples" below)
 kb/topics/<topic>.md   optional hand-written syntheses across papers
+kb/glossary.md         terms and abbreviations, shown on hover or tap by `kb.py browse`
 ```
 
 ## Paper ids
@@ -58,6 +59,10 @@ those claims as unconditional. A later full reading fills the section in and add
 Keep notes under about 250 lines (`kb.py check` warns above that): the KB is searched, not read
 end to end. Paraphrase; quote only short passages where the wording matters, in double quotes
 with a reference. Don't copy figures (see `docs/intake.md`).
+
+When a note uses an abbreviation that `kb/glossary.md` defines in another sense (`SA` is
+Slot Attention in one note and Segment Anything in another), add a `[notes: <id>]` entry for it
+there ("Glossary"); otherwise the page shows the wrong meaning.
 
 ### Frontmatter
 
@@ -369,6 +374,60 @@ The combined statement is written as holding under the union. While a `conflicts
 it is a conjecture and is labelled as one; an `unverified` row makes it conditional, and the
 statement says so.
 
+## Glossary
+
+`kb/glossary.md` gives the meaning of the abbreviations and terms of art the notes use, in
+plain language: `kb.py browse` marks them in the page's TL;DRs, claims, assumptions, Related
+lines and experiment titles, and shows the meaning on hover, or on tap on a phone. Paper titles
+aren't marked (a tap there opens the paper). The notes themselves stay unchanged.
+
+Under `## Terms`, one entry per list item; a long one wraps onto lines indented by two spaces.
+Other sections and prose are ignored, except `## Not terms` (below), and so are fenced code
+blocks and `<!-- ... -->` comments, which may span lines (text after a `-->` on its line is
+ignored too).
+
+```
+- BLEU: Bilingual Evaluation Understudy: a machine-translation score from word-sequence overlap with reference translations
+- behaviour cloning | behavior cloning: learning a policy by copying an expert's actions
+- SR: success rate: the share of episodes that reach the goal
+- SR [notes: author2020paper, other2021paper]: successor representation: ...
+- MPC [areas: model-based-rl]: model predictive control: ...
+- cell [notes: example2000jittered]: -
+```
+
+- **Names**: the term, then any aliases, separated by ` | `. Each starts and ends with a letter
+  or digit and holds no brackets, colons, `|` or backticks. A name like `C3`, `A1` or `S2` is
+  rejected and such words are never marked, so algorithm names of that shape (`C51`, `S4`,
+  `S5`) can't be glossed; the undefined-term warning doesn't report them either.
+- **Case**: a name with a capital letter matches only as written (`SAC` doesn't mark "sac"); an
+  all-lower-case name matches in any case (`slot attention` marks "Slot Attention"). Add an
+  alias for another spelling.
+- **Plurals**: every name also matches with a trailing `s` (`GPUs`, `world models`); an
+  irregular plural needs an alias.
+- **Meaning**: the tooltip text, plain text (no markup). For an abbreviation, the expansion,
+  then `: ` and a short plain-language gloss; for a term, the gloss. Take it from the notes or
+  the paper that defines the term, not from memory.
+- **Scopes**: `[notes: <ids>]` or `[areas: <slugs>]` before the `: ` limits an entry to those
+  notes, or to notes whose `area` or `area2` is one of those areas. For a note, global entries
+  apply first, then entries for its `area2`, its `area` and the note itself, each replacing the
+  entries before it that share a name with it (aliases and all). Use a scope when a note uses
+  an abbreviation in another sense; the meaning `-` turns the names off in that scope.
+
+Matching is on whole words (ASCII letters, digits and `_` bound a word; a hyphen or a letter
+such as `Δ` doesn't, so `VAE` marks the VAE of "VQ-VAE" unless `VQ-VAE` has its own entry), the
+longest name first, and never inside `code`, `[[links]]`, URLs, claim, assumption and source
+ids (`C3`, `x#A1`, `S2`) or experiment ids. Within one block (a TL;DR, a claim with its withdrawal reason, an assumption, a
+Related line) only the first occurrence of each entry is marked.
+
+`## Not terms` lists `- <TOKEN>` or `- <TOKEN>: <reason>`: words in capitals that need no
+entry (an ordinary word in capitals, a fragment of a longer name). `kb.py check` validates the
+file: every line of `## Terms` and `## Not terms` has this form, scoped note ids and areas
+exist, no name appears twice within one scope (ignoring case), and no `Not terms` token is also
+a name. It warns, without failing, about each acronym-shaped token (two or more capitals, such
+as `PPO` or `D4RL`, with an optional plural `s`; roman numerals and `TL;DR` excepted) found in
+at least 3 notes whose glossary entries don't cover it and that `## Not terms` doesn't list:
+add an entry when a note or the paper gives the meaning, or list it.
+
 ## Examples
 
 Files in `kb/papers/` whose names start with `_` are format examples, not papers.
@@ -395,7 +454,8 @@ where `GIT_DIR` and friends may be set. Commands:
   `not read yet` claim has its `/ all` row with status `unverified`, and a gaps table has rows,
   "Combining claims"; whether a pair left out is plainly compatible is the reviewer's call),
   implementation notes' sources, note length, the
-  `verified` rule, experiment plans and results (including their input fingerprints and `eval`
+  glossary (its format; acronyms frequent in the notes but missing from it are warnings,
+  "Glossary"), the `verified` rule, experiment plans and results (including their input fingerprints and `eval`
   blocks, `docs/experiments.md`), and that generated content is current. It prints
   `path:line: message` per problem and a count, and exits 1 on any error (warnings, such as a
   long note, don't fail). The base defaults to `origin/main`; ids are compared at the merge
@@ -416,7 +476,11 @@ where `GIT_DIR` and friends may be set. Commands:
   `area2`), tag and status, a search over id, title, TL;DR, tags and claim text, and each paper
   expandable to its TL;DR, claims (with assumption ids and the experiments testing them),
   assumptions and Related links, which jump within the page; then the experiments with their
-  verdicts. It follows the system's light or dark theme, and the same tree gives the same
+  verdicts. Glossary terms are marked with `<abbr title>`, so hovering shows their meaning
+  without the script and screen readers read it; a tap or click shows it in a popover
+  ("Glossary"), which Escape, a tap elsewhere, a filter change or closing the paper hides.
+  Terms aren't tab stops, which would add thousands, so the popover isn't reachable from the
+  keyboard. It follows the system's light or dark theme, and the same tree gives the same
   bytes. `--out` is required: write it outside the repo (`--out /tmp/kb.html`) and never commit
   it, since it duplicates the notes. `.github/workflows/pages.yml` builds it on every push to
   `main` and publishes it to GitHub Pages at <https://zach-youssef.github.io/research/>.
