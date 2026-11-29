@@ -9,7 +9,7 @@ import re
 
 from . import index
 from .model import (
-    NONE, NOT_READ, NOTE_KEYS, NOTE_SECTIONS, PAPER_ID_RE, PLAN_KEYS, PLAN_SECTIONS,
+    AREA_SLUGS, NONE, NOT_READ, NOTE_KEYS, NOTE_SECTIONS, PAPER_ID_RE, PLAN_KEYS, PLAN_SECTIONS,
     PLAN_STATUSES, SKIMMABLE, STATUSES, TOPIC_ID_RE, TOPIC_KEYS, Issue, Note,
     join_items, related_line_issue, split_full_id, top_level_items,
 )
@@ -176,6 +176,20 @@ class Checker:
         for t in tags or []:
             if not TAG_RE.match(t):
                 self.error(p, line("tags"), "tag %r is not lowercase kebab-case" % t)
+        area = s("area")
+        if area is not None:
+            if area == "":
+                self.error(p, line("area"), "area is empty: pick one of the research areas (KB Research areas)")
+            elif area not in AREA_SLUGS:
+                self.error(p, line("area"), "area %r is not one of the research areas (KB Research areas): %s"
+                           % (area, ", ".join(AREA_SLUGS)))
+        area2 = s("area2")
+        if area2:
+            if area2 not in AREA_SLUGS:
+                self.error(p, line("area2"), "area2 %r is not one of the research areas (KB Research areas): %s"
+                           % (area2, ", ".join(AREA_SLUGS)))
+            elif area2 == area:
+                self.error(p, line("area2"), "area2 equals area %s: leave it empty or pick another area" % area)
         status = s("status")
         if status is not None and status not in STATUSES:
             self.error(p, line("status"), "status %r is not one of %s" % (status, ", ".join(STATUSES)))

@@ -9,6 +9,8 @@ arxiv: 2111.06377
 doi:
 pdf_sha256: 1b490443925c72a2b7c770f90dd797e248729ae34a57e1abfe9ed36751c4cc5b
 tags: [self-supervised, representation-learning, vision-transformer, masked-image-modeling, pretraining, transfer-learning]
+area: representation-learning
+area2:
 status: read
 read: 2026-11-14
 ---

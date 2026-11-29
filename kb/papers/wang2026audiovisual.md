@@ -9,6 +9,8 @@ arxiv: 2512.00883
 doi:
 pdf_sha256: 40b11f43a3a76320fd2616e69680bfc9c8fbba910a1566073fc479a41bde3669
 tags: [world-model, audio-visual, diffusion-transformer, binaural-audio, embodied-navigation, planning, simulation, action-conditioned]
+area: world-models
+area2: audio-visual-agents
 status: read
 read: 2026-11-26
 ---

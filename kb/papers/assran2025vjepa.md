@@ -9,6 +9,8 @@ arxiv: 2506.09985
 doi:
 pdf_sha256: 9cfcfde5fb0d9730637da5b9e7317825c3f3d09e91f3553e22eeba42c74d2226
 tags: [world-model, jepa, latent-prediction, video, self-supervised, planning, robotics, action-conditioned, mpc]
+area: world-models
+area2: representation-learning
 status: read
 read: 2026-11-26
 ---

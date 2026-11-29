@@ -9,6 +9,8 @@ arxiv: 2104.06303
 doi:
 pdf_sha256: 220bff7dbc71e157f56f38627f4567b5221425ee5c3541a41ad337a06f7efc63
 tags: [model-based-rl, muzero, sampled-muzero, mcts, planning, continuous-control, large-action-space, policy-iteration, dm-control]
+area: model-based-rl
+area2:
 status: read
 read: 2026-11-26
 ---

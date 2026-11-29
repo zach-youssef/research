@@ -87,4 +87,4 @@ class IndexTest(RepoTest):
         self.edit(NOTE, "[A1] (Sec. 3, p. 3).", "[A1].")
         code, out = self.run_cli("check", "--base", "none")
         self.assertEqual(code, 1)
-        self.assertIn("kb/papers/example2000jittered.md:47: C1 has no reference group", out)
+        self.assertIn("kb/papers/example2000jittered.md:49: C1 has no reference group", out)

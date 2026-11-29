@@ -9,6 +9,8 @@ arxiv: 2207.06405
 doi:
 pdf_sha256: 5e55c8aff094d7baeeb6bccdda92d7e22480efab2cc6adcf3882e4d93c106b6e
 tags: [audio, self-supervised, masked-autoencoder, spectrogram, audioset, general-audio, vit, reconstruction]
+area: audio-representation
+area2:
 status: read
 read: 2026-11-26
 ---

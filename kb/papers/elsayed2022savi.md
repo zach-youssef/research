@@ -9,6 +9,8 @@ arxiv: 2206.07764
 doi:
 pdf_sha256: 1841ddcef4701ac32659127f89a88518290ab3afd6693a6c425bb7d33e181db2
 tags: [object-centric, slot-attention, video, depth, optical-flow, tracking, moving-camera, lidar, data-augmentation, conditioning]
+area: object-centric
+area2: segmentation
 status: read
 read: 2026-11-28
 ---

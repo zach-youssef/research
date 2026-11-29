@@ -9,6 +9,8 @@ arxiv: 1609.07088
 doi:
 pdf_sha256: 71cfe030c617720ceb7df5b3a337ab0c4dd1d9e5217f5dd21a3bcb55f9779285
 tags: [reinforcement-learning, transfer-learning, multi-task, modular-networks, cross-embodiment, zero-shot]
+area: cross-domain-transfer
+area2:
 status: read
 read: 2026-11-21
 ---

@@ -9,6 +9,8 @@ arxiv: 2408.00714
 doi:
 pdf_sha256: 664f5c4254db441569ecfe36a2a2fa91a1ecec5f4d31b3bcc5d451193efc2c0d
 tags: [segmentation, video, foundation-model, promptable, memory, tracking, dataset, zero-shot, state-representation]
+area: segmentation
+area2:
 status: read
 read: 2026-11-20
 ---

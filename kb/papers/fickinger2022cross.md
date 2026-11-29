@@ -9,6 +9,8 @@ arxiv: 2110.03684
 doi:
 pdf_sha256: 6a6afd2d98f9b33c2c64bc9c329b90e1ce4e76476edda54a55805e994fa76dce
 tags: [imitation-learning, cross-domain, cross-embodiment, optimal-transport, gromov-wasserstein, unpaired-alignment, reward-learning, theory, continuous-control]
+area: cross-domain-transfer
+area2:
 status: read
 read: 2026-11-22
 ---

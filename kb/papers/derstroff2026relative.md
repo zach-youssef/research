@@ -9,6 +9,8 @@ arxiv: 2610.28197
 doi:
 pdf_sha256: 63fe8dbf930a7b473a1140a3fd27eccdd11169b6df78e6f0013d3879e9ddbdfd
 tags: [reinforcement-learning, object-centric, relative-representation, egocentric, invariance, transformer, ppo, atari, hackatari, robustness, state-representation]
+area: object-centric
+area2: generalization
 status: read
 read: 2026-11-22
 ---

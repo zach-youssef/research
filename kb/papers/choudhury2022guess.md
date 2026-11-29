@@ -9,6 +9,8 @@ arxiv: 2205.07844
 doi:
 pdf_sha256: 1cb8ef402aefcbe56bdc0bf394128ad82f04f1efe43d6ddf0b4c88a7145ca21f
 tags: [motion-segmentation, optical-flow, common-fate, self-supervised, video-object-segmentation, unsupervised-image-segmentation, unsupervised-object-discovery]
+area: segmentation
+area2: object-centric
 status: read
 read: 2026-11-28
 ---

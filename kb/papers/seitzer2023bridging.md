@@ -9,6 +9,8 @@ arxiv: 2209.14860
 doi:
 pdf_sha256: cf4ce030bf8227a94fde14271869bf62426415bbba2249acefb60e21363f735e
 tags: [object-centric, slot-attention, self-supervised, dino, feature-reconstruction, object-discovery, frozen-encoder]
+area: object-centric
+area2:
 status: read
 read: 2026-11-28
 ---

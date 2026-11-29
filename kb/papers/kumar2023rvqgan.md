@@ -9,6 +9,8 @@ arxiv: 2306.06546
 doi:
 pdf_sha256: dbec2d2cd55f62dce77f3401f7c10309b9ab0025af5b25bf2db2f8b73686708e
 tags: [audio, neural-codec, rvq, speech, music, general-audio, environmental-sound, tokenizer, gan, open-weights, codebook-collapse]
+area: audio-representation
+area2:
 status: read
 read: 2026-11-26
 ---

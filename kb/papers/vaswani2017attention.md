@@ -9,6 +9,8 @@ arxiv: 1706.03762
 doi:
 pdf_sha256: bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697
 tags: [transformer, attention, sequence-modeling, positional-encoding, machine-translation, architecture]
+area: memory
+area2:
 status: read
 read: 2026-11-16
 ---

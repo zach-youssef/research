@@ -9,6 +9,8 @@ arxiv: 2007.03669
 doi:
 pdf_sha256: 7733a003b99be239734bb965ac36a3a182595ff392cf179f699193b97f7bb649
 tags: [audio, multimodal, curiosity, exploration, intrinsic-reward, atari, habitat, fft, game-sound]
+area: audio-visual-agents
+area2: exploration
 status: read
 read: 2026-11-26
 ---

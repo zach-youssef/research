@@ -9,6 +9,8 @@ arxiv: 2010.01856
 doi:
 pdf_sha256: c5c9017d87758d69a83045c66195e4dad5109d0409f50407b0549d4d60034a13
 tags: [reinforcement-learning, multi-task, transformer, graph-neural-network, morphology, incompatible-spaces, continuous-control, td3]
+area: cross-domain-transfer
+area2:
 status: read
 read: 2026-11-21
 ---

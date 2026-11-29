@@ -9,6 +9,8 @@ arxiv: 2312.03414
 doi:
 pdf_sha256: e82b7a8469e45b632df424aa0d84f65a2d1b01071a76e90ee913b36e66c16aae
 tags: [memory, context-compression, kv-cache, lora, language-model, online-inference, long-context, recurrent-memory, ccm]
+area: memory
+area2:
 status: read
 read: 2026-11-25
 ---

@@ -9,6 +9,8 @@ arxiv: 2107.02195
 doi:
 pdf_sha256: 59d8add80886165f0d3d7a19c0e23e6aa651e895d63e14727352cb36705301c4
 tags: [audio, multimodal, reinforcement-learning, vizdoom, spectrogram, fft, high-throughput, game-sound]
+area: audio-visual-agents
+area2:
 status: read
 read: 2026-11-26
 ---

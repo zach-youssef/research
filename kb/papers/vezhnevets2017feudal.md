@@ -9,6 +9,8 @@ arxiv: 1703.01161
 doi:
 pdf_sha256: edba899be9381aaba69f71467e83fe64aac5bc4a61a779a8ecbaafa270c60e48
 tags: [hierarchical-rl, manager-worker, feudal, goal-conditioned, dilated-lstm, atari, a3c, montezumas-revenge, memory, long-horizon]
+area: hierarchical-rl
+area2:
 status: read
 read: 2026-11-25
 ---

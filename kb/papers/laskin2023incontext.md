@@ -9,6 +9,8 @@ arxiv: 2210.14215
 doi:
 pdf_sha256: f9809fde046e6ec4f1ad43ffe8007083938990bff7450794bfa4f3d2fe0d8f01
 tags: [in-context-rl, meta-rl, transformer, offline-rl, algorithm-distillation, imitation, exploration]
+area: offline-in-context-rl
+area2:
 status: read
 read: 2026-11-28
 ---

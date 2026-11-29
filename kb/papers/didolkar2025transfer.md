@@ -9,6 +9,8 @@ arxiv: 2408.09162
 doi:
 pdf_sha256: 79dc403385467ebc5a325fe793b392bbd57172872825091157d914f885c3b1c3
 tags: [object-centric, slot-attention, dino, dinov2, fine-tuning, frozen-encoder, zero-shot, benchmark, object-discovery, image]
+area: object-centric
+area2:
 status: read
 read: 2026-11-28
 ---

@@ -9,6 +9,8 @@ arxiv: 2206.11795
 doi:
 pdf_sha256: 87c5af9a2d444412e42f950cb5341c36608e4bed54c2fe0fbd1cadc406ecab85
 tags: [imitation-learning, inverse-dynamics, behavioral-cloning, pretraining, reinforcement-learning, minecraft, video, transformer, action-space]
+area: imitation-from-video
+area2:
 status: read
 read: 2026-11-20
 ---

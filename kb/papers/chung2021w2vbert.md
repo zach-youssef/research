@@ -9,6 +9,8 @@ arxiv: 2108.06209
 doi:
 pdf_sha256: 36f0478d19c4b08124061c80bf8488b1a24fbd806f91da99f97f837a158ae439
 tags: [speech, self-supervised, contrastive, masked-prediction, conformer, quantization, asr, librispeech]
+area: audio-representation
+area2:
 status: read
 read: 2026-11-26
 ---

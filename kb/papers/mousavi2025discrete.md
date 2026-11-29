@@ -9,6 +9,8 @@ arxiv: 2506.10274
 doi:
 pdf_sha256: 355f03ab30a28a7a10b8240948f6ba74b4759fe7026859215e71b1a75969c832
 tags: [survey, benchmark, audio-tokenizer, neural-codec, rvq, fsq, music, general-audio, sound-effects, token-rate, audio-language-model]
+area: audio-representation
+area2:
 status: read
 read: 2026-11-26
 ---

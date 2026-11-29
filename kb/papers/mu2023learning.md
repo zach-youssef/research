@@ -9,6 +9,8 @@ arxiv: 2304.08467
 doi:
 pdf_sha256: 50417a80cb655866ad97542a04f36d66810e5df00ef676d481a9b6b63e14fe08
 tags: [memory-tokens, prompt-compression, gist-tokens, attention-mask, instruction-tuning, kv-cache]
+area: memory
+area2:
 status: read
 read: 2026-11-25
 ---

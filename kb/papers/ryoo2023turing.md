@@ -9,6 +9,8 @@ arxiv: 2211.09119
 doi:
 pdf_sha256: 9dd7e3d6f4b7d69d396e29905175c0bebfe314cd3e487232290c9702375cf0c9
 tags: [memory, memory-tokens, recurrent-transformer, neural-turing-machine, token-summarization, video, online-inference, robotics, behavioral-cloning, long-horizon]
+area: memory
+area2:
 status: read
 read: 2026-11-25
 ---

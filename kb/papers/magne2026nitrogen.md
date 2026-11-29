@@ -9,6 +9,8 @@ arxiv: 2601.02427
 doi:
 pdf_sha256: c652f6da2880821f3780c7153f89aa416f4fa66ee337466cc0bd87226ea2dea0
 tags: [generalist-agent, behavioral-cloning, imitation-learning, multi-game, video-games, gamepad, action-space, action-labeling, flow-matching, transfer-learning, pretraining]
+area: game-agents
+area2: imitation-from-video
 status: read
 read: 2026-11-21
 ---

@@ -9,6 +9,8 @@ arxiv: 2510.02110
 doi:
 pdf_sha256: 8e669c9ccf5feb3ab975bb39b3421536f0e1905d04ac3379f76df6ac247ff925
 tags: [audio-generation, video-to-audio, game-audio, autoregressive, diffusion-head, consistency-model, streaming, latency, stereo, dinov2]
+area: audio-representation
+area2:
 status: read
 read: 2026-11-26
 ---

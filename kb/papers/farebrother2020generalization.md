@@ -9,6 +9,8 @@ arxiv: 1810.00123
 doi:
 pdf_sha256: 384211551bec7f11bf9d4b340154975ea514c0194b2462f6036043598bad9bb4
 tags: [reinforcement-learning, generalization, overfitting, regularization, dropout, fine-tuning, transfer-learning, dqn, atari, ale-modes, robustness]
+area: generalization
+area2:
 status: read
 read: 2026-11-22
 ---

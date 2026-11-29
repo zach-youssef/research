@@ -1,4 +1,5 @@
 import os
+import re
 import unittest
 
 from kb.tests import fixtures
@@ -57,6 +58,36 @@ class FrontmatterRejectionTest(RepoTest):
                 self.edit(NOTE, old, new)
                 self.assertError(fragment)
 
+    def test_area(self):
+        for old, new, fragment in (
+                ("area: graphics\n", "area:\n", "area is empty"),
+                ("area: graphics\n", "area: rendering\n", "area 'rendering' is not one of the research areas"),
+                ("area: graphics\n", "area: [graphics, memory]\n", "area must be a single value"),
+                ("area2:\n", "area2: rendering\n", "area2 'rendering' is not one of the research areas"),
+                ("area2:\n", "area2: graphics\n", "area2 equals area graphics")):
+            with self.subTest(new=new):
+                self.setUp()
+                self.edit(NOTE, old, new)
+                self.assertError(fragment, path=NOTE)
+
+    def test_missing_area(self):
+        self.edit(NOTE, "area: graphics\n", "")
+        self.assertError("frontmatter is missing area", path=NOTE)
+
+    def test_area2_other_area_is_clean(self):
+        self.edit(NOTE, "area2:\n", "area2: memory\n")
+        self.assertClean()
+
+    def test_areas_match_docs(self):
+        """AREAS in model.py is the docs' Research areas table, in order."""
+        from kb.model import AREAS
+        from kb.tests.helpers import REAL_ROOT
+        with open(os.path.join(REAL_ROOT, "docs", "knowledge-base.md"), encoding="utf-8") as f:
+            text = f.read()
+        section = text.split("### Research areas\n", 1)[1].split("\n### ", 1)[0]
+        rows = re.findall(r"^\| `([a-z0-9-]+)` \| ([^|]+?) \| [^|]+ \|$", section, re.M)
+        self.assertEqual(rows, list(AREAS))
+
     def test_title_heading(self):
         self.edit(NOTE, "# Jittered Grids: Fast Sampling", "# Jittered Grids: Faster Sampling")
         self.assertError("heading differs from the frontmatter title")
@@ -103,7 +134,7 @@ class SectionRejectionTest(RepoTest):
     def test_trailing_whitespace(self):
         self.edit(NOTE, "[A1] (Sec. 3, p. 3).\n", "[A1] (Sec. 3, p. 3). \n")
         self.assertEqual(self.messages(level="error"),
-                         ["kb/papers/example2000jittered.md:47: C1 ends with trailing whitespace"])
+                         ["kb/papers/example2000jittered.md:49: C1 ends with trailing whitespace"])
 
     def test_claims_never_none(self):
         text = self.read(NOTE)

@@ -9,6 +9,8 @@ arxiv:
 doi: 10.1038/nature14236
 pdf_sha256: 3ae04e292f2882483ad539e24cd532743165afce51d45df4e31bd1e3ed9753bb
 tags: [atari, dqn, reinforcement-learning, evaluation-protocol, human-normalized-score, benchmark, experience-replay]
+area: rl-algorithms
+area2:
 status: read
 read: 2026-11-27
 ---

@@ -9,6 +9,8 @@ arxiv: 1910.02384
 doi:
 pdf_sha256: 013f443168872151a20226dfbc5c94b174b48da4288b4487a34ba3cc3971be8a
 tags: [object-discovery, tracking, world-model, grid-cells, proposal-rejection, video, many-objects, unsupervised]
+area: object-centric
+area2: world-models
 status: read
 read: 2026-11-28
 ---

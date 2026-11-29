@@ -9,6 +9,8 @@ arxiv: 2410.08368
 doi:
 pdf_sha256: 9c66d870827b17b54815d1c70fa3ae853660a8906fdb06368ce143cca8a81287
 tags: [video, tokenizer, adaptive-tokenization, variable-length, temporal-redundancy, autoencoder, fsq, vae, long-context, vision-language]
+area: representation-learning
+area2:
 status: read
 read: 2026-11-25
 ---

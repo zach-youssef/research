@@ -9,6 +9,8 @@ arxiv: 1912.11474
 doi:
 pdf_sha256: d180d06c21f58139620581c8a6ba2d15f9af2a786822175f78a882f3087d97bc
 tags: [audio-visual, navigation, embodied-ai, reinforcement-learning, ppo, spectrogram, binaural, simulation, sound-generalization]
+area: audio-visual-agents
+area2:
 status: read
 read: 2026-11-26
 ---

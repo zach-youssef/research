@@ -9,6 +9,8 @@ arxiv: 2306.05483
 doi:
 pdf_sha256: 71f9533f05a51b9d4ad9c72177fe8d07ade28f9dad650866c1aee5b30b3fe6b1
 tags: [reinforcement-learning, generalization, exploration, procgen, value-based, off-policy, on-policy, zero-shot]
+area: exploration
+area2: generalization
 status: read
 read: 2026-11-26
 ---

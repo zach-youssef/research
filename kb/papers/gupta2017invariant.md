@@ -9,6 +9,8 @@ arxiv: 1703.02949
 doi:
 pdf_sha256: 0f62837653d762ee7fdea6c136d67e10511cd858f1e6ba18549b8e34ae82eb77
 tags: [reinforcement-learning, transfer-learning, cross-embodiment, morphology-transfer, representation-learning, reward-shaping, cross-domain]
+area: cross-domain-transfer
+area2:
 status: read
 read: 2026-11-21
 ---

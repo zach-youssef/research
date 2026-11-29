@@ -9,6 +9,8 @@ arxiv: 2405.12399
 doi:
 pdf_sha256: 842ff972404c74ca4bac9d2f37a6d309506c19eb3f2efa3e0daf75d6abc19707
 tags: [world-model, diffusion, model-based-rl, atari, imagination, pixel-space, u-net, game-engine]
+area: model-based-rl
+area2: world-models
 status: read
 read: 2026-11-26
 ---

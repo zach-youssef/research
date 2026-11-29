@@ -9,6 +9,8 @@ arxiv: 2209.10447
 doi: 10.1109/IROS55552.2023.10342230
 pdf_sha256: e00406edade1f042ac6a5a5b469d163a87ea54d0ffc8a8520459c10c4f8ac3e2
 tags: [hierarchical-rl, decision-transformer, offline-rl, imitation-learning, sub-goals, sparse-rewards, long-horizon, d4rl, robomimic]
+area: hierarchical-rl
+area2: offline-in-context-rl
 status: read
 read: 2026-11-25
 ---

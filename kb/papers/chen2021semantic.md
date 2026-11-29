@@ -9,6 +9,8 @@ arxiv: 2012.11583
 doi:
 pdf_sha256: 642e6b4bc63ccb10573576eb591e22618eceb80b5015c98b3f70b867285127a8
 tags: [audio-visual, navigation, semantic-audio, transformer, scene-memory, goal-descriptor, intermittent-sound, embodied-ai]
+area: audio-visual-agents
+area2:
 status: read
 read: 2026-11-26
 ---

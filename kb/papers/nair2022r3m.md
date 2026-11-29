@@ -9,6 +9,8 @@ arxiv: 2203.12601
 doi:
 pdf_sha256: 635b0685d27a30837bbddcb33f19c35c80a2d018bb57f16955ff4077e137d06c
 tags: [pretraining, visual-representation, robot-manipulation, ego4d, time-contrastive, frozen-features, behavior-cloning]
+area: representation-learning
+area2:
 status: read
 read: 2026-11-28
 ---

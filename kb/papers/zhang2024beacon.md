@@ -9,6 +9,8 @@ arxiv: 2401.03462
 doi:
 pdf_sha256: 22b123483f23ff87f94bacd75e548e16125b108f8dbc6e46954ccffe967a8098
 tags: [memory-tokens, context-compression, kv-cache, long-context, beacon-tokens, llm]
+area: memory
+area2:
 status: read
 read: 2026-11-25
 ---

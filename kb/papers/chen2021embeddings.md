@@ -9,6 +9,8 @@ arxiv: 1909.02291
 doi:
 pdf_sha256: 059c7c24a1b6d37ce263116c8651acfa3f60f2ea4d9a568f8ac2e6178b5d6516
 tags: [reinforcement-learning, transfer-learning, cross-domain, action-embedding, discrete-actions, sac, games]
+area: cross-domain-transfer
+area2:
 status: read
 read: 2026-11-21
 ---

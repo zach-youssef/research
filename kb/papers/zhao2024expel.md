@@ -9,6 +9,8 @@ arxiv: 2308.10144
 doi:
 pdf_sha256: 01e533d81fb4a5f91797c073a9b1929acbaa64da45a592b26563ca7d135024f3
 tags: [llm-agents, experience-memory, insight-extraction, retrieval, in-context-learning, no-weight-updates, transfer, alfworld, hotpotqa, webshop]
+area: llm-agents
+area2:
 status: read
 read: 2026-11-28
 ---

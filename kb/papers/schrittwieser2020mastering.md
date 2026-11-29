@@ -9,6 +9,8 @@ arxiv: 1911.08265
 doi: 10.1038/s41586-020-03051-4
 pdf_sha256: 25588ee1d48690b33359a08a42fadfe86335aefefeee241d465b8bbd5eaa445c
 tags: [model-based-rl, muzero, value-equivalence, mcts, planning, learned-model, atari, board-games, reanalyze]
+area: model-based-rl
+area2:
 status: read
 read: 2026-11-26
 ---

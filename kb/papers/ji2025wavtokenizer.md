@@ -9,6 +9,8 @@ arxiv: 2408.16532
 doi:
 pdf_sha256: 5fabe482a081fd234740d3ef722632fbc00bea0e3aa6864a9cdf03415d754a48
 tags: [audio, neural-codec, single-codebook, tokenizer, speech, music, general-audio, open-weights, low-token-rate, vocos]
+area: audio-representation
+area2:
 status: read
 read: 2026-11-26
 ---

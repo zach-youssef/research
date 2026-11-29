@@ -9,6 +9,8 @@ arxiv: 2307.03864
 doi:
 pdf_sha256: be3c4f1676330e17004b6d0f0a7c4e8821c7d88ad0d0093abdd8621596f35291
 tags: [reinforcement-learning, transformer, memory, credit-assignment, partial-observability, benchmark-design, pomdp, theory]
+area: memory
+area2:
 status: read
 read: 2026-11-25
 ---

@@ -9,6 +9,8 @@ arxiv: 2210.07839
 doi:
 pdf_sha256: 0d6d2986718beac040b4cd0605356ac1deccc07dd500eb416730bd01f8ed0547
 tags: [audio-visual, self-supervised, masked-autoencoder, contrastive, multimodal, audioset, vggsound, retrieval]
+area: audio-representation
+area2:
 status: read
 read: 2026-11-26
 ---

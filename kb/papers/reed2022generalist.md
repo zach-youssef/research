@@ -9,6 +9,8 @@ arxiv: 2205.06175
 doi:
 pdf_sha256: 1d9ce8dfcac0f01296ac1dd6f1c0fbc94f7e180af2956adb5d27689407cf5332
 tags: [generalist-agent, transformer, imitation-learning, multi-task, multi-embodiment, tokenization, atari, robotics, transfer, scaling]
+area: game-agents
+area2:
 status: read
 read: 2026-11-20
 ---

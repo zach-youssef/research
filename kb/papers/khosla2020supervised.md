@@ -9,6 +9,8 @@ arxiv: 2004.11362
 doi:
 pdf_sha256: b6f1f9ed63e6fcc3d387fa069425848d4791e35db1ea5b404441e0fdcab885a6
 tags: [contrastive-learning, supervised, representation-learning, metric-learning, loss, classification]
+area: representation-learning
+area2:
 status: read
 read: 2026-11-28
 ---

@@ -9,6 +9,8 @@ arxiv: 2610.14727
 doi:
 pdf_sha256: a5aa632c56c75bb7ca958a0d7cf8efc779bf4d9773e50651f840eeb89e1367a8
 tags: [world-model, hierarchical, multi-timescale, mixture-of-experts, offline-rl, atari, transformer, slow-fast-context, vq-tokens]
+area: model-based-rl
+area2: hierarchical-rl
 status: read
 read: 2026-11-27
 ---

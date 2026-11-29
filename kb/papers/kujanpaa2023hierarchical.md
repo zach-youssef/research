@@ -9,6 +9,8 @@ arxiv: 2301.12962
 doi:
 pdf_sha256: 9cfffbc63677e35e637b0415ef448cf70adced772f2e6cf571b63896922bb80c
 tags: [hierarchical-imitation-learning, subgoals, vq-vae, discrete-codes, planning, search, reinforcement-learning, offline]
+area: hierarchical-rl
+area2:
 status: read
 read: 2026-11-25
 ---

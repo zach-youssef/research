@@ -9,6 +9,8 @@ arxiv: 2505.21731
 doi:
 pdf_sha256: 173da6bf88bf7bcce1e4e6d7979696bb611dc59ed2ccaf5e3d9a72439722ba28
 tags: [reinforcement-learning, hackatari, atari, benchmark, generalization, robustness, shortcut-learning, object-centric, human-study, ram-extraction]
+area: generalization
+area2: object-centric
 status: read
 read: 2026-11-22
 ---

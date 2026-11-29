@@ -9,6 +9,8 @@ arxiv: 2404.17687
 doi: 10.1109/ACCESS.2024.3435558
 pdf_sha256: ab03f1574d67d81ced5bbe0a6eb57053f46fdbe77568e10f7d7b07b9f293aebc
 tags: [reinforcement-learning, transfer-learning, cross-domain, imitation-learning, survey]
+area: cross-domain-transfer
+area2:
 status: read
 read: 2026-11-14
 ---

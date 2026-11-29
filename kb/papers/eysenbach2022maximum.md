@@ -9,6 +9,8 @@ arxiv: 2103.06257
 doi:
 pdf_sha256: 87ff1cb614e9cdd9898129be4297f23741edf8d5aaa7bdcebeeecd04274aa5a7
 tags: [reinforcement-learning, maximum-entropy, robustness, theory, sac, stochastic-policy, generalization]
+area: rl-algorithms
+area2: generalization
 status: read
 read: 2026-11-26
 ---

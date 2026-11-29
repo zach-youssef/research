@@ -9,6 +9,8 @@ arxiv: 2104.01778
 doi:
 pdf_sha256: c237e981755e9ba5047e7290ffcb7d38d8292e166730ae3cd180b7833f184303
 tags: [audio, transformer, spectrogram, audio-classification, audioset, imagenet-transfer, supervised, vit]
+area: audio-representation
+area2:
 status: read
 read: 2026-11-26
 ---

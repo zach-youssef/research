@@ -9,6 +9,8 @@ arxiv: 1711.10314
 doi:
 pdf_sha256: 1849458707d05d4f2d0721ede7e4afc6398680e0fe6efa93e613b7d97e0b615f
 tags: [audio, multimodal, attention, options, hierarchical-rl, spectrogram, atari, transfer]
+area: audio-visual-agents
+area2: hierarchical-rl
 status: read
 read: 2026-11-26
 ---

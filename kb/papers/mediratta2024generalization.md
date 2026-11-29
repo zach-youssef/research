@@ -9,6 +9,8 @@ arxiv: 2312.05742
 doi:
 pdf_sha256: 980e9f7b149f1bed31711da5abcd4378df15247454f2cd631ace8f8eea24a91f
 tags: [reinforcement-learning, offline-rl, behavioral-cloning, generalization, procgen, benchmark, zero-shot, decision-transformer]
+area: generalization
+area2: offline-in-context-rl
 status: read
 read: 2026-11-26
 ---

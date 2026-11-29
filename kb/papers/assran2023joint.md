@@ -9,6 +9,8 @@ arxiv: 2301.08243
 doi:
 pdf_sha256: eddbdc093eb4d48662bcf4fbd1c6735ccd606205cc9070977ce317d68aff3941
 tags: [self-supervised, representation-learning, jepa, joint-embedding, masked-image-modeling, vision-transformer, latent-prediction]
+area: representation-learning
+area2:
 status: read
 read: 2026-11-26
 ---

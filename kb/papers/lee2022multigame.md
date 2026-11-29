@@ -9,6 +9,8 @@ arxiv: 2205.15241
 doi:
 pdf_sha256: 38a8e65a4bfaab6f42ab588c0ee681af8d3d36d36f83b0c2e3d6335dfca60edb
 tags: [reinforcement-learning, offline-rl, decision-transformer, multi-game, atari, scaling, transfer-learning, sequence-modeling]
+area: offline-in-context-rl
+area2: game-agents
 status: read
 read: 2026-11-27
 ---

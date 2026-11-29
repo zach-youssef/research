@@ -9,6 +9,8 @@ arxiv: 2305.14788
 doi:
 pdf_sha256: 641d7ec338ae41551faa52a00912e5efea198ff01c48ae527a58a755c5a1e0d9
 tags: [memory-tokens, context-compression, summary-vectors, long-context, soft-prompts, language-modeling]
+area: memory
+area2:
 status: read
 read: 2026-11-25
 ---

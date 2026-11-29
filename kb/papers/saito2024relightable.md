@@ -9,6 +9,8 @@ arxiv: 2312.03704
 doi:
 pdf_sha256: 1107ed865bb19c165e5f7ad7a77b716abbc905fd0d6afab52ddab4771ec44cdd
 tags: [gaussian-splatting, avatars, neural-rendering, relighting, radiance-transfer, cvae, real-time-rendering]
+area: graphics
+area2:
 status: read
 read: 2026-11-20
 ---

@@ -9,6 +9,8 @@ arxiv: 2106.03911
 doi:
 pdf_sha256: 683b42c1b58738f7a18222963da9409901be4f02ce358209e26e4d18b259a940
 tags: [inverse-reinforcement-learning, imitation-learning, reward-learning, self-supervised, cross-embodiment, video, temporal-alignment]
+area: cross-domain-transfer
+area2: imitation-from-video
 status: read
 read: 2026-11-21
 ---

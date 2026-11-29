@@ -9,6 +9,8 @@ arxiv: 2403.03186
 doi:
 pdf_sha256: c397d96784867e3e8d5321bff5094c3224df8eca282ed5ba8790a6923d03cc97
 tags: [llm-agent, vlm-agent, video-games, skill-library, episodic-memory, procedural-memory, keyboard-mouse, no-gradient, gpt-4o, osworld]
+area: llm-agents
+area2: game-agents
 status: read
 read: 2026-11-28
 ---

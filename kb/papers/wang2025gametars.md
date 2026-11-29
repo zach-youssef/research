@@ -9,6 +9,8 @@ arxiv: 2510.23691
 doi:
 pdf_sha256: 7405e678f498f7bec67967ab3e3174b8602339fc966374cb7bf3ad1678c0ea9c
 tags: [generalist-agent, multi-game, video-games, keyboard-mouse, action-space, vision-language-model, react, imitation-learning, causal-confusion, transfer-learning, scaling, memory, vendor-claims]
+area: game-agents
+area2:
 status: read
 read: 2026-11-21
 ---

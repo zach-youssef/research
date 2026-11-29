@@ -9,6 +9,8 @@ arxiv: 2502.06490
 doi:
 pdf_sha256: afd8c05a6bf56afd5b7560c716081cca6023953f1d89706543c463d52ba6e4a8
 tags: [survey, speech-tokenizer, neural-codec, acoustic-tokens, semantic-tokens, rvq, fsq, token-rate, benchmark, speech-only]
+area: audio-representation
+area2:
 status: read
 read: 2026-11-26
 ---

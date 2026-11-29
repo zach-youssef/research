@@ -9,6 +9,8 @@ arxiv: 2310.09971
 doi:
 pdf_sha256: 49ec701a607d80f3a80d9eb03397f28b96ced3485286bf4a319c65af5e0f1a97
 tags: [in-context-rl, meta-rl, transformer, off-policy, memory, goal-conditioned, hindsight-relabeling, crafter, popgym]
+area: offline-in-context-rl
+area2: memory
 status: read
 read: 2026-11-28
 ---

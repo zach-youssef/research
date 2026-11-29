@@ -9,6 +9,8 @@ arxiv:
 doi:
 pdf_sha256: 1d0083bea068052b6568b1cedc914256fe8786c0af462c65b1fb6929466465d2
 tags: [audio, multimodal, mel-spectrogram, sonic, genesis, gym-retro, zero-shot, generalization, ppo, game-sound, music]
+area: audio-visual-agents
+area2:
 status: read
 read: 2026-11-26
 ---

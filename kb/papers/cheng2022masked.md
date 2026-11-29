@@ -9,6 +9,8 @@ arxiv: 2112.01527
 doi:
 pdf_sha256: a360185a7682efb920247c916c448555a5262e3c52e0710192626592ea267d6f
 tags: [segmentation, mask-classification, set-prediction, transformer, object-queries, hungarian-matching, detr]
+area: segmentation
+area2:
 status: read
 read: 2026-11-28
 ---

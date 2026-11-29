@@ -9,6 +9,8 @@ arxiv: 2410.00037
 doi:
 pdf_sha256: ea702589e103f8d02b4fbec733c556b08d136c2ccaa013eb48a91a7366c7e390
 tags: [audio, neural-codec, streaming, speech, full-duplex, tokenizer, semantic-distillation, mimi, rq-transformer, open-weights, low-token-rate]
+area: audio-representation
+area2:
 status: read
 read: 2026-11-26
 ---

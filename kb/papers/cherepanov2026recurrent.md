@@ -9,6 +9,8 @@ arxiv: 2306.09459
 doi:
 pdf_sha256: b97c47e6688b460d833bcd472ed7cb606cb1fed5bbd88beefe595e514d32dbdd
 tags: [memory-tokens, offline-rl, decision-transformer, pomdp, recurrence, long-horizon, memory-gate]
+area: memory
+area2: offline-in-context-rl
 status: verified
 read: 2026-11-25
 ---

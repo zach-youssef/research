@@ -9,6 +9,8 @@ arxiv: 1707.03374
 doi:
 pdf_sha256: 09698e7ff3a0d36c878065d2f14697d3688c526cd1c48ba267c71200a61a8b79
 tags: [imitation-learning, imitation-from-observation, reward-learning, video, context-translation, viewpoint-invariance, reinforcement-learning, robotics]
+area: imitation-from-video
+area2:
 status: read
 read: 2026-11-21
 ---

@@ -9,6 +9,8 @@ arxiv: 2305.05665
 doi:
 pdf_sha256: 0dcf74b737b46d82c304fb88fd16dfb3b1911975ac9439a23b9b0e82049e0ffb
 tags: [multimodal, embedding, contrastive, clip, audio, zero-shot, audioset, depth, imu]
+area: audio-representation
+area2: representation-learning
 status: read
 read: 2026-11-26
 ---

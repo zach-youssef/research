@@ -9,6 +9,8 @@ arxiv: 2410.14411
 doi:
 pdf_sha256: 086d07029fb434ce865e7d85006a7775755c91874c48cc5a08f18cb4955f81d0
 tags: [audio, neural-codec, rvq, multi-scale, speech, music, sound-effects, tokenizer, open-weights, low-token-rate]
+area: audio-representation
+area2:
 status: read
 read: 2026-11-26
 ---

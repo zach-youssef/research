@@ -9,6 +9,8 @@ arxiv: 1811.09864
 doi:
 pdf_sha256: a28687009941823c2ce5c61d7d28fbfff59d184781c04237365e0c3baaf9495e
 tags: [reinforcement-learning, cross-embodiment, morphology-transfer, transfer-learning, zero-shot, hardware-embedding, ddpg, her, ppo, continuous-control, robotics]
+area: cross-domain-transfer
+area2:
 status: read
 read: 2026-11-21
 ---

@@ -9,6 +9,8 @@ arxiv: 2309.16588
 doi:
 pdf_sha256: e7b94bffc68d851322d799a8be387fc8b36d53f9e6cc757bac511305acd60776
 tags: [vit, registers, artifacts, dense-features, dino, self-supervised, object-discovery]
+area: representation-learning
+area2:
 status: read
 read: 2026-11-28
 ---

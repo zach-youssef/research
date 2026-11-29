@@ -9,6 +9,8 @@ arxiv: 1903.01973
 doi:
 pdf_sha256: 4a617a68cc9ed89ebbdff8fdda000f0bb744128bd5e91dca1b2c5594631835b0
 tags: [imitation-learning, play-data, latent-plans, goal-conditioned, cvae, robotics, self-supervised, hierarchical, multimodality]
+area: hierarchical-rl
+area2:
 status: read
 read: 2026-11-25
 ---

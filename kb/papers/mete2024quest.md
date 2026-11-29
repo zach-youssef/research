@@ -9,6 +9,8 @@ arxiv: 2407.15840
 doi:
 pdf_sha256: cda97b0ca9ea522d9f797d32a7c34a945283c2dccebed3ca57d60f062911387b
 tags: [skill-tokens, action-chunking, finite-scalar-quantization, imitation-learning, few-shot, transformer, robotics, discrete-latents]
+area: hierarchical-rl
+area2:
 status: read
 read: 2026-11-25
 ---

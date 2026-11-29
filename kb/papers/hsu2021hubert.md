@@ -9,6 +9,8 @@ arxiv: 2106.07447
 doi:
 pdf_sha256: 3a919c3ede82b15c3c28f648ea8c8ef7417bab533b04f9b2b97a324c9be688d9
 tags: [speech, self-supervised, masked-prediction, clustering, waveform, asr, librispeech, pseudo-labels]
+area: audio-representation
+area2:
 status: read
 read: 2026-11-26
 ---

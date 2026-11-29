@@ -9,6 +9,8 @@ arxiv: 2305.16291
 doi:
 pdf_sha256: 769a4e33ddeeb73870849232eece49afe882c2d146362e33917ccb432ba0efb8
 tags: [llm-agent, minecraft, skill-library, lifelong-learning, code-as-action, automatic-curriculum, no-gradient, long-term-memory]
+area: llm-agents
+area2:
 status: read
 read: 2026-11-28
 ---

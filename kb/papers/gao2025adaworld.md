@@ -9,6 +9,8 @@ arxiv: 2503.18938
 doi:
 pdf_sha256: ebaded596ac3941608f0faebfbb8e25e72baf2f8c758f7e08f464d31250ce26e
 tags: [world-model, latent-actions, video-pretraining, diffusion, action-conditioning, adaptation, transfer-learning, cross-domain, vae, visual-planning, model-predictive-control, procgen, gym-retro]
+area: world-models
+area2: imitation-from-video
 status: read
 read: 2026-11-21
 ---

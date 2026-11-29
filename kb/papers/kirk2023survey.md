@@ -9,6 +9,8 @@ arxiv: 2111.09794
 doi: 10.1613/jair.1.14174
 pdf_sha256: 55cf137243bca83d183f78068fe9ed2c920ff7b7707e517e6cbae70f2473d395
 tags: [reinforcement-learning, generalization, zero-shot, survey, benchmark, taxonomy, offline-rl, procgen, exploration]
+area: generalization
+area2:
 status: read
 read: 2026-11-26
 ---

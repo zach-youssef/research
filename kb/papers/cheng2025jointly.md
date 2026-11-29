@@ -9,6 +9,8 @@ arxiv: 2410.00564
 doi:
 pdf_sha256: 2de5781c1bb2f389d662d0ea82989e63498cebe34e841f53bd82147e1e1b394d
 tags: [reinforcement-learning, offline-rl, world-model, model-based-rl, atari, multi-game, scaling, transfer-learning, vq-vae, planning]
+area: model-based-rl
+area2: offline-in-context-rl
 status: read
 read: 2026-11-27
 ---

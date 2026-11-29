@@ -9,6 +9,8 @@ arxiv: 2406.09196
 doi:
 pdf_sha256: cbc8b162a809c7011d826304118e4181f20885ce516666659d098c6f7b6b5fc7
 tags: [object-discovery, slot-attention, slot-number, dynamic-slots, gumbel-softmax, dinosaur, unsupervised]
+area: object-centric
+area2:
 status: read
 read: 2026-11-28
 ---

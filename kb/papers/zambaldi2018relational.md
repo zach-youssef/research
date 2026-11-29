@@ -9,6 +9,8 @@ arxiv: 1806.01830
 doi:
 pdf_sha256: 4b24fcd89d518fea13f9a2709eb86ecfede8ba832920453fbfe7a22c15f43443
 tags: [reinforcement-learning, relational-reasoning, self-attention, transformer, entity-representation, generalization, starcraft, box-world, impala]
+area: object-centric
+area2:
 status: read
 read: 2026-11-22
 ---

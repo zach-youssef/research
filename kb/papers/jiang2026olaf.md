@@ -9,6 +9,8 @@ arxiv: 2602.10104
 doi:
 pdf_sha256: f108f25fdbcf882621692aef27c19b0b06a75a4405abffef226cbe130019e983
 tags: [world-model, latent-actions, video-pretraining, representation-alignment, cross-context, action-transfer, diffusion, adaworld, v-jepa]
+area: world-models
+area2: imitation-from-video
 status: read
 read: 2026-11-25
 ---

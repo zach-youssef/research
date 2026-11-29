@@ -9,6 +9,8 @@ arxiv: 2105.10037
 doi:
 pdf_sha256: d3e87c8ffb146f86a685911850900aae3a136ead64712bc8ca18ffa84ae7c1c6
 tags: [imitation-learning, imitation-from-observation, cross-domain, cross-embodiment, unpaired-alignment, cycle-consistency, adversarial-training, mutual-information, continuous-control]
+area: cross-domain-transfer
+area2:
 status: read
 read: 2026-11-22
 ---

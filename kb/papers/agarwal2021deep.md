@@ -9,6 +9,8 @@ arxiv: 2108.13264
 doi:
 pdf_sha256: a6a5abb49e58a9e4a0be8556c8351ce8c3b52e70216bffc9fa80eac0823ec5ed
 tags: [evaluation, statistics, atari, benchmark, iqm, bootstrap]
+area: rl-algorithms
+area2:
 status: read
 read: 2026-11-27
 ---

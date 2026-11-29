@@ -9,6 +9,8 @@ arxiv: 2106.04799
 doi:
 pdf_sha256: ff540e27d521df4e854f4816af26d6e5622a99790317fbb050a54a6accd82024
 tags: [reinforcement-learning, pretraining, representation-learning, atari, data-efficiency, self-supervised, fine-tuning, sgi]
+area: representation-learning
+area2:
 status: read
 read: 2026-11-28
 ---

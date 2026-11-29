@@ -9,6 +9,8 @@ arxiv: 2310.05737
 doi:
 pdf_sha256: b393503a10d53239ff4ebc67124d99fcc96777e78e4d525b1dd17ba43a474537
 tags: [video, tokenizer, magvit, lookup-free-quantization, vq-vae, causal-3d-cnn, masked-language-model, video-generation, video-compression, action-recognition]
+area: representation-learning
+area2:
 status: read
 read: 2026-11-25
 ---

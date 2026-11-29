@@ -9,6 +9,8 @@ arxiv: 2007.13729
 doi:
 pdf_sha256: 23c1276878250a3d7eb91b5dd19752f7e4d81634c57b14d7048faf3796a52cca
 tags: [audio, multimodal, curiosity, exploration, intrinsic-reward, atari, sound-events, clustering, game-sound]
+area: audio-visual-agents
+area2: exploration
 status: read
 read: 2026-11-26
 ---

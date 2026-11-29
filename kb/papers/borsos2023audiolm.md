@@ -9,6 +9,8 @@ arxiv: 2209.03143
 doi:
 pdf_sha256: 16c8389ed725758ec76091137e98acdcab479ce84a40a11db5a82ccb65b054a2
 tags: [audio, language-model, semantic-tokens, acoustic-tokens, speech, piano, generation, w2v-bert, soundstream]
+area: audio-representation
+area2:
 status: read
 read: 2026-11-26
 ---

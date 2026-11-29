@@ -9,6 +9,8 @@ arxiv: 2303.11366
 doi:
 pdf_sha256: 6059b6f89fea9959bd3dab553fbb97756a3dfb1b15e3cbab2fbf3ab6664333bd
 tags: [llm-agents, self-reflection, episodic-memory, in-context-learning, no-weight-updates, alfworld, hotpotqa, code-generation, verbal-feedback]
+area: llm-agents
+area2:
 status: read
 read: 2026-11-28
 ---

@@ -9,6 +9,8 @@ arxiv: 1910.00105
 doi:
 pdf_sha256: 8e4db306f8fdfa7076d9f9c3b24914cd3d744c145762ddc98659f178e6638708
 tags: [imitation-learning, cross-domain, cross-embodiment, unpaired-alignment, mdp-homomorphism, adversarial-training, zero-shot, theory, continuous-control]
+area: cross-domain-transfer
+area2:
 status: read
 read: 2026-11-22
 ---

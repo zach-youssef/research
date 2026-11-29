@@ -9,6 +9,8 @@ arxiv: 2111.00210
 doi:
 pdf_sha256: 057c3466e3aabec6d9a7dc6ac597b43caf546d73ea50241263f7113fdc416a69
 tags: [model-based-rl, muzero, efficientzero, mcts, sample-efficiency, atari, atari-100k, self-supervised, consistency-loss, value-prefix]
+area: model-based-rl
+area2:
 status: read
 read: 2026-11-26
 ---

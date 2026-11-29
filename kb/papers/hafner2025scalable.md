@@ -9,6 +9,8 @@ arxiv: 2509.24527
 doi:
 pdf_sha256: 8655cce4bf12ce6210f6694f83c1a723c7acd7579214ca3ebc57c4394d0b1aeb
 tags: [world-model, model-based-rl, offline-rl, imagination-training, video-pretraining, diffusion, shortcut-models, tokenizer, transformer, minecraft, keyboard-mouse, action-conditioning, behavioral-cloning]
+area: model-based-rl
+area2: world-models
 status: read
 read: 2026-11-21
 ---

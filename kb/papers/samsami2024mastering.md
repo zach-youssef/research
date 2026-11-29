@@ -9,6 +9,8 @@ arxiv: 2403.04253
 doi:
 pdf_sha256: 940dc2d4f1d61f1246375df31b7a1ff50bf93be16c89dcf95c8648d0cef252cc
 tags: [reinforcement-learning, model-based-rl, world-model, state-space-model, s4, memory, credit-assignment, partial-observability, memory-maze, popgym, dreamer]
+area: memory
+area2: model-based-rl
 status: read
 read: 2026-11-25
 ---

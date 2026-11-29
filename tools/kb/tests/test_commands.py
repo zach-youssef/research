@@ -16,7 +16,7 @@ class CommandTest(RepoTest):
         code, out = self.run_cli("search", "DART", "throwing")
         self.assertEqual(code, 0)
         lines = out.strip().split("\n")
-        self.assertIn("example2000jittered §Problem L28: Dart throwing gives well-spaced samples but slows "
+        self.assertIn("example2000jittered §Problem L30: Dart throwing gives well-spaced samples but slows "
                       "down sharply as the domain fills, because", lines)
         self.assertTrue(all("_example" not in l for l in lines))
         self.assertTrue(all(l.split(" ")[0] in ("example2000jittered", "sample1999grid", "sample2001hashing")
@@ -46,10 +46,10 @@ class CommandTest(RepoTest):
         code, out = self.run_cli("show", "sample1999grid")
         self.assertEqual(code, 0)
         self.assertIn("id: sample1999grid\n", out)
-        self.assertIn("  L20 ## TL;DR\n", out)
-        self.assertIn("  L47 - C1: Run time is linear", out)
-        self.assertIn("kb/papers/example2000jittered.md:66 [[sample1999grid]]", out)
-        self.assertIn("kb/papers/example2000jittered.md:62 [[sample1999grid#C2]]", out)
+        self.assertIn("  L22 ## TL;DR\n", out)
+        self.assertIn("  L49 - C1: Run time is linear", out)
+        self.assertIn("kb/papers/example2000jittered.md:68 [[sample1999grid]]", out)
+        self.assertIn("kb/papers/example2000jittered.md:64 [[sample1999grid#C2]]", out)
         self.assertNotIn("Places one random point", out)  # no body
         code, out = self.run_cli("show", "example2000jittered")
         self.assertIn("experiments/%s/plan.md:4 example2000jittered#C1" % fixtures.EXP, out)
@@ -69,6 +69,8 @@ class CommandTest(RepoTest):
         self.assertEqual((code, out), (0, "kb/papers/doe2024widgets.md\n"))
         text = self.read("kb/papers/doe2024widgets.md")
         self.assertTrue(text.startswith("---\nid: doe2024widgets\ntitle: <title as printed>\n"))
+        self.assertIn("\ntags: [<tag>, <tag>]\narea: <primary research area", text)
+        self.assertIn("\narea2: <another area", text)
         self.assertEqual(self.run_cli("new", "paper", "doe2024widgets")[0], 1)  # exists
         self.assertEqual(self.run_cli("new", "paper", "Doe2024")[0], 1)  # bad id
 

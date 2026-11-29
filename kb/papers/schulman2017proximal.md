@@ -9,6 +9,8 @@ arxiv: 1707.06347
 doi:
 pdf_sha256: e78feadadbdbb0b601b3c2bcc81404722cd431a489b307545f9b7bea1e8c4f5b
 tags: [reinforcement-learning, policy-gradient, actor-critic, on-policy, trust-region, atari, continuous-control]
+area: rl-algorithms
+area2:
 status: read
 read: 2026-11-16
 ---

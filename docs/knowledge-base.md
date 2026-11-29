@@ -75,6 +75,8 @@ Between `---` lines at the top of the file. Every key is present in every note, 
 | `doi` | DOI without `https://doi.org/`, or empty. |
 | `pdf_sha256` | SHA-256 of the PDF that was read (`papers/<id>/paper.pdf`), lowercase hex; empty only if no PDF was read. |
 | `tags` | Inline list of lowercase kebab-case tags: `[sampling, blue-noise]`. |
+| `area` | The note's primary research area: one slug from "Research areas" below. |
+| `area2` | An optional secondary area, another slug from that list, or empty. |
 | `status` | `skimmed`, `read` or `verified` (below). |
 | `read` | Date of the last reading, `YYYY-MM-DD`. |
 
@@ -112,6 +114,37 @@ YAML library (and the same subset is used by experiment plans, `docs/experiments
   trimmed, and an item containing a comma is double-quoted; a `"` opens a quoted item only at
   the item's start, so elsewhere it is literal (`Linxi "Jim" Fan`); `[]` is the empty list;
 - there are no comments: `#` is an ordinary character (`example2000jittered#C1`).
+
+### Research areas
+
+Every note has one primary `area`, the topic it is mainly about, and an optional `area2`, a
+second area it contributes to; `INDEX.md` groups the papers by `area`. Pick from this list
+only (`kb.py check` rejects any other value, an empty `area`, and an `area2` equal to `area`);
+tags stay free-form for everything finer. When a paper fits two areas, `area` is the one a
+reader looking for it would try first. Adding, renaming or splitting an area changes this
+table and `AREAS` in `tools/kb/model.py` together (a test compares them), and reassigns the
+notes it affects in the same commit.
+
+| Area | Name | Scope |
+|---|---|---|
+| `object-centric` | Object-centric representation | Slots, unsupervised object discovery and tracking, object and entity states for RL. |
+| `segmentation` | Segmentation and tracking | Image, video and motion segmentation, and promptable segmenters. |
+| `representation-learning` | Visual representation learning | Self-supervised and pretrained image and video encoders and tokenizers, in general and for RL and control. |
+| `world-models` | World models | Learned generative or predictive models of environments, from video with or without actions. |
+| `model-based-rl` | Model-based RL and planning | Agents that learn or plan with a learned model: MuZero, Dreamer, TD-MPC and their kin. |
+| `memory` | Memory and sequence models | Memory in agents and models, long context and its compression, sequence model architecture. |
+| `offline-in-context-rl` | Offline and in-context RL | RL from fixed datasets, return-conditioned sequence models, in-context and meta RL. |
+| `hierarchical-rl` | Hierarchical RL and skills | Options, manager-worker agents, subgoals, latent plans and skill abstractions. |
+| `exploration` | Exploration and curricula | Exploration strategies, intrinsic motivation and task curricula. |
+| `generalization` | Generalization and robustness | Zero-shot generalisation to new levels or variants, overfitting, robustness. |
+| `cross-domain-transfer` | Cross-domain and cross-embodiment transfer | Transfer across state and action spaces, morphologies and domains, cross-domain imitation, domain adaptation. |
+| `imitation-from-video` | Imitation from video and latent actions | Learning to act from action-free video: inverse dynamics, latent action models, video rewards. |
+| `game-agents` | Generalist game agents | One agent across many games or tasks, trained at scale from play data. |
+| `rl-algorithms` | RL algorithms and benchmarks | Core model-free algorithms and theory, benchmarks, evaluation protocols and statistics. |
+| `llm-agents` | LLM agents | Language-model agents that act through prompts, memory and code, without weight updates. |
+| `audio-representation` | Audio representation and generation | Audio and speech self-supervision, codecs and tokenizers, audio language models and generation. |
+| `audio-visual-agents` | Audio-visual agents | Agents and environments that use sound alongside vision: audio-visual navigation, game sound. |
+| `graphics` | Graphics and neural rendering | Rendering, sampling, avatars and Gaussian splatting. |
 
 ### Assumptions
 
@@ -345,7 +378,7 @@ except that its id needn't match the file name and its links needn't resolve; `k
 `tools/kb` (entry point `kb.py` at the repo root) is stdlib-only Python for 3.9 and later. Its
 tests are `python3 -m unittest discover -s tools/kb/tests -t tools`; they use `_example.md` as the
 known-good note and edit it into one bad fixture per rejection. Commands:
-- `kb.py check [--base <ref>]`: validates the frontmatter, ids, links, claim references and their stability
+- `kb.py check [--base <ref>]`: validates the frontmatter (including the areas), ids, links, claim references and their stability
   (against the base), the assumptions (unique ids in order, stable against the base
   like claim ids; every claim that isn't withdrawn has a list, unless the section holds
   `- not read yet`; lists name only defined ids, and none withdrawn unless the claim is; a note

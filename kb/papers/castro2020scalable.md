@@ -9,6 +9,8 @@ arxiv: 1911.09291
 doi:
 pdf_sha256: a7f1546c8046cea49a927f686c0810986c357aa47ffac17943bc74a21eff7429
 tags: [reinforcement-learning, bisimulation, state-similarity, metric-learning, representation-learning, atari, theory]
+area: representation-learning
+area2: rl-algorithms
 status: read
 read: 2026-11-21
 ---

@@ -9,6 +9,8 @@ arxiv: 2003.01709
 doi:
 pdf_sha256: 8bcee201027c252ab0869dc6cb0e4fc02b21a0bdd91ad6508e161be8dd173537
 tags: [reinforcement-learning, transfer-learning, hierarchical-rl, morphology-transfer, imitation-learning, cross-embodiment]
+area: cross-domain-transfer
+area2: hierarchical-rl
 status: read
 read: 2026-11-21
 ---

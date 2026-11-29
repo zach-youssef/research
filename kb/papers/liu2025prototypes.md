@@ -9,6 +9,8 @@ arxiv: 2302.05614
 doi:
 pdf_sha256: 9f5c16c8a4522114fbfe8a9cb2b02ee332e02f782b01f278a11906ed6bdb6a46
 tags: [reinforcement-learning, self-supervised, representation-learning, pretraining, cross-domain, prototypes, random-policy, dmcontrol]
+area: representation-learning
+area2: cross-domain-transfer
 status: read
 read: 2026-11-21
 ---

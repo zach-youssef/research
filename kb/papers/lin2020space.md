@@ -9,6 +9,8 @@ arxiv: 2001.02407
 doi:
 pdf_sha256: d9076acc59e77647da8b996b483d745d9acc271a2b5f533c029b2dd798bcb3be
 tags: [object-centric, unsupervised-learning, object-detection, scene-decomposition, vae, atari, representation-learning]
+area: object-centric
+area2:
 status: read
 read: 2026-11-22
 ---

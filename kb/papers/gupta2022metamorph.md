@@ -9,6 +9,8 @@ arxiv: 2203.11931
 doi:
 pdf_sha256: 5700972c72ae851638e20304c02f591baabf921d5bba5140c19869fff7c8aaf5
 tags: [reinforcement-learning, transformer, morphology, multi-task, zero-shot, transfer-learning, ppo, continuous-control, tokenization]
+area: cross-domain-transfer
+area2:
 status: read
 read: 2026-11-21
 ---

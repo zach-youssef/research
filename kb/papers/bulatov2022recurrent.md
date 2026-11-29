@@ -9,6 +9,8 @@ arxiv: 2207.06881
 doi:
 pdf_sha256: 1d68ae152a85755944574e3a1b0e49407b0133beee558c3d0fa586196c5e91d6
 tags: [memory-tokens, recurrence, long-context, transformer, bptt, language-modeling]
+area: memory
+area2:
 status: read
 read: 2026-11-25
 ---

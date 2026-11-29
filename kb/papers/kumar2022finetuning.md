@@ -9,6 +9,8 @@ arxiv: 2202.10054
 doi:
 pdf_sha256: dc52ebad1dba8876ecad06788754a387d4274aa7bcda0d0296a96928aa747cf8
 tags: [fine-tuning, linear-probing, lp-ft, transfer-learning, distribution-shift, pretraining, theory]
+area: representation-learning
+area2: generalization
 status: read
 read: 2026-11-28
 ---

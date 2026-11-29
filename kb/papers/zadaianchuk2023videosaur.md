@@ -9,6 +9,8 @@ arxiv: 2306.04829
 doi:
 pdf_sha256: 1431859589ed0ac4ff1ce1770579003a75a60310fe31420b2e028eb9deded96e
 tags: [object-centric, slot-attention, video, self-supervised, dino, temporal-similarity, optical-flow, slotmixer, tracking]
+area: object-centric
+area2:
 status: read
 read: 2026-11-28
 ---

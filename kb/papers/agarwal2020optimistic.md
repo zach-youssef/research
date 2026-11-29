@@ -9,6 +9,8 @@ arxiv: 1907.04543
 doi:
 pdf_sha256: 7723884091707391a1f3aa15439c4941ecfb19acd61583b20885395a88b5d49d
 tags: [offline-rl, atari, dqn-replay, dataset, rem, benchmark]
+area: offline-in-context-rl
+area2: rl-algorithms
 status: read
 read: 2026-11-27
 ---

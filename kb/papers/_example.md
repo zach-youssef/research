@@ -9,6 +9,8 @@ arxiv:
 doi: 10.0000/example.2000.1
 pdf_sha256: 0000000000000000000000000000000000000000000000000000000000000000
 tags: [sampling, blue-noise, example]
+area: graphics
+area2:
 status: read
 read: 2026-10-25
 ---

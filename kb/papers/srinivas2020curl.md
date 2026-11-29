@@ -9,6 +9,8 @@ arxiv: 2004.04136
 doi:
 pdf_sha256: 30600b6955c79d3912e5fc41c2828cfedac5f6feac12865469c9bf7dd6e4930a
 tags: [reinforcement-learning, contrastive-learning, self-supervised, representation-learning, sample-efficiency, data-augmentation, atari, dm-control, state-representation]
+area: representation-learning
+area2:
 status: read
 read: 2026-11-20
 ---

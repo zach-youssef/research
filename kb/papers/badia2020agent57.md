@@ -9,6 +9,8 @@ arxiv: 2003.13350
 doi:
 pdf_sha256: 62de571fd053eb0238aa5aca076a8e85f5335dd4d58e1ea786e6b35726b43b2b
 tags: [atari, reinforcement-learning, exploration, meta-controller, evaluation-protocol, human-normalized-score, benchmark, distributed-rl]
+area: exploration
+area2: rl-algorithms
 status: read
 read: 2026-11-27
 ---

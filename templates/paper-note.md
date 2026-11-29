@@ -9,6 +9,8 @@ arxiv: <arXiv id without version, or empty>
 doi: <DOI without https://doi.org/, or empty>
 pdf_sha256: <sha256 of papers/<id>/paper.pdf>
 tags: [<tag>, <tag>]
+area: <primary research area, a slug from docs/knowledge-base.md "Research areas">
+area2: <another area the paper contributes to, or empty>
 status: <skimmed | read | verified>
 read: <YYYY-MM-DD>
 ---

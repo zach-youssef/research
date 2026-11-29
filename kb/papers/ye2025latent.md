@@ -9,6 +9,8 @@ arxiv: 2410.11758
 doi:
 pdf_sha256: efab4f379e1a30ef7be36c87885c2c509d880ee9578f4cfdcc20d9321c93dce9
 tags: [latent-actions, vision-language-action, robotics, vq-vae, pretraining, behavior-cloning, human-video, cross-embodiment, lapa]
+area: imitation-from-video
+area2:
 status: read
 read: 2026-11-25
 ---

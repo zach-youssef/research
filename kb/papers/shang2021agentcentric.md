@@ -9,6 +9,8 @@ arxiv: 2104.09402
 doi:
 pdf_sha256: e9276c610d0bdc980b7f4e18602c1477551e357f62f48954dee154bbef73fc62
 tags: [reinforcement-learning, multi-agent, object-centric, attention, auxiliary-loss, pretraining, learning-from-observation, state-representation, games, football]
+area: object-centric
+area2:
 status: read
 read: 2026-11-22
 ---

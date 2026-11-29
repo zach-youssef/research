@@ -9,6 +9,8 @@ arxiv: 1911.12851
 doi:
 pdf_sha256: 068ddfe5e52f3c4ecee73cd23946db458cda10661490e007d6a0bbe985a24cfc
 tags: [audio, multimodal, cross-modality-transfer, zero-shot, vae, latent-representation, synthetic-sound, reinforcement-learning]
+area: audio-visual-agents
+area2: cross-domain-transfer
 status: read
 read: 2026-11-26
 ---

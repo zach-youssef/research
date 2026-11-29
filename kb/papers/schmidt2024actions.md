@@ -9,6 +9,8 @@ arxiv: 2312.10812
 doi:
 pdf_sha256: a7ddbc946a2d7570565b32dea2a47db3213c4364577329b3c5df203d60175080
 tags: [latent-actions, inverse-dynamics, forward-dynamics, vector-quantization, imitation-from-observation, behavioral-cloning, procgen, pretraining, lapo]
+area: imitation-from-video
+area2:
 status: read
 read: 2026-11-25
 ---

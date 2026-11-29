@@ -9,6 +9,8 @@ arxiv: 2206.08312
 doi:
 pdf_sha256: 3709b85870f8d6491c192b033b258872c9fd7b59b21960d64b004edef101cf14
 tags: [audio-visual, simulation, room-acoustics, ray-tracing, navigation, sim2real, speech-recognition, benchmark, dataset]
+area: audio-visual-agents
+area2:
 status: read
 read: 2026-11-26
 ---

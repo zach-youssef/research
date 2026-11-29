@@ -9,6 +9,8 @@ arxiv: 2008.09622
 doi:
 pdf_sha256: 44be3759ce450aeee9d09316aa7b703842e9bbb074002c4e5ade847bb5091b27
 tags: [audio-visual, navigation, hierarchical-rl, acoustic-memory, waypoints, ppo, spectrogram, distractor-sounds, embodied-ai]
+area: audio-visual-agents
+area2: hierarchical-rl
 status: read
 read: 2026-11-26
 ---

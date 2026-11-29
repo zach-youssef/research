@@ -9,6 +9,8 @@ arxiv: 2007.04976
 doi:
 pdf_sha256: df1d5ce3e9171ef14921e139620f41437c8d5d1add4637fcc6404b80daba5954
 tags: [reinforcement-learning, cross-embodiment, morphology-transfer, modular-policy, message-passing, zero-shot, multi-task, continuous-control]
+area: cross-domain-transfer
+area2:
 status: read
 read: 2026-11-21
 ---

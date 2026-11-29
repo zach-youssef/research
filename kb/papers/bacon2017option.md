@@ -9,6 +9,8 @@ arxiv: 1609.05140
 doi:
 pdf_sha256: d8089c6012c607f3a9e8b560290dea629c91b174e246e18864ac6615467e208f
 tags: [options, temporal-abstraction, hierarchical-rl, policy-gradient, termination-functions, atari, actor-critic]
+area: hierarchical-rl
+area2:
 status: read
 read: 2026-11-25
 ---

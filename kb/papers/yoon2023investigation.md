@@ -9,6 +9,8 @@ arxiv: 2302.04419
 doi:
 pdf_sha256: adaa3fdd4c539e72113e0363d210b7d53cc1dc065bbf660e50e45ccf2f8817bc
 tags: [reinforcement-learning, object-centric, slot-attention, unsupervised-pretraining, state-representation, benchmark, relational-reasoning, generalization, ppo, transformer]
+area: object-centric
+area2:
 status: read
 read: 2026-11-22
 ---

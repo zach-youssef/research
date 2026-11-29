@@ -9,6 +9,8 @@ arxiv: 2212.09058
 doi:
 pdf_sha256: ca16a4100e27272cb220cf74b81b5ad30179d3a2a7cbd101157ea17ee1bc2bfc
 tags: [audio, self-supervised, masked-prediction, tokenizer, audioset, general-audio, spectrogram, vit]
+area: audio-representation
+area2:
 status: read
 read: 2026-11-26
 ---

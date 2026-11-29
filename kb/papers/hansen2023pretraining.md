@@ -9,6 +9,8 @@ arxiv: 2212.05749
 doi:
 pdf_sha256: f507cd09272ebae41907c010cfbfe2b67da03767241f1ba954edc4b9bd4bea13
 tags: [pretraining, visual-representation, control, learning-from-scratch, data-augmentation, behavior-cloning]
+area: representation-learning
+area2:
 status: read
 read: 2026-11-28
 ---

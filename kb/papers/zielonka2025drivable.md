@@ -9,6 +9,8 @@ arxiv: 2311.08581
 doi:
 pdf_sha256: 0a8fcf2d0156999f0c85526e29dbefe6004f7617a0768188ddd45111100f3f12
 tags: [gaussian-splatting, avatars, neural-rendering, cage-deformation, drivable, real-time-rendering]
+area: graphics
+area2:
 status: read
 read: 2026-11-20
 ---

@@ -9,6 +9,8 @@ arxiv: 2211.09771
 doi:
 pdf_sha256: 2b3268f8fd89444aca6593acc91489713b0fd55f81abf86ce641bd0f6b522ea3
 tags: [object-centric, unsupervised-learning, object-detection, optical-flow, contrastive-learning, atari, representation-learning, reinforcement-learning]
+area: object-centric
+area2:
 status: read
 read: 2026-11-22
 ---

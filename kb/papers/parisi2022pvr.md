@@ -9,6 +9,8 @@ arxiv: 2203.03580
 doi:
 pdf_sha256: e46bf9d6f54f4d094fff13e519bd01383b4de9cae7bf2f5b046977591bcd1ee3
 tags: [pretraining, visual-representation, control, frozen-features, behavior-cloning, moco, feature-hierarchy]
+area: representation-learning
+area2:
 status: read
 read: 2026-11-28
 ---

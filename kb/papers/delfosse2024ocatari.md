@@ -9,6 +9,8 @@ arxiv: 2306.08649
 doi:
 pdf_sha256: 711af4e99f641b51ac42881b9a54d84f4c78588570d2939be9f0221202d17075
 tags: [reinforcement-learning, object-centric, atari, benchmark, state-representation, ram-extraction, object-detection, dataset]
+area: object-centric
+area2: rl-algorithms
 status: read
 read: 2026-11-22
 ---

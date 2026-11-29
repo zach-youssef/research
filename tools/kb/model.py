@@ -10,8 +10,32 @@ from . import frontmatter, refs
 
 NOTE_KEYS = (
     "id", "title", "authors", "year", "venue", "url", "arxiv", "doi", "pdf_sha256", "tags",
-    "status", "read",
+    "area", "area2", "status", "read",
 )
+# The research areas a note's `area` and `area2` name, as (slug, name), in the order of the
+# table in docs/knowledge-base.md ("Research areas"), which also gives each one's scope. A
+# test keeps the two equal.
+AREAS = (
+    ("object-centric", "Object-centric representation"),
+    ("segmentation", "Segmentation and tracking"),
+    ("representation-learning", "Visual representation learning"),
+    ("world-models", "World models"),
+    ("model-based-rl", "Model-based RL and planning"),
+    ("memory", "Memory and sequence models"),
+    ("offline-in-context-rl", "Offline and in-context RL"),
+    ("hierarchical-rl", "Hierarchical RL and skills"),
+    ("exploration", "Exploration and curricula"),
+    ("generalization", "Generalization and robustness"),
+    ("cross-domain-transfer", "Cross-domain and cross-embodiment transfer"),
+    ("imitation-from-video", "Imitation from video and latent actions"),
+    ("game-agents", "Generalist game agents"),
+    ("rl-algorithms", "RL algorithms and benchmarks"),
+    ("llm-agents", "LLM agents"),
+    ("audio-representation", "Audio representation and generation"),
+    ("audio-visual-agents", "Audio-visual agents"),
+    ("graphics", "Graphics and neural rendering"),
+)
+AREA_SLUGS = tuple(slug for slug, _ in AREAS)
 NOTE_SECTIONS = (
     "TL;DR", "Problem", "Method", "Assumptions", "Claims", "Implementation notes",
     "Limitations / open questions", "Related", "Experiments",

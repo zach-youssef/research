@@ -9,6 +9,8 @@ arxiv: 1505.07818
 doi:
 pdf_sha256: 39349d71ca79d44b9cfb24be39ceb5802d58f4e004287655b7df49337938bb59
 tags: [domain-adaptation, unsupervised-domain-adaptation, adversarial-training, gradient-reversal, representation-learning, domain-invariance, theory, sim-to-real]
+area: cross-domain-transfer
+area2: representation-learning
 status: read
 read: 2026-11-21
 ---

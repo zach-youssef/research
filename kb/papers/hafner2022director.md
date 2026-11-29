@@ -9,6 +9,8 @@ arxiv: 2206.04114
 doi:
 pdf_sha256: 5d228526c900f323249fec95abca2c63ea6a75cd83154560cad7d4b9db990762
 tags: [hierarchical-rl, world-model, goal-conditioned, latent-goals, manager-worker, atari, sparse-rewards, exploration, dreamer, long-horizon]
+area: hierarchical-rl
+area2: model-based-rl
 status: read
 read: 2026-11-25
 ---

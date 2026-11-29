@@ -9,6 +9,8 @@ arxiv: 1709.06009
 doi: 10.1613/jair.5699
 pdf_sha256: 43f1f5a743900642cf78eba901a256f18d1cdf3804f5842efcc077c495510c11
 tags: [atari, ale, benchmark, evaluation-protocol, sticky-actions, game-modes, difficulties, stochasticity, transfer-learning, reinforcement-learning, dqn]
+area: rl-algorithms
+area2:
 status: read
 read: 2026-11-24
 ---

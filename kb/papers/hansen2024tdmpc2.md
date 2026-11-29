@@ -9,6 +9,8 @@ arxiv: 2310.16828
 doi:
 pdf_sha256: 99832c555b66665ad1e26cd48e75ea9dda4f3750175b993e7ed5b8dfe399b9e0
 tags: [world-model, model-based-rl, decoder-free, latent-planning, mpc, multi-task, continuous-control, scaling]
+area: model-based-rl
+area2:
 status: read
 read: 2026-11-26
 ---

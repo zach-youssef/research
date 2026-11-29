@@ -9,6 +9,8 @@ arxiv:
 doi: 10.1609/aaai.v33i01.33013412
 pdf_sha256: 47a7ade0a417d70e6ecc28c4ef1ac70bcbc9b49cecddb0f9cdcd495aca7f6298
 tags: [object-discovery, unsupervised, vae, grid-cells, spair, many-objects, scaling, atari]
+area: object-centric
+area2:
 status: read
 read: 2026-11-28
 ---

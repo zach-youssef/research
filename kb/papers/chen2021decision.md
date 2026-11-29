@@ -9,6 +9,8 @@ arxiv: 2106.01345
 doi:
 pdf_sha256: 6ff675a7b8286ca7bf8e01e4b90a41bf5c90f4c3c007e17fdb4d24e26fd05e28
 tags: [reinforcement-learning, offline-rl, transformer, sequence-modeling, return-conditioning, atari, continuous-control, imitation-learning]
+area: offline-in-context-rl
+area2:
 status: read
 read: 2026-11-20
 ---

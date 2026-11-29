@@ -9,6 +9,8 @@ arxiv: 1902.05546
 doi:
 pdf_sha256: 675e2c753726abe686c93d6fed4a935c1f3ce05dac903881f29645cb50216323
 tags: [reinforcement-learning, modular-policy, message-passing, graph-neural-network, morphology, cross-embodiment, zero-shot, ppo, continuous-control, self-assembly]
+area: cross-domain-transfer
+area2:
 status: read
 read: 2026-11-21
 ---

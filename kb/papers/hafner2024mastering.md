@@ -9,6 +9,8 @@ arxiv: 2301.04104
 doi:
 pdf_sha256: d0385798e8bada8e81b915c1743be81d9ce8776f12ed937e09351995e099ce37
 tags: [reinforcement-learning, world-model, model-based-rl, actor-critic, minecraft, atari, robustness, scaling]
+area: model-based-rl
+area2:
 status: read
 read: 2026-11-20
 ---

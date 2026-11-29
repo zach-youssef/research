@@ -9,6 +9,8 @@ arxiv: 1904.07846
 doi:
 pdf_sha256: af6a8b394acde303650fded630450ee2dfe57929ced68ea1abc16a86d55d70c0
 tags: [self-supervised, representation-learning, video, temporal-alignment, cycle-consistency, few-shot]
+area: representation-learning
+area2:
 status: read
 read: 2026-11-21
 ---

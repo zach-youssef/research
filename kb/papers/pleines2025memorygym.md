@@ -9,6 +9,8 @@ arxiv: 2309.17207
 doi:
 pdf_sha256: d416d608230bf8f827e061c65a15a0ea62957ad3affbc22bdadf35108c28401d
 tags: [reinforcement-learning, benchmark, memory, partial-observability, endless-tasks, transformer-xl, gru, ppo, curriculum]
+area: memory
+area2:
 status: read
 read: 2026-11-25
 ---

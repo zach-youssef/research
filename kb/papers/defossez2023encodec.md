@@ -9,6 +9,8 @@ arxiv: 2210.13438
 doi:
 pdf_sha256: f307ade111fdaad081ac8092f4ab7543b9c925192159de5a1816dcf26a5129f7
 tags: [audio, neural-codec, rvq, streaming, speech, music, general-audio, tokenizer, gan, open-weights]
+area: audio-representation
+area2:
 status: read
 read: 2026-11-26
 ---

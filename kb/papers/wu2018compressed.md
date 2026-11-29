@@ -9,6 +9,8 @@ arxiv: 1712.00636
 doi:
 pdf_sha256: 01bb6ecc71def7f5de1f42982710698d803d98b7ffe3cb19d896e98fa184702d
 tags: [video, action-recognition, compressed-domain, motion-vectors, video-codec, temporal-redundancy, representation-learning, efficiency]
+area: representation-learning
+area2:
 status: read
 read: 2026-11-25
 ---

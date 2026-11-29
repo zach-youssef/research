@@ -9,6 +9,8 @@ arxiv: 2402.09844
 doi:
 pdf_sha256: d1d863581c2c973363a511622ffbeb4dd4938eaae2a09848ec3690b06142768c
 tags: [generalist-agent, transformer, imitation-learning, multi-task, observation-prediction, atari, metaworld, mujoco, babyai, open-source]
+area: game-agents
+area2:
 status: read
 read: 2026-11-24
 ---

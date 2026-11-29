@@ -9,6 +9,8 @@ arxiv: 2012.09811
 doi:
 pdf_sha256: d9a6222cf56bc47ed257057f343d64f5a39c5708846993e3b2173660e5d763e2
 tags: [reinforcement-learning, transfer-learning, cross-domain, cycle-consistency, unpaired-alignment, state-estimation, sim-to-real]
+area: cross-domain-transfer
+area2:
 status: read
 read: 2026-11-21
 ---

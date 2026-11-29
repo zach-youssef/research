@@ -9,6 +9,8 @@ arxiv: 1910.06764
 doi:
 pdf_sha256: 98b64dec5b94f8b122a136cc0bdc6536958daf28e881b5f9b794375385386636
 tags: [reinforcement-learning, transformer, memory, partial-observability, gating, transformer-xl, dmlab, v-mpo]
+area: memory
+area2:
 status: read
 read: 2026-11-25
 ---

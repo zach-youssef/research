@@ -9,6 +9,8 @@ arxiv:
 doi:
 pdf_sha256: f456e211d440881f5647b46443896ccd6500bded7e1328655424e2d13a9050cf
 tags: [reinforcement-learning, lifelong-learning, multi-task, cross-domain, transfer-learning, policy-gradient, shared-basis, sparse-coding, linear-policies]
+area: cross-domain-transfer
+area2:
 status: read
 read: 2026-11-25
 ---

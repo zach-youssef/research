@@ -9,6 +9,8 @@ arxiv: 2304.07193
 doi:
 pdf_sha256: 3add205547f3ece5fb1ac7a91720aa9fabf02d9cde29a096643ff022449f3e91
 tags: [self-supervised, vit, dino, frozen-encoder, dense-features, foundation-model, distillation]
+area: representation-learning
+area2:
 status: read
 read: 2026-11-28
 ---

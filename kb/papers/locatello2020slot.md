@@ -9,6 +9,8 @@ arxiv: 2006.15055
 doi:
 pdf_sha256: ff310f9ee610ce0bad20bfc7517cb730b19e11b8f45195cd548b510616164b1f
 tags: [object-centric, slot-attention, unsupervised-learning, set-prediction, segmentation, representation-learning]
+area: object-centric
+area2:
 status: read
 read: 2026-11-25
 ---

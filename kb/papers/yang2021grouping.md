@@ -9,6 +9,8 @@ arxiv: 2104.07658
 doi:
 pdf_sha256: d4df85430506d3878f55345beffe01d8569e52052fbbc1730578e98eb0dbf5a4
 tags: [motion-segmentation, optical-flow, slot-attention, self-supervised, video-object-segmentation, common-fate, unsupervised-object-discovery]
+area: segmentation
+area2: object-centric
 status: read
 read: 2026-11-28
 ---

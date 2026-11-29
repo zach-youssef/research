@@ -9,6 +9,8 @@ arxiv: 2402.13236
 doi:
 pdf_sha256: ac48068ad3d5452cc2a429a17c7c96e7e9a7f2ad580559f72ee1ac2b618f6cc1
 tags: [survey, audio-tokenizer, neural-codec, rvq, audio-language-model, speech, music, general-audio]
+area: audio-representation
+area2:
 status: read
 read: 2026-11-26
 ---

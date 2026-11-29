@@ -9,6 +9,8 @@ arxiv:
 doi:
 pdf_sha256:
 tags: [decision-model, calibration, structured-output, typed-actions, non-autoregressive, real-time, game-agents, vendor-claims]
+area: game-agents
+area2: llm-agents
 status: read
 read: 2026-11-21
 ---

@@ -9,6 +9,8 @@ arxiv: 2304.02643
 doi:
 pdf_sha256: c6ca524e47200c3e542587ca76ac1dbc89cc67340f948c819250d16fdbd90cfb
 tags: [segmentation, foundation-model, vision-transformer, promptable, dataset, zero-shot, state-representation]
+area: segmentation
+area2:
 status: read
 read: 2026-11-14
 ---

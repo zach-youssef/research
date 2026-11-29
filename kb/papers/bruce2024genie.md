@@ -9,6 +9,8 @@ arxiv: 2402.15391
 doi:
 pdf_sha256: 94c63a5ced89355326706c88236591c2972ced12f3dece4f8982f020110c81f3
 tags: [latent-actions, world-model, video-generation, foundation-model, vq-vae, spatiotemporal-transformer, maskgit, platformers, imitation-from-observation, scaling]
+area: world-models
+area2: imitation-from-video
 status: read
 read: 2026-11-25
 ---

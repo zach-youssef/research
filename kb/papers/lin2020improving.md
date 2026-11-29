@@ -9,6 +9,8 @@ arxiv: 2010.02054
 doi:
 pdf_sha256: edf070c32491fd02455125c981f30012fccc82a0a87fdd8beafe3a41f6084865
 tags: [world-model, object-centric, g-swm, imagination, interaction, occlusion, multimodal, grid-cells, video]
+area: object-centric
+area2: world-models
 status: read
 read: 2026-11-28
 ---

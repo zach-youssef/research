@@ -9,6 +9,8 @@ arxiv: 2404.10179
 doi:
 pdf_sha256: 86faa74036e338cb7e96589789f77cc1a4d5157f2014009eb922ef80084fb316
 tags: [embodied-agents, instruction-following, imitation-learning, multi-game, video-games, keyboard-mouse, language-grounding, transfer-learning]
+area: game-agents
+area2:
 status: read
 read: 2026-11-21
 ---

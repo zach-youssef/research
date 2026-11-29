@@ -9,6 +9,8 @@ arxiv: 2111.12594
 doi:
 pdf_sha256: ac7cae9602bf0e3b27996bdb7ed82562853f6bdb13c390b70c7ec7f8739ed689
 tags: [object-centric, slot-attention, video, tracking, optical-flow, weak-supervision, segmentation]
+area: object-centric
+area2:
 status: read
 read: 2026-11-25
 ---

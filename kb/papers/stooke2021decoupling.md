@@ -9,6 +9,8 @@ arxiv: 2009.08319
 doi:
 pdf_sha256: c513dc777ee352b08e19aaad9b7b6ffc13ec121a368d33901a398ff4eb14e808
 tags: [reinforcement-learning, representation-learning, contrastive-learning, atari, dmcontrol, dmlab, frozen-encoder, pretraining, multi-task]
+area: representation-learning
+area2:
 status: read
 read: 2026-11-28
 ---
