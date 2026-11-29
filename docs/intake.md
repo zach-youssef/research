@@ -4,12 +4,24 @@ How papers get into the repo: who picks them, where the PDFs live, and how to re
 
 ## Choosing papers
 
-The user picks every paper that is read:
+The user picks the papers that are read:
 - they supply arXiv ids, URLs or local PDFs; or
 - they ask for a search, and pick from the candidates it lists.
 
-Agents never fetch or read papers nobody picked. A reader ends its report with "papers worth
-reading next" for the user to choose from; it doesn't fetch them. Before reading a paper, check
+The one exception (user, 2026-11-29): any agent on research work that needs information the
+KB lacks gets it read rather than carrying on with a gap in its understanding. It nominates the
+papers likely to fill the gap in its report, or asks mid-task when the answer could change its
+work, and waits on the parts of its task that depend on the answer. The supervisor checks the KB
+and queues a reader without asking the user for up to 3 nominations per task; a chain of pulls
+(a pulled paper's reader nominating more, and so on) also totals at most 3 papers, counted from
+the task's first pull. Only open-access copies
+are fetched (arXiv, open proceedings, the authors' pages). Nominations past the cap, or with no
+open-access copy, go to the user as a choice.
+
+Otherwise agents never fetch or read papers nobody picked, and the nominating worker never
+fetches papers itself. A reader lists papers its note can't be right without (the definition
+or baseline it relies on) under "Papers to pull", which follow the rule above. Its general
+"papers worth reading next" go to the user to choose from; it doesn't fetch them. Before reading a paper, check
 `kb/INDEX.md`: a paper already in the KB is re-read only when asked, and a re-read keeps its
 claim ids (`docs/knowledge-base.md`).
 

@@ -361,7 +361,7 @@ it is about. Instead of a formal proof, the topic shows that these are compatibl
    ```
    `Status` is `conflicts` or `unverified`. `What would close it` starts with `experiment:`
    (one that could be proposed, `docs/experiments.md`), `paper:` (what kind of result to look
-   for, or a skimmed paper to read in full; the user picks papers, `docs/intake.md`) or
+   for, or a skimmed paper to read in full; who picks the papers is in `docs/intake.md`) or
    `assume:` and the id of a new `Assume` entry the topic adds (which then joins the union and
    the pairs). With no rows, write `Gaps: none`.
 
