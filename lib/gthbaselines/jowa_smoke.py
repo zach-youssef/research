@@ -99,7 +99,7 @@ def policy_kwargs(args: argparse.Namespace) -> dict[str, object]:
         "precision": args.precision,
         "threads": args.threads,
         "task_game": TASK_GAME,
-        "valid_actions": "task_game",
+        "mask_game": TASK_GAME,
         "context_steps": 8,
         "epsilon": 0.001,
         "q_dropout": "upstream",

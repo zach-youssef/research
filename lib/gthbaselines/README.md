@@ -31,30 +31,33 @@ what is played. The values that reproduce upstream's evaluation:
 | Argument | Upstream's value | Other values |
 |---|---|---|
 | `size` | `JOWA_40M` or `JOWA_150M` | |
-| `task_game` | the game's `GAME_NAMES` entry (`Assault`) | any entry, for games JOWA never saw |
-| `valid_actions` | `task_game` (the ALE minimal set) | `all` (the 18) |
+| `task_game` (the task embedding) | the game's `GAME_NAMES` entry (`Assault`) | any entry, for games JOWA never saw |
+| `mask_game` (the valid actions) | `task_game`'s value (its ALE minimal set, upstream's mask) | another `GAME_NAMES` entry (that game's minimal set), or `atari_full` (the 18) |
 | `context_steps` | per game: `buffer_size` in `eval/JOWA_<size>_raw_scores.json` (Assault: 3 for 40M, 4 for 150M) | 1..8; 8 is only `config/eval.yaml`'s default, which the jowa smoke's greedy runs used |
 | `epsilon` | 0.001 | any in [0, 1) |
 | `q_dropout` | `upstream` (the Q heads' dropout is live at evaluation) | `off` (deterministic heads) |
 | `action_set` | the protocol's: `atari_minimal` (the v2 presets, each game's minimal set) | `atari_full` (ALE's 18) |
-| `planning` | `beam_search`, with `beam_width` and `horizon` from `eval/JOWA_<size>_raw_scores.json` (it needs `valid_actions="task_game"`: upstream's world model plans over the minimal set only) | `greedy` |
+| `planning` | `beam_search`, with `beam_width` and `horizon` from `eval/JOWA_<size>_raw_scores.json` (it needs `mask_game` = `task_game`: upstream's world model plans over the task game's minimal set only) | `greedy` |
 | `precision` | `bfloat16_autocast` (upstream's `torch.cuda.amp.autocast`, bfloat16 on CUDA, a no-op elsewhere) | `float32`; `bfloat16_autocast` runs `torch.autocast` on the device (works on the CPU and MPS) |
 | `device`, `threads` | | `cpu`, `mps` or `cuda` (refused when torch reports it unavailable); torch's CPU threads |
 
 Observations: 84x84 gray, max-pooled, frame skip 4. Actions: JOWA picks an ALE action, and
 `act` returns it as the protocol's `action_set` wants it: the ALE number under `atari_full`,
 its index in the runner's `GameInfo.atari_actions` (the game's minimal set) under
-`atari_minimal`; the runner maps it onto the pad with `GameConfig.from_atari`. Under
-`atari_minimal` every valid action must be in the game's set, so `reset` refuses
-`valid_actions="all"` and a `task_game` whose set doesn't fit the game's (the harness's
-minimal sets are upstream's masks for the games both have, tested). `task_game` picks both
-the embedding and the mask, so of upstream's borrowed embeddings for held-out games
-(`map_test_env_to_similar_train_env`) MsPacman's, Berzerk (18 actions), doesn't fit
-`atari-ms-pacman`'s 9 and is refused there: play it with `task_game="MsPacman"`. Gravitar's
-(TimePilot), Robotank's (Phoenix) and YarsRevenge's (ChopperCommand) fit (tested); whether
-to take the mask from the game instead is open. The policy id doesn't name
-the action set: the same frames play the same ALE actions under either, and the protocol's
-SHA-1 records it. JOWA reads only the newest frame of the stack and keeps its own context of image
+`atari_minimal`; the runner maps it onto the pad with `GameConfig.from_atari`. The mask
+(`mask_game`) is set on upstream's agent in place of the task game's, so it limits the Q
+head's choice, the epsilon draws and beam search alike (tested: Berzerk's embedding masked
+with MsPacman's set plays only MsPacman's actions). Under `atari_minimal` every valid action
+must be in the game's set, so `reset` refuses `mask_game="atari_full"` and a `mask_game` whose
+set doesn't fit the game's (the harness's minimal sets are upstream's masks for the games both
+have, tested). Of upstream's borrowed embeddings for held-out games
+(`map_test_env_to_similar_train_env`), MsPacman's, Berzerk (18 actions), doesn't fit
+`atari-ms-pacman`'s 9 with its own mask, but plays there with `mask_game="MsPacman"`, or with
+`mask_game="atari_full"` under the `atari_full` action set (tested); Gravitar's (TimePilot),
+Robotank's (Phoenix) and YarsRevenge's (ChopperCommand) fit with their own masks (tested).
+The policy id names both games (`-task<T>-mask<M>`, `maskall` for `atari_full`; id version
+`v2` since that format, `v1` ids had `-task<T>-<all|task_game>`) but not the action set: the
+same frames play the same ALE actions under either, and the protocol's SHA-1 records it. JOWA reads only the newest frame of the stack and keeps its own context of image
 and action tokens, so the policy asks for no particular stack depth. The weights are checked
 against `jowa_weights.FILES` (SHA-256) before loading, and `checkpoint_sha256` is the model
 file's. The policy id names every setting that changes play, the device included (CPU and MPS

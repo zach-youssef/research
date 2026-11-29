@@ -20,7 +20,7 @@ What the policy does per step, as upstream's ``Agent.act`` and ``AgentEnv.step``
   ensemble) or, with ``planning="beam_search"``, the first action of upstream's beam search in
   the world model, over the valid actions. Upstream's world model masks its actions with the
   task game's minimal set whatever the agent's mask, so beam search takes
-  ``valid_actions="task_game"`` only.
+  ``mask_game=task_game`` only.
 
 Precision: upstream evaluates under ``torch.cuda.amp.autocast(dtype=bfloat16)``
 (``config/eval.yaml``), which is bfloat16 on CUDA and a no-op elsewhere; ``precision`` makes
@@ -32,17 +32,20 @@ The Q heads' dropout (p = 0.01) stays active in upstream's evaluation, so its gr
 is stochastic; ``q_dropout="upstream"`` keeps that, with torch's generator seeded at each
 seeded reset, and ``"off"`` makes the heads deterministic (`_jowa_upstream.set_q_dropout`).
 
-The valid actions are JOWA's 18 (ALE's full set, in ALE's order) or, with
-``valid_actions="task_game"``, the ALE minimal set of ``task_game`` (upstream's mask,
-Table 17). ``task_game`` also picks the task embedding: upstream's training game index, so a
-game JOWA never saw has to borrow one (upstream itself maps its held-out games onto similar
-training games for this).
+Two keywords pick what JOWA is told and what it may play, independently: ``task_game`` the
+task embedding (upstream's training game index, so a game JOWA never saw has to borrow one;
+upstream itself maps its held-out games onto similar training games for this), and
+``mask_game`` the valid actions: ``atari_full`` for JOWA's 18 (ALE's full set, in ALE's
+order) or one of upstream's games, whose ALE minimal set is the mask (upstream's per-game
+mask, Table 17; ``mask_game=task_game`` is upstream's evaluation). The mask is applied to the
+Q head's output, the epsilon draws and beam search alike.
 
 The protocol's action set is the ``action_set`` keyword: ``atari_full`` (``act`` returns the
 ALE action number) or ``atari_minimal`` (the presets' v2, each game's minimal set: ``act``
 returns the index of JOWA's ALE action in the runner's ``GameInfo.atari_actions``). Under
 ``atari_minimal`` the valid actions must all be in the game's minimal set, which `reset`
-checks: ``valid_actions="all"`` can't play there, and ``task_game``'s set must fit the game's.
+checks: ``mask_game="atari_full"`` can't play there, and ``mask_game``'s set must fit the
+game's.
 """
 
 from __future__ import annotations
@@ -56,7 +59,6 @@ from gthbaselines import _jowa_upstream, jowa_weights
 
 ATARI_ACTIONS = 18
 PLANNING = ("greedy", "beam_search")
-VALID_ACTIONS = ("all", "task_game")
 Q_DROPOUT = ("upstream", "off")
 DEVICES = ("cpu", "mps", "cuda")
 ACTION_SETS = ("atari_full", "atari_minimal")
@@ -78,7 +80,9 @@ class JowaPolicy:
         threads: torch's CPU threads in this process (`torch.set_num_threads`); with
             ``--jobs N`` the processes share the cores.
         task_game: one of upstream's ``GAME_NAMES`` (``Assault``); its task embedding is used.
-        valid_actions: ``all`` (18) or ``task_game`` (that game's ALE minimal set).
+        mask_game: the valid actions: ``atari_full`` (all 18) or one of upstream's
+            ``GAME_NAMES``, whose ALE minimal set is the mask (``task_game``'s for upstream's
+            evaluation).
         context_steps: steps of token context, 1 to 8 (upstream's ``num_given_steps``). The
             reported scores use a per-game value, ``buffer_size`` in upstream's
             ``eval/JOWA_<size>_raw_scores.json`` (Assault: 3 for 40M, 4 for 150M); 8 is
@@ -108,7 +112,7 @@ class JowaPolicy:
         precision: str,
         threads: int,
         task_game: str,
-        valid_actions: str,
+        mask_game: str,
         context_steps: int,
         epsilon: float,
         q_dropout: str,
@@ -120,7 +124,6 @@ class JowaPolicy:
         _choice("size", size, jowa_weights.SIZES)
         _choice("device", device, DEVICES)
         _choice("precision", precision, PRECISIONS)
-        _choice("valid_actions", valid_actions, VALID_ACTIONS)
         _choice("planning", planning, PLANNING)
         _choice("q_dropout", q_dropout, Q_DROPOUT)
         _choice("action_set", action_set, ACTION_SETS)
@@ -131,10 +134,11 @@ class JowaPolicy:
         if not 0 <= epsilon < 1:
             raise ValueError(f"epsilon must be in [0, 1), not {epsilon!r}")
         if planning == "beam_search":
-            if valid_actions != "task_game":
+            if mask_game != task_game:
                 raise ValueError(
-                    "beam_search needs valid_actions='task_game': upstream's world model"
-                    " plans over the task game's minimal set only"
+                    f"beam_search needs mask_game=task_game ({task_game!r}), not"
+                    f" {mask_game!r}: upstream's world model plans over the task game's"
+                    " minimal set only"
                 )
             for name, value in (("beam_width", beam_width), ("horizon", horizon)):
                 if not isinstance(value, int) or value < 1:
@@ -162,10 +166,12 @@ class JowaPolicy:
         from action_tokenizer import (  # type: ignore[import-not-found]
             GAME_NAMES,
             LIMITED_ACTION_TO_FULL_ACTION,
+            action_masks,
         )
         from agent import Agent  # type: ignore[import-not-found]
 
         _choice("task_game", task_game, tuple(GAME_NAMES))
+        _choice("mask_game", mask_game, ("atari_full", *GAME_NAMES))
         tokenizer_file, _ = jowa_weights.verified(Path(weights_dir), "tokenizer.pt")
         model_file, model_sha = jowa_weights.verified(Path(weights_dir), f"{size}.pt")
         tokenizer, model = _jowa_upstream.build(jowa, size)
@@ -191,13 +197,17 @@ class JowaPolicy:
             horizon=horizon or 0,
         ).eval()
         _jowa_upstream.set_q_dropout(model, q_dropout == "upstream")
-        if valid_actions == "all":
+        # Upstream's Agent masks with the task game's set (action_masks[env_token]); the mask
+        # is mask_game's instead, set for every value so none falls back on upstream's.
+        if mask_game == "atari_full":
             self._agent.action_mask = torch.ones(
                 1, ATARI_ACTIONS, dtype=torch.bool, device=self._device
             )
             self._valid = np.arange(ATARI_ACTIONS)
         else:
-            self._valid = np.sort(LIMITED_ACTION_TO_FULL_ACTION[task_game])
+            row = GAME_NAMES.index(mask_game)
+            self._agent.action_mask = action_masks.to(self._device)[[row]]
+            self._valid = np.sort(LIMITED_ACTION_TO_FULL_ACTION[mask_game])
         self._torch = torch
         self._planning = planning
         self._epsilon = float(epsilon)
@@ -213,8 +223,9 @@ class JowaPolicy:
         plan = f"beam{beam_width}x{horizon}" if planning == "beam_search" else "greedy"
         self.id = (
             f"jowa-{size.split('_')[1].lower()}-{plan}-ctx{context_steps}-eps{epsilon:g}"
-            f"-task{task_game}-{valid_actions}-qdrop{q_dropout}"
-            f"-{'bf16' if precision == 'bfloat16_autocast' else 'fp32'}-{device}-v1"
+            f"-task{task_game}-mask{'all' if mask_game == 'atari_full' else mask_game}"
+            f"-qdrop{q_dropout}-{'bf16' if precision == 'bfloat16_autocast' else 'fp32'}"
+            f"-{device}-v2"
         )
         self.checkpoint_sha256 = model_sha
         self.obs_requirements = ObsRequirements(
@@ -251,7 +262,7 @@ class JowaPolicy:
             raise ValueError(
                 f"{game.game_id}: the valid ALE actions {missing} aren't in the game's"
                 f" {self._action_set} set {list(game.atari_actions)}; under atari_minimal,"
-                " take valid_actions='task_game' with a task game whose set fits the game's"
+                " take a mask_game whose set fits the game's"
             )
         self._index = {int(ale): i for i, ale in enumerate(game.atari_actions)}
         self._agent.reset(1)
