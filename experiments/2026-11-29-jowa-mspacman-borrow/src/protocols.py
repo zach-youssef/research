@@ -43,8 +43,10 @@ def smoke():
 
 
 def gate():
+    # The first frame is the reset's, so the cap leaves room past RECON_FRAMES acts; the
+    # capture stops at RECON_FRAMES.
     return dataclasses.replace(scored(), games=(GATE_GAME,), episodes_per_seed=1,
-                               max_episode_frames=RECON_FRAMES * scored().frameskip)
+                               max_episode_frames=(RECON_FRAMES + 8) * scored().frameskip)
 
 
 def text(protocol):
