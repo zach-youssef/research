@@ -155,7 +155,7 @@ def main() -> int:
         log(f"shift Airstriker {mode} random-init", json.dumps({k: round(float(v), 3) for k, v in s.items()}))
     res["wall_clock_s"] = time.time() - t0
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(res, indent=1))
+    args.out.write_text(json.dumps(res, indent=1), encoding="utf-8")
     log("wrote", args.out)
     return 0
 

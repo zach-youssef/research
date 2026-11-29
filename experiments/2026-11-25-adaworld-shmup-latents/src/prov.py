@@ -8,7 +8,7 @@ EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 
 
 def git(exp_dir: Path, *args: str) -> str:
-    return subprocess.run(["git", "-C", str(exp_dir), *args], check=True, capture_output=True,
+    return subprocess.run(["git", "-C", str(exp_dir), *args], check=True, capture_output=True, encoding="utf-8",
                           text=True).stdout.strip()
 
 

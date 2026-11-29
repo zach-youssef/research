@@ -30,7 +30,7 @@ ROM_SUFFIXES = {".md", ".bin", ".gen", ".smd", ".sms", ".nes"}
 
 
 def catalog() -> list[dict]:
-    c = json.loads((HERE / "roms.json").read_text())
+    c = json.loads((HERE / "roms.json").read_text(encoding="utf-8"))
     return c["games"] + c["alternates"]
 
 

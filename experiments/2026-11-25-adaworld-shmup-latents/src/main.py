@@ -322,10 +322,10 @@ def main() -> int:
         if m.boot is not None:
             entry["ci"] = m.ci()
         results["metrics"][k] = entry
-    (out_dir / "results.json").write_text(json.dumps(results, indent=2) + "\n")
+    (out_dir / "results.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
 
     import report
-    plan = (exp_dir / "plan.md").read_text()
+    plan = (exp_dir / "plan.md").read_text(encoding="utf-8")
     report.write_markdown(out_dir / "results.md", results, parse_tolerances(plan), checks)
     figdir = out_dir / "figures"
     figdir.mkdir(exist_ok=True)

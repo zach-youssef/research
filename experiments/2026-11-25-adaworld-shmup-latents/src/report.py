@@ -99,7 +99,7 @@ def write_markdown(path: Path, r: dict, tolerances: list[str], checks: dict) -> 
     lines += [f"- {t}" for t in tolerances]
     lines += ["", "A rerun reproduces when every criterion's verdict is unchanged and each toleranced metric is "
               "within its tolerance.", "", "## Notes", "", "- NOTES", ""]
-    path.write_text("\n".join(lines))
+    path.write_text("\n".join(lines), encoding="utf-8")
 
 
 def figures(figdir: Path, r: dict, P: np.ndarray | None, Z: np.ndarray, meta) -> None:

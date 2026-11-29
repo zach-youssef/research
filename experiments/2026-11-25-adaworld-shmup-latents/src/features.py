@@ -37,7 +37,7 @@ RES = 256
 
 def lam_config() -> dict:
     """The model section of the vendored lam.yaml (flat `key: int` lines)."""
-    text = (VENDOR / "lam.yaml").read_text()
+    text = (VENDOR / "lam.yaml").read_text(encoding="utf-8")
     cfg = {k: int(v) for k, v in re.findall(r"^\s+(image_channels|lam_\w+):\s*(\d+)\s*$", text, re.M)}
     return cfg
 

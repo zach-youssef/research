@@ -58,7 +58,7 @@ case "${1:-}" in
   --tier2-import|--tier2-generate)
     make_venv "$RUNS/.venv-tier2gen" "$HERE/src/tier2/requirements-generate.txt"
     PY2="$(venv_python "$RUNS/.venv-tier2gen")"
-    "$PY2" -I -B "$(native "$HERE/src/tier2/generate.py")" --runs-dir "$(native "$RUNS")" "$@" 2>&1 \
+    "$PY2" -I -B -X utf8 "$(native "$HERE/src/tier2/generate.py")" --runs-dir "$(native "$RUNS")" "$@" 2>&1 \
       | tee "$RUNS/logs/tier2gen-$(date +%Y%m%dT%H%M%S).log"
     exit "${PIPESTATUS[0]}"
     ;;
@@ -67,7 +67,7 @@ esac
 # 3. Tier-1 frame generation: its own small venv; ale_py comes from ALE_PY_SITE.
 gen_frames() {  # gen_frames [--smoke]
   make_venv "$RUNS/.venv-gen" "$HERE/src/requirements-generate.txt"
-  "$(venv_python "$RUNS/.venv-gen")" -I -B "$(native "$HERE/src/generate_frames.py")" \
+  "$(venv_python "$RUNS/.venv-gen")" -I -B -X utf8 "$(native "$HERE/src/generate_frames.py")" \
     --runs-dir "$(native "$RUNS")" --exp-dir "$(native "$HERE")" "$@" 2>&1 \
     | tee "$RUNS/logs/generate-$(date +%Y%m%dT%H%M%S)${1:+-${1#--}}.log"
   return "${PIPESTATUS[0]}"
@@ -81,9 +81,9 @@ esac
 make_venv "$RUNS/.venv" "$HERE/requirements.txt" ${TORCH_BACKEND[@]+"${TORCH_BACKEND[@]}"}
 PY="$(venv_python "$RUNS/.venv")"
 
-# 5. Run. Checks first (inside main.py); -I keeps the cwd, user site and PYTHON* variables out; -B writes no bytecode into src/
+# 5. Run. Checks first (inside main.py); -I keeps the cwd, user site and PYTHON* variables out; -X utf8 makes text IO and stdout UTF-8 on Windows too (default cp1252); -B writes no bytecode into src/
 export TOKENIZERS_PARALLELISM=false
 export CUBLAS_WORKSPACE_CONFIG=:4096:8 HF_HUB_DISABLE_TELEMETRY=1
-"$PY" -I -B "$(native "$HERE/src/main.py")" --runs-dir "$(native "$RUNS")" --exp-dir "$(native "$HERE")" "$@" 2>&1 \
+"$PY" -I -B -X utf8 "$(native "$HERE/src/main.py")" --runs-dir "$(native "$RUNS")" --exp-dir "$(native "$HERE")" "$@" 2>&1 \
   | tee "$RUNS/logs/$(date +%Y%m%dT%H%M%S)${1:+-${1#--}}.log"
 exit "${PIPESTATUS[0]}"

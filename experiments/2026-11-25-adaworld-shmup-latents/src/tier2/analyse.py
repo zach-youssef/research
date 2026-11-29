@@ -138,7 +138,7 @@ def run(games: list[dict], lam, vae, device, t1_features: Path | None, n_boot: i
 def merge(out_dir: Path, metrics: dict, prov: dict) -> None:
     """Add the t2_ metrics to results.json and a tier-2 table to results.md (before ## Checks)."""
     rj = out_dir / "results.json"
-    r = json.loads(rj.read_text())
+    r = json.loads(rj.read_text(encoding="utf-8"))
     r["metrics"] = {k: v for k, v in r["metrics"].items() if not k.startswith("t2_")}
     for k in sorted(metrics):
         m = metrics[k]
@@ -147,9 +147,9 @@ def merge(out_dir: Path, metrics: dict, prov: dict) -> None:
             e["ci"] = m["ci"]
         r["metrics"][k] = e
     r.setdefault("provenance", {})["tier2"] = prov
-    rj.write_text(json.dumps(r, indent=2) + "\n")
+    rj.write_text(json.dumps(r, indent=2) + "\n", encoding="utf-8")
     md = out_dir / "results.md"
-    text = md.read_text()
+    text = md.read_text(encoding="utf-8")
     start = text.find("### Tier 2 (informational)")
     if start >= 0:
         text = text[:start] + text[text.index("## Checks", start):]
@@ -161,4 +161,4 @@ def merge(out_dir: Path, metrics: dict, prov: dict) -> None:
         ci = f"[{m['ci']['low']:.4f}, {m['ci']['high']:.4f}]" if m["ci"] else ""
         lines.append(f"| {k} | {m['value']:.4f} | {m['n']} | {ci} |")
     i = text.index("## Checks")
-    md.write_text(text[:i] + "\n".join(lines) + "\n\n" + text[i:])
+    md.write_text(text[:i] + "\n".join(lines) + "\n\n" + text[i:], encoding="utf-8")
