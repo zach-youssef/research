@@ -3,7 +3,7 @@
 
 Scope: Slots, unsupervised object discovery and tracking, object and entity states for RL.
 
-Primer: none yet.
+Primer: [primers/object-centric.md](../primers/object-centric.md), the area in plain language; read it first.
 
 ## Papers
 

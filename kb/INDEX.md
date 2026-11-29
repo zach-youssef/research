@@ -5,7 +5,7 @@
 
 ### Object-centric representation (`object-centric`)
 
-Area page: [areas/object-centric.md](areas/object-centric.md)
+Area page: [areas/object-centric.md](areas/object-centric.md) · primer: [primers/object-centric.md](primers/object-centric.md)
 
 | id | year | title | tags | status | TL;DR |
 |---|---|---|---|---|---|

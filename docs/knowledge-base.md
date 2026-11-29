@@ -355,7 +355,7 @@ on (`[[id#C2]]`), and the notes stay the source of truth.
   `kb.py browse` renders: `##` and `###` headings, paragraphs, `- ` lists, `` `code` `` and
   `[[...]]` links; no tables, figures, emphasis or other links (name an experiment by its id in
   `` `code` ``); `kb.py check` warns on a table row, `**`/`__` emphasis or a markdown link.
-  Paraphrase; the repository is public.
+  Paraphrase; the repository is public. `kb/primers/object-centric.md` is the pilot.
 - **Length:** at most 120 lines of prose (everything between the frontmatter and the
   written-against block, `MAX_PRIMER_LINES` in `tools/kb/primers.py`); `kb.py check` warns above
   that. A longer primer is a sign it repeats the notes.
