@@ -380,7 +380,10 @@ except that its id needn't match the file name and its links needn't resolve; `k
 
 `tools/kb` (entry point `kb.py` at the repo root) is stdlib-only Python for 3.9 and later. Its
 tests are `python3 -m unittest discover -s tools/kb/tests -t tools`; they use `_example.md` as the
-known-good note and edit it into one bad fixture per rejection. Commands:
+known-good note and edit it into one bad fixture per rejection. Their git calls (the fixtures'
+and the tools') run with every `GIT_*` variable removed (`git_free_env` in
+`tools/kb/tests/helpers.py`), so they stay in their temp repos under `git rebase --exec` or a hook,
+where `GIT_DIR` and friends may be set. Commands:
 - `kb.py check [--base <ref>]`: validates the frontmatter (including the areas), ids, links, claim references and their stability
   (against the base), the assumptions (unique ids in order, stable against the base
   like claim ids; every claim that isn't withdrawn has a list, unless the section holds

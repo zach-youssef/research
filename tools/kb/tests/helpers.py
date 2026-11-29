@@ -6,12 +6,23 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 from kb import check
 from kb.repo import Repo
 
 REAL_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 EXAMPLE = os.path.join(REAL_ROOT, "kb", "papers", "_example.md")
+
+
+def git_free_env(base=None, **extra):
+    """`base` (default os.environ) without any GIT_* variable, plus `extra`. Every git call
+    a test makes, directly or through the tools, runs with this: a caller's GIT_DIR,
+    GIT_WORK_TREE or GIT_INDEX_FILE (set under `git rebase --exec`, for example) would
+    otherwise send the fixtures' git commands to the caller's repository."""
+    env = {k: v for k, v in (os.environ if base is None else base).items() if not k.startswith("GIT_")}
+    env.update(extra)
+    return env
 
 
 def example_text():
@@ -34,6 +45,10 @@ class RepoTest(unittest.TestCase):
     and the two notes it links."""
 
     def setUp(self):
+        # The tools' own git calls inherit os.environ, so clear GIT_* there for the test.
+        patcher = mock.patch.dict(os.environ, git_free_env(), clear=True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
         self.root = tempfile.mkdtemp(prefix="kbtest-")
         self.addCleanup(shutil.rmtree, self.root)
         shutil.copytree(os.path.join(REAL_ROOT, "templates"), os.path.join(self.root, "templates"))
@@ -84,8 +99,8 @@ class RepoTest(unittest.TestCase):
         self.assertTrue(hits, "no error containing %r; got:\n%s" % (fragment, "\n".join(msgs)))
 
     def git(self, *args):
-        env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t",
-                   GIT_COMMITTER_EMAIL="t@t")
+        env = git_free_env(GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t",
+                           GIT_COMMITTER_EMAIL="t@t")
         return subprocess.run(["git", "-C", self.root] + list(args), check=True, env=env,
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                               encoding="utf-8").stdout.strip()
