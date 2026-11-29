@@ -338,6 +338,13 @@ from the plan), and `## Notes`
 - `./run.sh --smoke` finishes in under a minute on CPU with no downloads beyond the pinned
   requirements, writes only under `runs/<experiment>/smoke/` (never the committed results),
   and exits non-zero on failure. CI runs it for plans with `ci_smoke: true`.
+- **Inputs made on another machine** (frames played on the Mac, where the emulator is, then
+  copied to TheaterPC) carry the `inputs` fingerprint of the commit that made them, and the
+  run should refuse a mismatch, so any change to `src/`, `run.sh` or `requirements.txt` means
+  regenerating and copying them again (about 30 s on the Mac for the AdaWorld frames: cheap,
+  but easy to forget). For stable-retro 1.0.1 (no Windows wheel) and where it keeps an
+  integration and its ROM hash (`stable_retro/data/stable/<Game>-<System>-v0/rom.sha`), see
+  `2026-11-25-adaworld-shmup-latents/plan.md`, "Tier 2".
 - Figures are made by the run from its own data, as PNGs of at most 500 KB under `figures/`.
   Larger outputs stay in `runs/`.
 - Experiments that need domain code (ZGAL in zgal, vulkan_splatting) get it on a working
