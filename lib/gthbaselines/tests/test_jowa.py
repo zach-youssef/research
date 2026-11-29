@@ -46,7 +46,7 @@ def game_info(game_id: str = "testcore"):
     from gtharness.policies import GameInfo
 
     # As the runner makes it under atari_full: ALE's 18 actions.
-    return GameInfo(game_id, ATARI_ACTIONS, ("shot", "bomb", "aux1", "aux2"))
+    return GameInfo(game_id, ATARI_ACTIONS, tuple(range(ATARI_ACTIONS)), ("shot", "bomb", "aux1", "aux2"))
 
 
 def frames(seed: int, n: int) -> list[np.ndarray]:
@@ -239,7 +239,7 @@ def test_reset_refuses_flat_actions() -> None:
 
     policy = JowaPolicy(**kwargs())
     with pytest.raises(ValueError, match="JOWA plays ALE's 18"):
-        policy.reset(0, GameInfo("testcore", 144, ("shot",)))
+        policy.reset(0, GameInfo("testcore", 144, None, ("shot",)))
 
 
 def smoke_argv(out: Path, *planning: str, steps: int = 50) -> list[str]:

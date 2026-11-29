@@ -1,4 +1,4 @@
-"""The JOWA adapter's smoke run: ``gth evaluate`` on the harness's test core under jowa2025.
+"""The JOWA adapter's smoke run: ``gth evaluate`` on the harness's test core under jowa2025-v2.
 
     python -m gthbaselines.jowa_smoke --out DIR --jowa-dir J --weights-dir W --core-path LIB \\
         --size JOWA_40M --device cpu --precision float32 --planning greedy --steps 200 --threads 4
@@ -6,10 +6,11 @@
 ``--planning beam_search --beam-width W --horizon H`` plans with upstream's beam search instead
 (over Assault's minimal set, which beam search needs).
 
-The protocol is the harness's ``jowa2025`` preset with only what the test core needs changed:
-the game (``testcore``), a cap of ``--steps`` agent steps, and one episode. The ``atari_full``
-action set (the runner maps JOWA's ALE actions onto the pad), frame skip, max-pool, 84x84 gray
-area-resized observations, sticky actions and no-ops stay jowa2025's. The test core isn't an
+The protocol is the harness's ``jowa2025-v2`` preset with only what the test core and the
+adapter need changed: the game (``testcore``), a cap of ``--steps`` agent steps, one episode,
+and the ``atari_full`` action set (the runner maps JOWA's ALE actions onto the pad), where v2
+plays each game's minimal set: the adapter plays ALE's 18 only. Frame skip, max-pool, 84x84
+gray area-resized observations, sticky actions and no-ops stay jowa2025-v2's. The test core isn't an
 Atari game, so the run checks plumbing (loading, the observation path, the action map, the
 results files), not play: the task embedding is Assault's, with all 18 actions valid
 (greedy) or Assault's minimal set (beam search).
@@ -52,13 +53,15 @@ def write_testcore_data(root: Path) -> tuple[Path, Path]:
 
 
 def smoke_protocol(steps: int) -> str:
-    """jowa2025 on the test core, capped at ``steps`` agent steps (canonical text)."""
+    """jowa2025-v2 on the test core with ALE's 18 actions, capped at ``steps`` agent steps
+    (canonical text)."""
     from gtharness.protocol import PROTOCOLS_DIR, load
 
-    base = load(PROTOCOLS_DIR / "jowa2025.toml")
+    base = load(PROTOCOLS_DIR / "jowa2025-v2.toml")
     protocol = dataclasses.replace(
         base,
         games=("testcore",),
+        action_set="atari_full",
         max_episode_frames=steps * FRAMESKIP,
         episodes_per_seed=1,
     )

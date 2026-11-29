@@ -68,7 +68,9 @@ def policy_kwargs(checkpoint: Path, **changes: object) -> dict[str, object]:
 def game(n_actions: int = 144, slots: tuple[str, ...] = ("shot", "bomb", "aux1", "aux2")):
     from gtharness.policies import GameInfo
 
-    return GameInfo("testcore", n_actions, slots)
+    # As the runner makes it: ALE's numbers under atari_full (18 actions), none under harness.
+    atari = tuple(range(18)) if n_actions == 18 else None
+    return GameInfo("testcore", n_actions, atari, slots)
 
 
 def observations(seed: int, n: int, shape=(4, 84, 84, 1)) -> list[np.ndarray]:

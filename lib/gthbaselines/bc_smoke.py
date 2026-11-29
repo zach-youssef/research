@@ -83,6 +83,7 @@ def env_kwargs() -> dict[str, Any]:
         "sticky_prob": 0.0,
         "max_episode_frames": None,
         "noop_max": 0,
+        "later_episodes": "reload",  # one episode: a reload or a chain alike
         "maxpool": True,
         "grayscale": True,
     }
@@ -139,6 +140,7 @@ def record_expert(
         maxpool=True,
         grayscale=True,
         sprites=False,
+        sprite_masks=False,
     )
     (result,) = export_shards(
         [recording], out / "shards", data, options, jobs=1, core_path=core_path
@@ -160,7 +162,8 @@ def agreement(policy, data: Path, core_path: Path, steps: int) -> float:
     k = policy.obs_requirements.frame_stack
     env = RetroEnv.from_game("testcore", data, core_path=core_path, **env_kwargs())
     try:
-        policy.reset(0, GameInfo("testcore", env.config.n_actions, tuple(env.config.mapped_slots)))
+        game = GameInfo("testcore", env.config.n_actions, None, tuple(env.config.mapped_slots))
+        policy.reset(0, game)
         obs, _ = env.reset()
         stack = [obs] * k
         same, expert = 0, Expert()
@@ -176,11 +179,11 @@ def agreement(policy, data: Path, core_path: Path, steps: int) -> float:
 
 
 def smoke_protocol(steps: int) -> str:
-    """jowa2025 on the test core with the harness action set, capped at ``steps`` agent steps
+    """jowa2025-v2 on the test core with the harness action set, capped at ``steps`` agent steps
     (canonical text): the observations the shards have, 4 frames stacked."""
     from gtharness.protocol import PROTOCOLS_DIR, load
 
-    base = load(PROTOCOLS_DIR / "jowa2025.toml")
+    base = load(PROTOCOLS_DIR / "jowa2025-v2.toml")
     protocol = dataclasses.replace(
         base,
         games=("testcore",),

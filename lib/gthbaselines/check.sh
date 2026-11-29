@@ -20,7 +20,7 @@
 set -euo pipefail
 
 JOWA_COMMIT=8cb02c5e6768a948c566a9012ac8a4fc420c6970     # _jowa_upstream.JOWA_COMMIT
-HARNESS_COMMIT=9e000690259953c63b53727a6e27605a089f8a24  # main: Policy, C17 windows, v4 imported shards, atari- ids
+HARNESS_COMMIT=b2d8aa31e845b242c2f3493fe62c87abffe65eb0  # main: v2 presets (minimal, chained), v5 sprite-mask shards, *.pdb ignored
 UV_VERSION=0.13.10
 HARNESS_URL="${GTH_HARNESS_URL:-https://github.com/zach-youssef/game-transformer-harness.git}"
 WEIGHTS="${JOWA_WEIGHTS_DIR:-$HOME/.cache/jowa}"

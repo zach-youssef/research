@@ -42,7 +42,8 @@ what is played. The values that reproduce upstream's evaluation:
 
 Observations: 84x84 gray, max-pooled, frame skip 4, and actions: ALE's 18 (`act` returns
 ALE action numbers, and the runner maps them onto the pad with `GameConfig.from_atari`), so
-the protocol's action set must be `atari_full`, as `jowa2025`'s is. JOWA reads only the newest frame of the stack and keeps its own context of image
+the protocol's action set must be `atari_full` (`jowa2025-v2` plays each game's minimal set,
+which the adapter doesn't map yet). JOWA reads only the newest frame of the stack and keeps its own context of image
 and action tokens, so the policy asks for no particular stack depth. The weights are checked
 against `jowa_weights.FILES` (SHA-256) before loading, and `checkpoint_sha256` is the model
 file's. The policy id names every setting that changes play, the device included (CPU and MPS
@@ -77,8 +78,8 @@ Fetch the weights (151 MB for the tokenizer and 40M, plus 511 MB for 150M):
 
     PYTHONPATH=lib runs/gthbaselines/.venv/bin/python -m gthbaselines.jowa_weights ~/.cache/jowa JOWA_40M
 
-`jowa_smoke.py` runs `gth evaluate` on the harness's test core under the `jowa2025` protocol
-(only the game, episode length and count changed), as the end-to-end check, greedy over all 18
+`jowa_smoke.py` runs `gth evaluate` on the harness's test core under the `jowa2025-v2` protocol
+(only the game, episode length and count changed, and the action set to `atari_full`), as the end-to-end check, greedy over all 18
 actions or (`--planning beam_search --beam-width W --horizon H`) beam search over Assault's
 minimal set.
 
@@ -165,7 +166,7 @@ compiles its kernels in the first steps), so short runs understate the steady ra
 steps right holding `bomb`, 8 steps left, tracked from the actions played, never from RAM),
 exports it as an 84x84 gray max-pooled shard at frame skip 4 (the Atari presets'
 observations), trains each torso, checks the clone closed-loop against the expert, and plays
-it with `gth evaluate` (`jowa2025` on the test core with the `harness` action set). It prints
+it with `gth evaluate` (`jowa2025-v2` on the test core with the `harness` action set). It prints
 one JSON line per torso: the training rate, the final loss and accuracy, the closed-loop
 agreement and the evaluation's ms per step, and exits 1 when a torso's agreement is below
 95%. The CPU tests train the Nature torso to clone the expert and play it through
