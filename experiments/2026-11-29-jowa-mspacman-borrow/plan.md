@@ -6,7 +6,7 @@ assumptions: [cheng2025jointly#A1, cheng2025jointly#A3, cheng2025jointly#A5, che
 status: approved
 gpu: yes
 budget_wall_min: 320
-budget_downloads_mb: 40
+budget_downloads_mb: 300
 ci_smoke: true
 approved: zach-youssef 2026-11-29
 ---
@@ -285,6 +285,13 @@ MB). Budgeted at 20 MB a setup, 40 MB for the run and the reproduction (the repr
 drops to the uv wheel at most with `GTHB_JOWA_URL` set to the run's clone). This is above the
 brief's 0: `budget_downloads_mb: 40` is an upper bound for source code and a tool, nothing
 near the 1 GB that needs asking.
+
+Revised after approval (the user, 2026-11-29: a 300 MB cap): the shallow fetch of upstream
+JOWA at 8cb02c5 was 131 MB, not a few MB, because that commit's tree holds demo videos
+(`static/mp4/`, 104 MB for one) and `fine_tuning_dataset.zip` (29 MB). `budget_downloads_mb:
+300`: the run's share is 150 MB (the 131 MB spent, plus up to 19 MB for the uv wheel or
+another cache miss), and the reproduction's up to 150 MB, so that it may fetch upstream JOWA
+from GitHub as a fresh checkout does (or 0 with `GTHB_JOWA_URL` set to a local clone).
 
 GPU: the Mac's (MPS), for the load gate and arms A-C (about 2 hours in each of the run and the
 reproduction); arm R, the checks and the smoke use the CPU.
