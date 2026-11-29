@@ -218,20 +218,31 @@ def main() -> int:
                         game=meta.game, ep=meta.ep, y=meta.y, test=meta.test)
     log("features", {k: tuple(v.shape) for k, v in X.items()}, "label counts", np.bincount(meta.y).tolist())
 
-    # load sanity: own latents must reconstruct frame t+1 better than shuffled ones
+    # load sanity (plan.md amendment 1): replacing every pair's latent with the vector 5 * sd(z_mu)
+    # per dimension (sd over these pairs) must cost more than 1 dB of the decoder's frame t+1 PSNR.
+    # The shuffle gain and the additive perturbation (z_mu + 5 * sd) are informational.
     pairs = torch.cat([fx.pairs_of(fx.preprocess(f, "full", device)) for f in recon_frames])
     g = torch.Generator().manual_seed(0)
     perm = torch.randperm(pairs.shape[0], generator=g)
     while (perm == torch.arange(len(perm))).any():
         perm = torch.randperm(pairs.shape[0], generator=g)
     z_all = fx.lam_z_mu(lam, pairs)
-    own = torch.cat([fx.lam_recon_psnr(lam, pairs[i:i + 32]) for i in range(0, len(pairs), 32)])
-    shuf = torch.cat([fx.lam_recon_psnr(lam, pairs[i:i + 32], z_all[perm[i:i + 32]])
-                      for i in range(0, len(pairs), 32)])
+    sd5 = 5 * z_all.std(0)
+
+    def recon(z=None):
+        return torch.cat([fx.lam_recon_psnr(lam, pairs[i:i + 32], None if z is None else z[i:i + 32])
+                          for i in range(0, len(pairs), 32)])
+
+    own, shuf = recon(), recon(z_all[perm])
+    rep, add = recon(sd5.expand_as(z_all).contiguous()), recon(z_all + sd5)
     gain = float(own.mean() - shuf.mean())
-    log(f"recon PSNR own {own.mean():.2f} dB, shuffled {shuf.mean():.2f} dB, gain {gain:.3f} dB on {len(pairs)} pairs")
-    if not args.smoke and not gain > 0:
-        log("load sanity failed: lam_recon_psnr_gain <= 0")
+    cost = float(own.mean() - rep.mean())
+    cost_add = float(own.mean() - add.mean())
+    log(f"recon PSNR own {own.mean():.2f} dB, shuffled {shuf.mean():.2f} dB (gain {gain:.3f}), "
+        f"5sd-replace {rep.mean():.2f} dB (cost {cost:.3f}), 5sd-add {add.mean():.2f} dB (cost {cost_add:.3f}) "
+        f"on {len(pairs)} pairs")
+    if not args.smoke and not cost > 1.0:
+        log("load sanity failed: lam_sd5_replace_psnr_cost <= 1 dB")
         return 3
 
     # analysis
@@ -263,6 +274,8 @@ def main() -> int:
         log(f"analysis {key} done ({time.time() - t:.0f}s)")
     from analysis import Metric
     metrics["lam_recon_psnr_gain"] = Metric(gain, len(pairs))
+    metrics["lam_sd5_replace_psnr_cost"] = Metric(cost, len(pairs))
+    metrics["lam_sd5_add_psnr_cost"] = Metric(cost_add, len(pairs))
     metrics["episodes_ended_early"] = Metric(float(sum(e["ended_early"] for e in episodes_info)), len(episodes_info))
 
     values = {k: m.value for k, m in metrics.items()}
@@ -295,13 +308,14 @@ def main() -> int:
             "n_boot": rs.n, "timing_s": {"generate": round(t_gen, 1), "adaworld": round(t_lam, 1),
                                          "wan": round(t_wan, 1)},
             "recon_psnr_own_db": float(own.mean()), "recon_psnr_shuffled_db": float(shuf.mean()),
+            "recon_psnr_sd5_replace_db": float(rep.mean()), "recon_psnr_sd5_add_db": float(add.mean()),
             "gpu_sharing": "none (TheaterPC, no other GPU workload)" if not args.smoke else None,
         },
         "details": {**details, "episodes": episodes_info, "checks": checks},
     }
     for k in sorted(metrics):
         m = metrics[k]
-        entry = {"value": m.value, "unit": "dB" if k == "lam_recon_psnr_gain" else "1", "n": m.n}
+        entry = {"value": m.value, "unit": "dB" if k.startswith("lam_") else "1", "n": m.n}
         if m.boot is not None:
             entry["ci"] = m.ci()
         results["metrics"][k] = entry

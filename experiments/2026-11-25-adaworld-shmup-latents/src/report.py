@@ -77,7 +77,10 @@ def write_markdown(path: Path, r: dict, tolerances: list[str], checks: dict) -> 
     for name, c in checks.items():
         lines.append(f"- src/checks/{name}.py ({c['kind']}): {c['what']}; {c['outcome']}")
     lines += ["", "## Deviations from the plan", "",
-              "- Tier 1: none. The correctness check `adaworld_port` also compares `z_mu` computed in split batches "
+              "- Tier 1: the load sanity gate follows plan.md amendment 1 (approved by the user): replacing every "
+              "latent with 5 * sd(z_mu) must cost more than 1 dB PSNR (`lam_sd5_replace_psnr_cost`); the "
+              "original shuffle gate (`lam_recon_psnr_gain` > 0) failed at 7f22c4e and is now informational, "
+              "as is `lam_sd5_add_psnr_cost`. The correctness check `adaworld_port` also compares `z_mu` computed in split batches "
               "(equal within 1e-5, float summation order), beyond the plan's single-batch exact comparison.",
               "- Tier 2 (only if run): episode seeds are s = 1000 * (10 + g) + e instead of 1000 * g + e, so they "
               "never coincide with tier 1's seeds.", "", "## Figures", "",

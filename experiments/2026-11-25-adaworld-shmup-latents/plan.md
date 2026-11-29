@@ -115,6 +115,40 @@ probes not refitted; prototypes resampled over all episodes), reported in `resul
   CUDA fp16 autocast (the model was trained in 16-mixed). Load sanity in the full run: on 256
   test pairs, the decoder's reconstruction PSNR with each pair's own latent must beat that with
   latents shuffled across pairs (`lam_recon_psnr_gain` > 0 dB), or the run stops.
+- **Amendment 1 (2026-11-25, approved by the user on 2026-11-25: "Control, then new gate").**
+  The shuffle gate above stopped the full run at 7f22c4e (`lam_recon_psnr_gain` −0.072 dB on
+  256 pairs): the latents barely vary between Atari pairs, so a shuffle swaps nearly equal
+  vectors, which is latent collapse on these frames rather than a broken load (positive control
+  below). The gate is now: on the same 256 test pairs, replacing every pair's latent with the
+  vector 5·sd(`z_mu`) per dimension (sd over those pairs) must cost more than 1 dB of the
+  decoder's frame t+1 PSNR (`lam_sd5_replace_psnr_cost` > 1 dB), or the run stops.
+  `lam_recon_psnr_gain` and `lam_sd5_add_psnr_cost` (`z_mu` + 5·sd) are recorded as
+  informational metrics, named by no criterion. Nothing else changes: hypothesis, claims,
+  criteria, tolerances and metrics are as approved.
+- **Positive control (exploratory, run before amendment 1; not a result).**
+  `src/diagnostics/control.py` ran on TheaterPC's CPU from the 7f22c4e clone (35 min, the
+  released `lam.ckpt`, sha256 `2c9fdb41…`), on Airstriker-Genesis, the shmup ROM bundled with
+  stable-retro and close to AdaWorld's Retro data (2 episodes × 50 pairs, seeds 21000 and
+  21001, frames from `tier2/generate.py`). Outcome:
+
+  | Airstriker, 100 pairs | full | crop |
+  |---|---|---|
+  | PSNR own / shuffled latent (dB) | 26.04 / 25.37 | 28.42 / 25.38 |
+  | shuffle gain (dB) | +0.67 | +3.04 |
+  | copy frame t as the prediction (dB) | 26.28 | 24.94 |
+  | 5·sd-replace cost / 5·sd-add cost (dB) | 19.9 / 13.6 | 23.4 / 23.0 |
+  | `z_mu` sd per dimension | 0.047 | 0.058 |
+  | shuffle gain with RGB → BGR (dB) | +0.05 | +0.90 |
+
+  8-pixel shift probe (8 real frames, each shifted up, down, left and right; leave-one-frame-out
+  nearest-centroid direction accuracy, chance 0.25): the released LAM scores 0.94 and 0.97
+  (Airstriker full and crop) and 1.00, 0.94, 1.00, 1.00 (Space Invaders, Demon Attack, Phoenix,
+  Galaxian, full frame), with between/within-direction distance ratios of 4.4 to 75; an untrained
+  LAM of the same config scores 0.69 and 0.84, ratio about 1.4. Reading: in AdaWorld's own
+  domain and preprocessing the latent carries the pair-specific change (+3 dB shuffle gain), the
+  trained channel order is the one we use (BGR loses most of the gain), and the encoder separates
+  motion directions on Atari frames too, so the port is right; the near-collapse on Atari random
+  play is a property of those frames.
 - **Baseline: generic video tokenizer.** The Wan2.1 video VAE (`Wan-AI/Wan2.1-T2V-1.3B-Diffusers`,
   `vae/`, 508 MB, Apache-2.0, via `diffusers.AutoencoderKLWan`): a causal 3D VAE (8× spatial,
   4× temporal) used by an open video model, small enough to run quickly, openly licensed, and
