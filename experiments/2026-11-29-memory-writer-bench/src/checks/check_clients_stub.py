@@ -24,6 +24,8 @@
   errors, a half-failed call, a 4xx) are aborted, not schema-invalid; resuming the aborted
   call "e" later (the ledger then holds two attempts at it) replaces its outcome and doesn't
   count its first attempt's retry again.
+- The smoke's recorded responses (``fixtures/smoke_recorded.json``) are current: equal to what
+  ``smoke_fixture.build()`` makes now.
 """
 
 from __future__ import annotations
@@ -38,6 +40,7 @@ import _util  # noqa: F401  (puts src/ on sys.path)
 
 import schema
 from clients import local
+import smoke_fixture
 from recorded import RecordedTransport, envelope, messages_sha256
 
 IDS = ["c1", "c2", "c10"]
@@ -125,6 +128,9 @@ def _check_key_order():
 
 def run():
     _check_key_order()
+    with open(smoke_fixture.PATH, encoding="utf-8") as f:
+        assert f.read() == smoke_fixture.dump(smoke_fixture.build()), \
+            "fixtures/smoke_recorded.json is stale: run checks/smoke_fixture.py"
     _raises(ValueError, cfg, base_url="http://192.168.1.5:8080")
     _raises(ValueError, cfg, base_url="https://127.0.0.1:8080")
     _raises(ValueError, cfg, base_url="http://127.0.0.1:8080/v1")

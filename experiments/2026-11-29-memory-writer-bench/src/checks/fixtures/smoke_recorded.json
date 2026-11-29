@@ -1,0 +1,302 @@
+{
+ "calls": {
+  "S/s000/w/k1/r0": [
+   {
+    "body": {
+     "choices": [
+      {
+       "finish_reason": "stop",
+       "index": 0,
+       "message": {
+        "content": "{\"edits\": [{\"cluster\": \"c10\", \"confidence\": 0.8, \"field\": \"contact\", \"op\": \"set\", \"value\": \"pickup\"}, {\"cluster\": \"c15\", \"confidence\": 0.8, \"field\": \"shootable\", \"op\": \"set\", \"value\": \"yes\"}, {\"cluster\": \"c17\", \"confidence\": 0.8, \"field\": \"shootable\", \"op\": \"set\", \"value\": \"yes\"}, {\"cluster\": \"c2\", \"confidence\": 0.8, \"field\": \"shootable\", \"op\": \"set\", \"value\": \"yes\"}, {\"cluster\": \"c6\", \"confidence\": 0.8, \"field\": \"contact\", \"op\": \"set\", \"value\": \"pickup\"}, {\"cluster\": \"c7\", \"confidence\": 0.8, \"field\": \"shootable\", \"op\": \"set\", \"value\": \"yes\"}, {\"cluster\": \"c9\", \"confidence\": 0.8, \"field\": \"contact\", \"op\": \"set\", \"value\": \"pickup\"}], \"insights\": [\"stand-in: counting rules\"]}",
+        "reasoning_content": "(recorded stub: no thinking)",
+        "role": "assistant"
+       }
+      }
+     ],
+     "created": 0,
+     "id": "chatcmpl-recorded",
+     "model": "recorded-stub",
+     "object": "chat.completion",
+     "timings": {
+      "cache_n": 1100,
+      "predicted_ms": 17450.0,
+      "predicted_n": 349,
+      "predicted_per_second": 20.0,
+      "prompt_ms": 950.0,
+      "prompt_n": 1900,
+      "prompt_per_second": 2000.0
+     },
+     "usage": {
+      "completion_tokens": 349,
+      "prompt_tokens": 3000,
+      "prompt_tokens_details": {
+       "cached_tokens": 1100
+      },
+      "total_tokens": 3349
+     }
+    },
+    "status": 200
+   }
+  ],
+  "S/s000/w/k2/r0": [
+   {
+    "body": {
+     "choices": [
+      {
+       "finish_reason": "stop",
+       "index": 0,
+       "message": {
+        "content": "{\"edits\": [], \"insights\": [\"c1 kills\"]}",
+        "reasoning_content": "(recorded stub: no thinking)",
+        "role": "assistant"
+       }
+      }
+     ],
+     "created": 0,
+     "id": "chatcmpl-recorded",
+     "model": "recorded-stub",
+     "object": "chat.completion",
+     "timings": {
+      "cache_n": 1100,
+      "predicted_ms": 1050.0,
+      "predicted_n": 21,
+      "predicted_per_second": 20.0,
+      "prompt_ms": 950.0,
+      "prompt_n": 1900,
+      "prompt_per_second": 2000.0
+     },
+     "usage": {
+      "completion_tokens": 21,
+      "prompt_tokens": 3000,
+      "prompt_tokens_details": {
+       "cached_tokens": 1100
+      },
+      "total_tokens": 3021
+     }
+    },
+    "status": 200
+   },
+   {
+    "body": {
+     "choices": [
+      {
+       "finish_reason": "stop",
+       "index": 0,
+       "message": {
+        "content": "{\"edits\": [{\"cluster\": \"c10\", \"confidence\": 0.8, \"field\": \"contact\", \"op\": \"set\", \"value\": \"pickup\"}, {\"cluster\": \"c15\", \"confidence\": 0.8, \"field\": \"shootable\", \"op\": \"set\", \"value\": \"yes\"}, {\"cluster\": \"c17\", \"confidence\": 0.8, \"field\": \"shootable\", \"op\": \"set\", \"value\": \"yes\"}, {\"cluster\": \"c2\", \"confidence\": 0.8, \"field\": \"shootable\", \"op\": \"set\", \"value\": \"yes\"}, {\"cluster\": \"c6\", \"confidence\": 0.8, \"field\": \"contact\", \"op\": \"set\", \"value\": \"pickup\"}, {\"cluster\": \"c6\", \"confidence\": 0.8, \"field\": \"shootable\", \"op\": \"set\", \"value\": \"yes\"}, {\"cluster\": \"c7\", \"confidence\": 0.8, \"field\": \"shootable\", \"op\": \"set\", \"value\": \"yes\"}, {\"cluster\": \"c9\", \"confidence\": 0.8, \"field\": \"contact\", \"op\": \"set\", \"value\": \"pickup\"}], \"insights\": [\"stand-in: counting rules\"]}",
+        "reasoning_content": "(recorded stub: no thinking)",
+        "role": "assistant"
+       }
+      }
+     ],
+     "created": 0,
+     "id": "chatcmpl-recorded",
+     "model": "recorded-stub",
+     "object": "chat.completion",
+     "timings": {
+      "cache_n": 1100,
+      "predicted_ms": 19750.0,
+      "predicted_n": 395,
+      "predicted_per_second": 20.0,
+      "prompt_ms": 950.0,
+      "prompt_n": 1900,
+      "prompt_per_second": 2000.0
+     },
+     "usage": {
+      "completion_tokens": 395,
+      "prompt_tokens": 3000,
+      "prompt_tokens_details": {
+       "cached_tokens": 1100
+      },
+      "total_tokens": 3395
+     }
+    },
+    "status": 200
+   }
+  ],
+  "S/s000/w/k3/r0": [
+   {
+    "body": {
+     "choices": [
+      {
+       "finish_reason": "stop",
+       "index": 0,
+       "message": {
+        "content": "{\"edits\": [{\"cluster\": \"c10\", \"confidence\": 0.8, \"field\": \"contact\", \"op\": \"set\", \"value\": \"pickup\"}, {\"cluster\": \"c15\", \"confidence\": 0.8, \"field\": \"shootable\", \"op\": \"set\", \"value\": \"yes\"}, {\"cluster\": \"c17\", \"confidence\": 0.8, \"field\": \"shootable\", \"op\": \"set\", \"value\": \"yes\"}, {\"cluster\": \"c2\", \"confidence\": 0.8, \"field\": \"shootable\", \"op\": \"set\", \"value\": \"yes\"}, {\"cluster\": \"c6\", \"confidence\": 0.8, \"field\": \"contact\", \"op\": \"set\", \"value\": \"pickup\"}, {\"cluster\": \"c6\", \"confidence\": 0.8, \"field\": \"shootable\", \"op\": \"set\", \"value\": \"yes\"}, {\"cluster\": \"c7\", \"confidence\": 0.8, \"field\": \"shootable\", \"op\": \"set\", \"value\": \"yes\"}, {\"cluster\": \"c9\", \"confidence\": 0.8, \"field\": \"contact\", \"op\": \"set\", \"value\": \"pickup\"}], \"insights\": [\"stand-in: counting rules\"]}",
+        "reasoning_content": "(recorded stub: no thinking)",
+        "role": "assistant"
+       }
+      }
+     ],
+     "created": 0,
+     "id": "chatcmpl-recorded",
+     "model": "recorded-stub",
+     "object": "chat.completion",
+     "timings": {
+      "cache_n": 1100,
+      "predicted_ms": 19750.0,
+      "predicted_n": 395,
+      "predicted_per_second": 20.0,
+      "prompt_ms": 950.0,
+      "prompt_n": 1900,
+      "prompt_per_second": 2000.0
+     },
+     "usage": {
+      "completion_tokens": 395,
+      "prompt_tokens": 3000,
+      "prompt_tokens_details": {
+       "cached_tokens": 1100
+      },
+      "total_tokens": 3395
+     }
+    },
+    "status": 200
+   }
+  ],
+  "S/s001/w/k1/r0": [
+   {
+    "body": {
+     "choices": [
+      {
+       "finish_reason": "stop",
+       "index": 0,
+       "message": {
+        "content": "{\"edits\": [{\"cluster\": \"c13\", \"confidence\": 0.8, \"field\": \"shootable\", \"op\": \"set\", \"value\": \"yes\"}, {\"cluster\": \"c14\", \"confidence\": 0.8, \"field\": \"shootable\", \"op\": \"set\", \"value\": \"yes\"}, {\"cluster\": \"c15\", \"confidence\": 0.8, \"field\": \"shootable\", \"op\": \"set\", \"value\": \"yes\"}, {\"cluster\": \"c16\", \"confidence\": 0.8, \"field\": \"shootable\", \"op\": \"set\", \"value\": \"yes\"}, {\"cluster\": \"c2\", \"confidence\": 0.8, \"field\": \"contact\", \"op\": \"set\", \"value\": \"pickup\"}, {\"cluster\": \"c5\", \"confidence\": 0.8, \"field\": \"shootable\", \"op\": \"set\", \"value\": \"yes\"}, {\"cluster\": \"c7\", \"confidence\": 0.8, \"field\": \"shootable\", \"op\": \"set\", \"value\": \"yes\"}], \"insights\": [\"stand-in: counting rules\"]}",
+        "reasoning_content": "(recorded stub: no thinking)",
+        "role": "assistant"
+       }
+      }
+     ],
+     "created": 0,
+     "id": "chatcmpl-recorded",
+     "model": "recorded-stub",
+     "object": "chat.completion",
+     "timings": {
+      "cache_n": 1100,
+      "predicted_ms": 17500.0,
+      "predicted_n": 350,
+      "predicted_per_second": 20.0,
+      "prompt_ms": 950.0,
+      "prompt_n": 1900,
+      "prompt_per_second": 2000.0
+     },
+     "usage": {
+      "completion_tokens": 350,
+      "prompt_tokens": 3000,
+      "prompt_tokens_details": {
+       "cached_tokens": 1100
+      },
+      "total_tokens": 3350
+     }
+    },
+    "status": 200
+   }
+  ],
+  "S/s001/w/k2/r0": [
+   {
+    "body": {
+     "choices": [
+      {
+       "finish_reason": "stop",
+       "index": 0,
+       "message": {
+        "content": "{\"edits\": [{\"cluster\": \"c13\", \"confidence\": 0.8, \"field\": \"shootable\", \"op\": \"set\", \"value\": \"yes\"}, {\"cluster\": \"c14\", \"confidence\": 0.8, \"field\": \"shootable\", \"op\": \"set\", \"value\": \"yes\"}, {\"cluster\": \"c15\", \"confidence\": 0.8, \"field\": \"shootable\", \"op\": \"set\", \"value\": \"yes\"}, {\"cluster\": \"c16\", \"confidence\": 0.8, \"field\": \"shootable\", \"op\": \"set\", \"value\": \"yes\"}, {\"cluster\": \"c18\", \"confidence\": 0.8, \"field\": \"contact\", \"op\": \"set\", \"value\": \"death\"}, {\"cluster\": \"c2\", \"confidence\": 0.8, \"field\": \"contact\", \"op\": \"set\", \"value\": \"pickup\"}, {\"cluster\": \"c2\", \"confidence\": 0.8, \"field\": \"shootable\", \"op\": \"set\", \"value\": \"yes\"}, {\"cluster\": \"c5\", \"confidence\": 0.8, \"field\": \"shootable\", \"op\": \"set\", \"value\": \"yes\"}, {\"cluster\": \"c7\", \"confidence\": 0.8, \"field\": \"shootable\", \"op\": \"set\", \"value\": \"yes\"}], \"insights\": [\"stand-in: counting rules\"]}",
+        "reasoning_content": "(recorded stub: no thinking)",
+        "role": "assistant"
+       }
+      }
+     ],
+     "created": 0,
+     "id": "chatcmpl-recorded",
+     "model": "recorded-stub",
+     "object": "chat.completion",
+     "timings": {
+      "cache_n": 1100,
+      "predicted_ms": 22150.0,
+      "predicted_n": 443,
+      "predicted_per_second": 20.0,
+      "prompt_ms": 950.0,
+      "prompt_n": 1900,
+      "prompt_per_second": 2000.0
+     },
+     "usage": {
+      "completion_tokens": 443,
+      "prompt_tokens": 3000,
+      "prompt_tokens_details": {
+       "cached_tokens": 1100
+      },
+      "total_tokens": 3443
+     }
+    },
+    "status": 200
+   }
+  ],
+  "S/s001/w/k3/r0": [
+   {
+    "body": {
+     "choices": [
+      {
+       "finish_reason": "stop",
+       "index": 0,
+       "message": {
+        "content": "{\"edits\": [{\"cluster\": \"c12\", \"confidence\": 0.8, \"field\": \"shootable\", \"op\": \"set\", \"value\": \"yes\"}, {\"cluster\": \"c13\", \"confidence\": 0.8, \"field\": \"shootable\", \"op\": \"set\", \"value\": \"yes\"}, {\"cluster\": \"c14\", \"confidence\": 0.8, \"field\": \"shootable\", \"op\": \"set\", \"value\": \"yes\"}, {\"cluster\": \"c15\", \"confidence\": 0.8, \"field\": \"shootable\", \"op\": \"set\", \"value\": \"yes\"}, {\"cluster\": \"c16\", \"confidence\": 0.8, \"field\": \"shootable\", \"op\": \"set\", \"value\": \"yes\"}, {\"cluster\": \"c17\", \"confidence\": 0.8, \"field\": \"shootable\", \"op\": \"set\", \"value\": \"yes\"}, {\"cluster\": \"c18\", \"confidence\": 0.8, \"field\": \"contact\", \"op\": \"set\", \"value\": \"death\"}, {\"cluster\": \"c2\", \"confidence\": 0.8, \"field\": \"contact\", \"op\": \"set\", \"value\": \"pickup\"}, {\"cluster\": \"c2\", \"confidence\": 0.8, \"field\": \"shootable\", \"op\": \"set\", \"value\": \"yes\"}, {\"cluster\": \"c5\", \"confidence\": 0.8, \"field\": \"contact\", \"op\": \"set\", \"value\": \"death\"}, {\"cluster\": \"c5\", \"confidence\": 0.8, \"field\": \"shootable\", \"op\": \"set\", \"value\": \"yes\"}, {\"cluster\": \"c7\", \"confidence\": 0.8, \"field\": \"shootable\", \"op\": \"set\", \"value\": \"yes\"}], \"insights\": [\"stand-in: counting rules\"]}",
+        "reasoning_content": "(recorded stub: no thinking)",
+        "role": "assistant"
+       }
+      }
+     ],
+     "created": 0,
+     "id": "chatcmpl-recorded",
+     "model": "recorded-stub",
+     "object": "chat.completion",
+     "timings": {
+      "cache_n": 1100,
+      "predicted_ms": 29150.0,
+      "predicted_n": 583,
+      "predicted_per_second": 20.0,
+      "prompt_ms": 950.0,
+      "prompt_n": 1900,
+      "prompt_per_second": 2000.0
+     },
+     "usage": {
+      "completion_tokens": 583,
+      "prompt_tokens": 3000,
+      "prompt_tokens_details": {
+       "cached_tokens": 1100
+      },
+      "total_tokens": 3583
+     }
+    },
+    "status": 200
+   }
+  ]
+ },
+ "expect": {
+  "S/s000/w/k1/r0": {
+   "attempt": 1,
+   "messages_sha256": "8dec9ee7dca7d1b27f570df04db2c9cf757fde5f3e9506ab3a3617e3377524de"
+  },
+  "S/s000/w/k2/r0": {
+   "attempt": 2,
+   "messages_sha256": "5af0a8e770095d26a7ed35b863506ec2f8d61c0858abc0cbba1c69e3e4a540c2"
+  },
+  "S/s000/w/k3/r0": {
+   "attempt": 3,
+   "messages_sha256": "882435dc6341faf4c01c0a11dd0014530e746f6456ae1eed9d78cff5bee7f880"
+  },
+  "S/s001/w/k1/r0": {
+   "attempt": 1,
+   "messages_sha256": "4e6f7860789f8116125a72ac416e6883948bee39f6b7666cd44001e03a3c80fa"
+  },
+  "S/s001/w/k2/r0": {
+   "attempt": 2,
+   "messages_sha256": "a994fa92b00e02edad46e2b59c79b4ec4e44d4ab3247b453ca842ec4a45f68b2"
+  },
+  "S/s001/w/k3/r0": {
+   "attempt": 3,
+   "messages_sha256": "2b7e9804b259010318d71756905ed51843caa24dc37baf50d63746685e51c8e9"
+  }
+ },
+ "note": "made by smoke_fixture.py, not captured from a model (see its docstring)"
+}

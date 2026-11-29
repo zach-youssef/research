@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Memory-writer bench (X20). Usage: run.sh --smoke
-#   --smoke    checks, then 2 tiny tier S games through O, C, E and a stand-in writer, the
-#              scorer and the rule; CPU, no network, under a minute; writes only under
-#              runs/<id>/smoke/.
-#   (no flag)  the full run; not implemented until the clients, extraction and runners land
-#              (plan tasks W5-W9), so it refuses.
+#   --smoke    checks, then 2 tiny tier S games through O, C, E and the writer pipeline
+#              (prompt, local client, ledger and payload log) against recorded responses
+#              instead of llama-server, the scorer and the rule; CPU, no network, under a
+#              minute; writes only under runs/<id>/smoke/.
+#   (no flag)  the full run; not implemented until extraction and the runners land (plan
+#              tasks W6-W9), so it refuses.
 set -euo pipefail
 
 EXP_ID=2026-11-29-memory-writer-bench
@@ -21,7 +22,7 @@ while [ $# -gt 0 ]; do
   shift
 done
 if [ "$MODE" = full ]; then
-  echo "the full run isn't implemented yet (plan tasks W5-W9); use --smoke" >&2
+  echo "the full run isn't implemented yet (plan tasks W6-W9); use --smoke" >&2
   exit 2
 fi
 mkdir -p "$RUNS"
