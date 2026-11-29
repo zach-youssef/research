@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # AdaWorld shmup latent actions. Usage:
-#   run.sh                 full tier-1 run (CUDA host; writes results.json, results.md, figures/)
-#   run.sh --smoke         CPU smoke test (< 1 min, writes only under runs/<id>/smoke/)
+#   run.sh --generate      tier 1: play the ALE episodes, writing runs/<id>/frames/*.npz (Mac, CPU)
+#   run.sh                 full tier-1 run on those frames (CUDA host; writes results.json, results.md, figures/)
+#   run.sh --smoke         CPU smoke test (< 1 min, generates its own frames; writes only under runs/<id>/smoke/)
 #   run.sh --tier2-import <folder>    tier 2: import the user's ROM dumps into the tier-2 venv
 #   run.sh --tier2-generate           tier 2: generate console frames (Mac or Linux, CPU)
 #   run.sh --tier2                    tier 2: encode and probe the generated frames (CUDA host)
@@ -9,6 +10,8 @@
 #   UV           path to a uv 0.13.9 executable (otherwise bootstrapped with pip into runs/)
 #   PYTHON_BASE  a CPython 3.12 interpreter to build the venv from (otherwise uv picks 3.12)
 #   HF_HOME      Hugging Face cache (weights are downloaded there, outside the checkout)
+#   ALE_PY_SITE  --generate and --smoke: site-packages of the shared ale-py 0.12.1 install. ale-py is
+#                never installed into this experiment's venvs: its wheel ships the Atari ROMs.
 set -euo pipefail
 
 EXP_ID=2026-11-25-adaworld-shmup-latents
@@ -61,11 +64,24 @@ case "${1:-}" in
     ;;
 esac
 
-# 3. Tier-1 environment.
+# 3. Tier-1 frame generation: its own small venv; ale_py comes from ALE_PY_SITE.
+gen_frames() {  # gen_frames [--smoke]
+  make_venv "$RUNS/.venv-gen" "$HERE/src/requirements-generate.txt"
+  "$(venv_python "$RUNS/.venv-gen")" -I -B "$(native "$HERE/src/generate_frames.py")" \
+    --runs-dir "$(native "$RUNS")" --exp-dir "$(native "$HERE")" "$@" 2>&1 \
+    | tee "$RUNS/logs/generate-$(date +%Y%m%dT%H%M%S)${1:+-${1#--}}.log"
+  return "${PIPESTATUS[0]}"
+}
+case "${1:-}" in
+  --generate) shift; gen_frames "$@"; exit $? ;;
+  --smoke) gen_frames --smoke ;;
+esac
+
+# 4. Tier-1 environment.
 make_venv "$RUNS/.venv" "$HERE/requirements.txt" ${TORCH_BACKEND[@]+"${TORCH_BACKEND[@]}"}
 PY="$(venv_python "$RUNS/.venv")"
 
-# 4. Run. Checks first (inside main.py); -I keeps the cwd, user site and PYTHON* variables out; -B writes no bytecode into src/
+# 5. Run. Checks first (inside main.py); -I keeps the cwd, user site and PYTHON* variables out; -B writes no bytecode into src/
 export TOKENIZERS_PARALLELISM=false
 export CUBLAS_WORKSPACE_CONFIG=:4096:8 HF_HUB_DISABLE_TELEMETRY=1
 "$PY" -I -B "$(native "$HERE/src/main.py")" --runs-dir "$(native "$RUNS")" --exp-dir "$(native "$HERE")" "$@" 2>&1 \

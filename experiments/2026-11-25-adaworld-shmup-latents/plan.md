@@ -149,6 +149,16 @@ probes not refitted; prototypes resampled over all episodes), reported in `resul
   trained channel order is the one we use (BGR loses most of the gain), and the encoder separates
   motion directions on Atari frames too, so the port is right; the near-collapse on Atari random
   play is a property of those frames.
+- **Frame generation on the Mac (2026-11-28; execution only, no change to what is measured).**
+  The `ale-py` wheel ships the Atari ROMs, and the user's rule is one shared install of it
+  outside the experiment, never one per venv. So `ale-py` is no longer in `requirements.txt`:
+  `./run.sh --generate` builds a small venv from `src/requirements-generate.txt` and imports
+  `ale_py` 0.12.1 (the version checked at import) from the site-packages directory named by
+  `ALE_PY_SITE`, writes each game's frames, labels, seeds and ALE action meanings to
+  `runs/<id>/frames/<Game>.npz` with the code's `inputs` fingerprint, and these are copied to
+  the TheaterPC clone. The full run refuses frames whose fingerprint differs from its own, records
+  each file's SHA-256, and runs the Z3 action-map check on the stored meanings. Episodes, seeds,
+  policy and environment settings are unchanged.
 - **Baseline: generic video tokenizer.** The Wan2.1 video VAE (`Wan-AI/Wan2.1-T2V-1.3B-Diffusers`,
   `vae/`, 508 MB, Apache-2.0, via `diffusers.AutoencoderKLWan`): a causal 3D VAE (8× spatial,
   4× temporal) used by an open video model, small enough to run quickly, openly licensed, and

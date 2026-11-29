@@ -1,7 +1,15 @@
-"""ALE data: labelled transitions from four Atari fixed shooters under a uniform random policy."""
+"""ALE data: labelled transitions from four Atari fixed shooters under a uniform random policy.
+
+Episodes are played by generate_frames.py (run.sh --generate), which has ale_py; the run reads
+them back with load_game. Set FRAMES_DIR to make game_meanings read the stored ALE action
+meanings instead of asking ALE.
+"""
 from __future__ import annotations
 
+import hashlib
+import json
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 
@@ -58,7 +66,16 @@ def make_env(game: str):
     )
 
 
+FRAMES_DIR: Path | None = None
+
+
+def frames_path(frames_dir: Path, game: str) -> Path:
+    return Path(frames_dir) / f"{game}.npz"
+
+
 def game_meanings(game: str) -> list[str]:
+    if FRAMES_DIR is not None:
+        return list(frames_meta(frames_path(FRAMES_DIR, game))["meanings"])
     env = make_env(game)
     try:
         return list(env.unwrapped.get_action_meanings())
@@ -116,3 +133,32 @@ def generate_game(game_idx: int, n_episodes: int, steps: int):
             yield generate_episode(env, amap, game_idx, ep, steps)
     finally:
         env.close()
+
+
+def frames_meta(path: Path) -> dict:
+    with np.load(path) as d:
+        return json.loads(str(d["meta"]))
+
+
+def sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def load_game(frames_dir: Path, game_idx: int, n_eps: int, steps: int):
+    """Yield the episodes generate_frames.py wrote for one game, in order."""
+    path = frames_path(frames_dir, GAMES[game_idx])
+    with np.load(path) as d:
+        meta = json.loads(str(d["meta"]))
+        if (meta["game_index"], meta["n_eps"], meta["steps"]) != (game_idx, n_eps, steps):
+            raise ValueError(f"{path}: made for game {meta['game_index']}, {meta['n_eps']} x {meta['steps']}, "
+                             f"need game {game_idx}, {n_eps} x {steps}")
+        for ep in range(n_eps):
+            seed = int(d["seeds"][ep])
+            if seed != episode_seed(game_idx, ep):
+                raise ValueError(f"{path}: episode {ep} has seed {seed}")
+            yield Episode(game_idx, ep, seed, d[f"frames_{ep}"], d[f"labels_{ep}"].astype(np.int64),
+                          int(d["n_noop"][ep]), bool(d["ended"][ep]))

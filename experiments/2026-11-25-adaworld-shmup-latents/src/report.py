@@ -80,7 +80,10 @@ def write_markdown(path: Path, r: dict, tolerances: list[str], checks: dict) -> 
               "- Tier 1: the load sanity gate follows plan.md amendment 1 (approved by the user): replacing every "
               "latent with 5 * sd(z_mu) must cost more than 1 dB PSNR (`lam_sd5_replace_psnr_cost`); the "
               "original shuffle gate (`lam_recon_psnr_gain` > 0) failed at 7f22c4e and is now informational, "
-              "as is `lam_sd5_add_psnr_cost`. The correctness check `adaworld_port` also compares `z_mu` computed in split batches "
+              "as is `lam_sd5_add_psnr_cost`. The ALE episodes were played on the Mac by `run.sh --generate` "
+              "with the one shared ale-py 0.12.1 install (its wheel ships the ROMs, so it is in no venv here) and "
+              "read back from `.npz` files on TheaterPC (SHA-256 in `details.frames`); episodes, seeds and settings are "
+              "the plan's. The correctness check `adaworld_port` also compares `z_mu` computed in split batches "
               "(equal within 1e-5, float summation order), beyond the plan's single-batch exact comparison.",
               "- Tier 2 (only if run): episode seeds are s = 1000 * (10 + g) + e instead of 1000 * g + e, so they "
               "never coincide with tier 1's seeds.", "", "## Figures", "",

@@ -30,25 +30,7 @@ def log(*a):
 
 # ------------------------------------------------------------------ provenance
 
-def git(exp_dir: Path, *args: str) -> str:
-    return subprocess.run(["git", "-C", str(exp_dir), *args], check=True, capture_output=True,
-                          text=True).stdout.strip()
-
-
-def provenance(exp_dir: Path) -> dict:
-    sha = git(exp_dir, "rev-parse", "HEAD")
-    top = Path(git(exp_dir, "rev-parse", "--show-toplevel"))
-    rel = exp_dir.resolve().relative_to(top.resolve()).as_posix()
-    outputs = (f"{rel}/results.json", f"{rel}/results.md", f"{rel}/figures/")
-    status = [l for l in git(exp_dir, "status", "--porcelain", "--untracked-files=all").splitlines() if l.strip()]
-    dirty_lines = [l for l in status if not any(l[3:].strip('"').startswith(o) for o in outputs)]
-    inputs = {}
-    for p in ("src", "run.sh", "requirements.txt"):
-        try:
-            inputs[p] = git(exp_dir, "rev-parse", f"HEAD:{rel}/{p}")
-        except subprocess.CalledProcessError:
-            inputs[p] = "4b825dc642cb6eb9a060e54bf8d69288fbee4904" if p == "src" else None
-    return {"sha": sha, "dirty": bool(dirty_lines), "dirty_lines": dirty_lines, "inputs": inputs}
+from prov import provenance  # noqa: E402
 
 
 def env_info(device: torch.device) -> dict:
@@ -123,10 +105,31 @@ def main() -> int:
     if prov["dirty"]:
         log("dirty paths:", prov["dirty_lines"])
 
+    # frames from run.sh --generate (made on the Mac with the shared ale_py; plan.md Method)
+    import data
+    frames_dir = runs / ("smoke" if args.smoke else "") / "frames"
+    frames_info = {}
+    for game in data.GAMES:
+        path = data.frames_path(frames_dir, game)
+        if not path.is_file():
+            log(f"missing {path}: run ./run.sh --generate{' --smoke' if args.smoke else ''} first (needs ALE_PY_SITE)")
+            return 2
+        fm = data.frames_meta(path)
+        if fm["inputs"] != prov["inputs"] or fm["dirty"]:
+            msg = (f"{path.name} was generated from inputs {fm['inputs']} (dirty {fm['dirty']}), "
+                   f"this run is {prov['inputs']}")
+            if not (args.smoke or prov["dirty"]):
+                log(msg + ": regenerate the frames at this commit")
+                return 2
+            log("warning:", msg)
+        frames_info[game] = {"sha256": data.sha256(path), "ale_py": fm["ale_py"], "research": fm["research"],
+                             "inputs_match": fm["inputs"] == prov["inputs"]}
+        log("frames", game, frames_info[game])
+    data.FRAMES_DIR = frames_dir
+
     from checks import run_all
     checks = run_all(log)
 
-    import data
     import features as fx
     from analysis import FeatureAnalysis, Meta, make_resamples
 
@@ -184,7 +187,7 @@ def main() -> int:
     t_gen = t_lam = t_wan = 0.0
     for gi, game in enumerate(games):
         t = time.time()
-        for epi in data.generate_game(gi, n_eps, steps):
+        for epi in data.load_game(frames_dir, gi, n_eps, steps):
             t_gen += time.time() - t
             T = len(epi.labels)
             fr = epi.frames
@@ -209,7 +212,7 @@ def main() -> int:
             if is_test and epi.episode == n_train:
                 recon_frames.append(fr[: (256 // len(games)) + 1])
             t = time.time()
-        log(f"{game}: {n_eps} episodes, gen {t_gen:.0f}s, lam {t_lam:.0f}s, wan {t_wan:.0f}s")
+        log(f"{game}: {n_eps} episodes, load {t_gen:.0f}s, lam {t_lam:.0f}s, wan {t_wan:.0f}s")
 
     meta = Meta(*(np.concatenate(meta_rows[k]) for k in ("game", "ep", "y", "test")), len(games), list(games))
     X = {k: torch.cat(v).to(device) for k, v in feats.items()}
@@ -305,13 +308,13 @@ def main() -> int:
         "provenance": {
             "adaworld": lam_info, "adaworld_code": "github.com/Little-Podi/AdaWorld@fe3701e607d025376b54aad28d04121f592ddbb3 (vendored)",
             "wan_vae": wan_info, "games": list(games), "episodes": n_eps, "steps": steps, "train_episodes": n_train,
-            "n_boot": rs.n, "timing_s": {"generate": round(t_gen, 1), "adaworld": round(t_lam, 1),
+            "n_boot": rs.n, "timing_s": {"load_frames": round(t_gen, 1), "adaworld": round(t_lam, 1),
                                          "wan": round(t_wan, 1)},
             "recon_psnr_own_db": float(own.mean()), "recon_psnr_shuffled_db": float(shuf.mean()),
             "recon_psnr_sd5_replace_db": float(rep.mean()), "recon_psnr_sd5_add_db": float(add.mean()),
             "gpu_sharing": "none (TheaterPC, no other GPU workload)" if not args.smoke else None,
         },
-        "details": {**details, "episodes": episodes_info, "checks": checks},
+        "details": {**details, "episodes": episodes_info, "frames": frames_info, "checks": checks},
     }
     for k in sorted(metrics):
         m = metrics[k]

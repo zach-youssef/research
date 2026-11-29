@@ -1,0 +1,8 @@
+# Tier-1 ALE frame generation (run.sh --generate, on the Mac). ale-py is NOT installed here: its
+# wheel ships the Atari ROMs, so generate_frames.py imports the one shared ale-py 0.12.1 install
+# from the site-packages directory named by ALE_PY_SITE.
+cloudpickle==3.1.3
+farama-notifications==0.0.6
+gymnasium==1.4.0
+numpy==2.4.1
+typing-extensions==4.16.0
