@@ -20,3 +20,9 @@ changes the plan's criteria.
   - Report this next to the leakage gap. Also score S against an
     overlap-based oracle built from the summaries' `overlap` field, and report the
     difference.
+
+## Gotchas
+
+- Never `sort_keys` a json_schema request: llama-server's grammar follows key order, and
+  sorting puts `cluster` before `op`, so only `clear` ops could finish (`clients/local.py`,
+  checked by `check_clients_stub`).

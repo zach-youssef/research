@@ -11,7 +11,8 @@ sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import _util  # noqa: E402,F401  (puts src/ on sys.path)
 
 MODULES = ["check_scorer_cases", "check_scorer_props", "check_schema_export",
-           "check_synth_determinism", "check_prompt"]
+           "check_synth_determinism", "check_prompt",
+           "check_clients_stub"]
 
 
 def main() -> None:
