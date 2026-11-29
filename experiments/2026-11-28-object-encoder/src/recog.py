@@ -15,6 +15,8 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+from featcache import NonFiniteFeatures
+
 MEAN = torch.tensor([0.485, 0.456, 0.406]).view(1, 3, 1, 1)
 STD = torch.tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1)
 PATCH = 14
@@ -97,7 +99,11 @@ def patch_features(model, frames, stride, device, dtype=torch.float16):
     with torch.no_grad():
         m = model.to(device=device, dtype=use)
         f = m.forward_features(x.to(use))["x_norm_patchtokens"]
-    return f.float().reshape(n, gh, gw, DIM).cpu().numpy()
+    out = f.float().reshape(n, gh, gw, DIM).cpu().numpy()
+    if not np.isfinite(out).all():
+        # fp16 on the GPU can overflow inside the network; fail loudly rather than cache inf/nan.
+        raise NonFiniteFeatures("recognizer: %d non-finite patch features in a batch of %d frames (%s, %s)" % (int((~np.isfinite(out)).sum()), n, device, use))
+    return out
 
 
 def patch_labels(owner, n_list, stride):
@@ -111,20 +117,40 @@ def patch_labels(owner, n_list, stride):
     return F.adaptive_max_pool2d(t, (gh, gw))[0, 0].numpy() > 0
 
 
+def require_finite(x, what):
+    if not np.isfinite(x).all():
+        raise NonFiniteFeatures("%s: %d non-finite values of %d" % (what, int((~np.isfinite(x)).sum()), x.size))
+    return x
+
+
 class PCA:
+    """PCA by SVD in float64, with explicit finiteness checks on inputs and outputs.
+
+    The RuntimeWarnings the first full run logged at the projection ("divide by zero / overflow
+    / invalid value encountered in matmul", also inside sklearn) were spurious: numpy 2.0.2's
+    macOS wheels use Accelerate, whose matmul leaves floating-point exception flags set on
+    finite inputs (they reproduce on a 10000x384 @ 384x64 product of standard normals, which
+    matches einsum to 1e-13), and the 4.3 GB cache that run wrote held no non-finite value
+    (max |x| 26.8). The projection therefore runs with those flags ignored and checks the
+    values themselves, which fails loudly on any real inf or nan, on every platform.
+    """
+
     def __init__(self, k):
         self.k = k
 
     def fit(self, x):
-        x = np.asarray(x, np.float64)
+        x = require_finite(np.asarray(x, np.float64), "PCA fit input")
         self.mean = x.mean(0)
         u, s, vt = np.linalg.svd(x - self.mean, full_matrices=False)
-        self.components = vt[: self.k]
+        self.components = require_finite(vt[: self.k], "PCA components")
         self.explained = float((s[: self.k] ** 2).sum() / (s ** 2).sum())
         return self
 
     def transform(self, x):
-        return ((np.asarray(x, np.float64) - self.mean) @ self.components.T).astype(np.float32)
+        x = require_finite(np.asarray(x, np.float64), "PCA projection input")
+        with np.errstate(divide="ignore", over="ignore", invalid="ignore"):
+            z = (x - self.mean) @ self.components.T
+        return require_finite(z, "PCA projection output").astype(np.float32)
 
 
 def env_dinov2_code():

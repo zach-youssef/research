@@ -58,6 +58,12 @@ def _decompress(data):
     return zstandard.ZstdDecompressor().decompressobj().decompress(data)
 
 
+# Decoded chunks a Shard keeps (per process); memguard.preflight counts them.
+SPRITE_CACHE_CHUNKS = 4
+FRAME_CACHE_CHUNKS = 6
+MASK_CACHE_CHUNKS = 3
+
+
 class Shard:
     """Read-only view of one shard. Sprite chunks and frame chunks are decoded lazily and cached."""
 
@@ -98,7 +104,7 @@ class Shard:
             if len(raw) % SPRITE_DTYPE.itemsize:
                 raise ValueError("sprite chunk %d: %d bytes is not a multiple of 18" % (c, len(raw)))
             self._sprite_cache[c] = np.frombuffer(raw, dtype=SPRITE_DTYPE)
-            if len(self._sprite_cache) > 4:
+            if len(self._sprite_cache) > SPRITE_CACHE_CHUNKS:
                 self._sprite_cache.pop(next(iter(self._sprite_cache)))
         return self._sprite_cache[c]
 
@@ -116,7 +122,7 @@ class Shard:
             h, w = self.meta["obs_size"]
             arr = np.frombuffer(raw, dtype=np.uint8)
             self._frame_cache[c] = arr.reshape(-1, h, w, 3)
-            if len(self._frame_cache) > 6:
+            if len(self._frame_cache) > FRAME_CACHE_CHUNKS:
                 self._frame_cache.pop(next(iter(self._frame_cache)))
         return self._frame_cache[c]
 
@@ -127,7 +133,7 @@ class Shard:
             raw = _decompress(self._zip.read("spritemask_%05d.zst" % c))
             h, w = self.meta["obs_size"]
             self._mask_cache[c] = np.frombuffer(raw, dtype="<u2").reshape(-1, h, w)
-            if len(self._mask_cache) > 3:
+            if len(self._mask_cache) > MASK_CACHE_CHUNKS:
                 self._mask_cache.pop(next(iter(self._mask_cache)))
         return self._mask_cache[c]
 

@@ -29,9 +29,9 @@ def device_memory(device):
 
 
 def feature_targets(feat_cache, tids, grid, device):
-    """Cached PCA features of the target frames [B, gh_r, gw_r, F] (fp16) resampled to the
-    decoder grid: [B, P, F]."""
-    f = torch.from_numpy(np.ascontiguousarray(feat_cache[tids.numpy()])).to(device).float()
+    """Cached PCA features of the target frames [B, gh_r, gw_r, F] (fp16, read from disk by
+    featcache.FeatureCache) resampled to the decoder grid: [B, P, F]."""
+    f = torch.from_numpy(feat_cache.rows(tids.numpy())).to(device).float()
     f = f.permute(0, 3, 1, 2)
     f = F.interpolate(f, size=grid, mode="bilinear", align_corners=False)
     return f.flatten(2).transpose(1, 2)
@@ -54,12 +54,24 @@ def lr_at(step, total, warm, base):
     return base * 0.5 * (1 + math.cos(math.pi * min(1.0, p)))
 
 
-def train(cfg, loader, feat_cache, device, log):
+def build_model(cfg):
+    return SlotVideoModel(cfg["K"], cfg["grid"], cfg["feat_dim"], dec_hidden=cfg["dec_hidden"], dec_chunk=cfg["dec_chunk"])
+
+
+def train(cfg, loader, feat_cache, device, log, guard, ckpt_path):
     """Train for cfg['budget_s'] seconds (capped at cfg['max_steps']). Returns the model and
-    the training record (steps, step time, losses, peak memory)."""
+    the training record (steps, step time, losses, peak memory). The memory guard is checked
+    every step; on a stop it writes a checkpoint to ckpt_path (model, optimizer, step)."""
     torch.manual_seed(cfg["seed"])
-    model = SlotVideoModel(cfg["K"], cfg["grid"], cfg["feat_dim"], dec_hidden=cfg["dec_hidden"], dec_chunk=cfg["dec_chunk"]).to(device)
+    model = build_model(cfg).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=cfg["lr"])
+    state = {"step": 0}
+
+    def checkpoint():
+        torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "step": state["step"], "cfg": {k: v for k, v in cfg.items() if isinstance(v, (int, float, str, tuple))}}, ckpt_path)
+        return ckpt_path
+
+    guard.checkpoint_fn = checkpoint
     total = cfg["max_steps"]
     warm = min(1000, max(1, int(0.1 * total)))
     hist = []
@@ -70,6 +82,7 @@ def train(cfg, loader, feat_cache, device, log):
     t_probe = None
     data_s = 0.0
     while step < total:
+        guard.check()
         td = time.time()
         frames, shifts, tids = next(it)
         data_s += time.time() - td
@@ -86,6 +99,7 @@ def train(cfg, loader, feat_cache, device, log):
         lv = float(loss)  # synchronises the device, so the step time is honest
         peak = max(peak, device_memory(device))
         step += 1
+        state["step"] = step
         hist.append((step, time.time() - t0, lv, parts["feat"], parts["motion"], parts["pix"]))
         if step == STEP_PROBE:
             t_probe = (time.time() - t0) / STEP_PROBE
@@ -98,6 +112,7 @@ def train(cfg, loader, feat_cache, device, log):
             log("train: wall-clock budget reached at step %d" % step)
             break
     wall = time.time() - t0
+    guard.checkpoint_fn = None
     h = np.array(hist)
     return model, {
         "steps": int(step),
@@ -124,7 +139,7 @@ def loss_slope(hist, frac=0.2):
 
 
 @torch.no_grad()
-def run_model(model, batches, device, K_active_cells=4):
+def run_model(model, batches, device, guard, K_active_cells=4):
     """Per clip: argmax labels on the stride-4 grid for the last two frames (int16; `native`
     upsamples them), and the active slots (alpha mass >= K_active_cells cells)."""
     model.eval()
@@ -133,9 +148,10 @@ def run_model(model, batches, device, K_active_cells=4):
     t_model = 0.0
     n_frames = 0
     for frames, shifts in batches:
+        guard.check()
         rgb, diff, _, _ = prepare(frames, shifts, device)
-        if device == "mps":
-            torch.mps.synchronize()
+        if device == "cuda":
+            torch.cuda.synchronize()
         t = time.time()
         out = model(rgb, diff, use_checkpoint=False)
         a_last = out[-1]["alpha"]

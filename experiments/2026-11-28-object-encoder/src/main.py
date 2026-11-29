@@ -28,10 +28,13 @@ import torch  # noqa: E402
 
 import data as D  # noqa: E402
 import evaluate as E  # noqa: E402
+import memguard as MG  # noqa: E402
+import shard_io  # noqa: E402
+from featcache import FeatureCache, FeatureCacheWriter, NonFiniteFeatures  # noqa: E402
 import motion  # noqa: E402
 import recog  # noqa: E402
 import train as TR  # noqa: E402
-from checks import check_bootstrap, check_metrics, check_model, check_motion  # noqa: E402
+from checks import check_bootstrap, check_memguard, check_metrics, check_model, check_motion  # noqa: E402
 
 CLAIMS = ["locatello2020slot#C10", "seitzer2023bridging#C4", "seitzer2023bridging#C9", "delfosse2023continuity#C2", "cheng2022masked#C12"]
 SEED = 0
@@ -69,7 +72,7 @@ def git(*a):
 
 def provenance():
     sha = git("rev-parse", "HEAD")
-    rel = os.path.relpath(EXP, git("rev-parse", "--show-toplevel"))
+    rel = git("rev-parse", "--show-prefix").rstrip("/")  # git's own "/" separators, on Windows too
     status = git("status", "--porcelain", "--untracked-files=all")
     own = {rel + "/results.json", rel + "/results.md"}
     dirty = [l for l in status.splitlines() if l[3:] not in own and not l[3:].startswith(rel + "/figures/")]
@@ -87,12 +90,15 @@ def provenance():
 
 def run_checks():
     lines = []
-    for name, mod, what in (
+    checks = [
         ("check_metrics", check_metrics, "Hypothesis: matching invariant to segment ids, recall 1 on identity and 0 on empty, constructed merge/split, centroid rule, bins"),
         ("check_motion", check_motion, "Hypothesis: phase correlation recovers integer shifts exactly; block matching gives a pasted sprite's motion and 0 on the background; M0 separates two movers"),
         ("check_model", check_model, "chunked checkpointed decoder = naive (values, gradients, float64); gradcheck of the motion reconstruction; full-model forward/backward"),
         ("check_bootstrap", check_bootstrap, "same seed same interval; resampling within strata; fixed-effect slope"),
-    ):
+    ]
+    if not os.environ.get("X4_GUARD_CHILD"):
+        checks.append(("check_memguard", check_memguard, "a smoke run with a 0.05 GB RAM cap is refused by the preflight (exit 4) and, with the preflight skipped, stopped by the runtime guard (exit 3), each with its message; a simulated trip in training raises at the next step and writes the checkpoint; the feature cache round-trips and refuses non-finite rows; the PCA refuses non-finite input"))
+    for name, mod, what in checks:
         t = time.time()
         res = mod.run()
         log("check %s: %s (%.1f s)" % (name, res, time.time() - t))
@@ -103,15 +109,17 @@ def run_checks():
 def device_choice(smoke):
     if smoke:
         return "cpu"
-    if not torch.backends.mps.is_available():
-        raise SystemExit("MPS is not available; the full run needs the Mac GPU (plan.md gpu: yes)")
-    return "mps"
+    if not torch.cuda.is_available():
+        # plan.md amendment 2026-11-29: the full run is on TheaterPC's RTX 3080 only; it took the
+        # 16 GB Mac down once, so it doesn't run on MPS.
+        raise SystemExit("CUDA is not available; the full run needs TheaterPC's GPU (plan.md, amendment 2026-11-29). On the Mac run only --smoke.")
+    return "cuda"
 
 
 # --- Stage 0 ------------------------------------------------------------------------------------
 
 
-def stage0_m0(sources, eval_samples, shifts, device, batch=16):
+def stage0_m0(sources, eval_samples, shifts, device, guard, batch=16):
     """M0 and M0-raw on the evaluation clips' last frames. Returns metrics, tables and
     scroll_fp_share."""
     gt = E.GroundTruth(sources, eval_samples, shifts, D.T)
@@ -121,6 +129,7 @@ def stage0_m0(sources, eval_samples, shifts, device, batch=16):
     for arm, comp in (("m0_", True), ("m0raw_", False)):
         labels = []
         for b0 in range(0, len(gt.items), batch):
+            guard.check()
             items = gt.items[b0 : b0 + batch]
             prev = np.stack([sources[si].frame(s - 1) for si, s in items])
             cur = np.stack([sources[si].frame(s) for si, s in items])
@@ -144,7 +153,7 @@ def stage0_m0(sources, eval_samples, shifts, device, batch=16):
     return res, tables
 
 
-def stage0_probe(sources, probe_samples, eval_samples, model, device, cfg, rng):
+def stage0_probe(sources, probe_samples, eval_samples, model, device, cfg, rng, guard):
     """dino_fg_probe_auc at strides 5 and 10, and the PCA (fitted on the stride-5 probe-train
     patches)."""
     from sklearn.linear_model import LogisticRegression
@@ -158,6 +167,7 @@ def stage0_probe(sources, probe_samples, eval_samples, model, device, cfg, rng):
         for si, samples in enumerate(probe_samples):
             src = sources[si]
             for b0 in range(0, len(samples), cfg["feat_batch"]):
+                guard.check()
                 ss = samples[b0 : b0 + cfg["feat_batch"]]
                 f = recog.patch_features(model, src.frames(ss), stride, device)
                 for i, s in enumerate(ss):
@@ -175,13 +185,14 @@ def stage0_probe(sources, probe_samples, eval_samples, model, device, cfg, rng):
         for si, samples in enumerate(eval_samples):
             src = sources[si]
             for b0 in range(0, len(samples), cfg["feat_batch"]):
+                guard.check()
                 ss = samples[b0 : b0 + cfg["feat_batch"]]
                 f = recog.patch_features(model, src.frames(ss), stride, device)
                 for i, s in enumerate(ss):
                     lab = recog.patch_labels(src.mask(int(s)), len(src.sprites(int(s))), stride)
                     scores.append(clf.decision_function(sc.transform(f[i].reshape(-1, recog.DIM))).astype(np.float32))
                     labels.append(lab.reshape(-1))
-        s_all = np.concatenate(scores)
+        s_all = recog.require_finite(np.concatenate(scores), "probe scores")
         l_all = np.concatenate(labels)
         auc = float(roc_auc_score(l_all, s_all)) if 0 < l_all.sum() < len(l_all) else float("nan")
         name = "dino_fg_probe_auc_s%d" % stride
@@ -192,23 +203,27 @@ def stage0_probe(sources, probe_samples, eval_samples, model, device, cfg, rng):
     return out, pca
 
 
-def build_feature_cache(path, sources, train_samples, model, pca, device, cfg):
+def build_feature_cache(path, sources, train_samples, model, pca, device, cfg, guard):
+    """Writes the stride-5 PCA features of every training target frame to `path` block by
+    block (never all in RAM) and returns a FeatureCache reading it."""
     gh, gw = recog.grid_for(5)
     n = sum(len(s) for s in train_samples)
-    cache = np.lib.format.open_memmap(path, mode="w+", dtype=np.float16, shape=(n, gh, gw, cfg["pca_dim"]))
-    k = 0
+    w = FeatureCacheWriter(path, (n, gh, gw, cfg["pca_dim"]), np.float16)
     t0 = time.time()
-    for si, samples in enumerate(train_samples):
-        src = sources[si]
-        for b0 in range(0, len(samples), cfg["feat_batch"]):
-            ss = samples[b0 : b0 + cfg["feat_batch"]]
-            f = recog.patch_features(model, src.frames(ss), 5, device)
-            z = pca.transform(f.reshape(-1, recog.DIM)).reshape(len(ss), gh, gw, cfg["pca_dim"])
-            cache[k : k + len(ss)] = z.astype(np.float16)
-            k += len(ss)
-        log("feature cache: %d/%d frames, %.0f s" % (k, n, time.time() - t0))
-    cache.flush()
-    return np.load(path, mmap_mode="r"), time.time() - t0
+    try:
+        for si, samples in enumerate(train_samples):
+            src = sources[si]
+            for b0 in range(0, len(samples), cfg["feat_batch"]):
+                guard.check()
+                ss = samples[b0 : b0 + cfg["feat_batch"]]
+                f = recog.patch_features(model, src.frames(ss), 5, device)
+                z = pca.transform(f.reshape(-1, recog.DIM)).reshape(len(ss), gh, gw, cfg["pca_dim"])
+                w.append(z)
+            log("feature cache: %d/%d frames, %.0f s" % (w.n, n, time.time() - t0))
+    finally:
+        w.f.close()
+    w.close()
+    return FeatureCache(path), time.time() - t0
 
 
 # --- Stage 1 ------------------------------------------------------------------------------------
@@ -222,19 +237,21 @@ def eval_batches(gt, sources, shifts, batch):
         yield torch.from_numpy(frames), torch.from_numpy(sh)
 
 
-def stage1(sources, train_samples, eval_samples, shifts, feat_cache, device, cfg):
+def stage1(sources, train_samples, eval_samples, shifts, feat_cache, device, cfg, guard, work):
     base = np.cumsum([0] + [len(s) for s in train_samples])[:-1]
     targets = [(int(b), np.asarray(s)) for b, s in zip(base, train_samples)]
     ds = D.ClipStream(sources, targets, shifts, cfg["batch"], cfg["group"], SEED)
     loader = torch.utils.data.DataLoader(ds, batch_size=None, num_workers=cfg["workers"], persistent_workers=cfg["workers"] > 0, prefetch_factor=2 if cfg["workers"] else None)
     tcfg = dict(cfg, seed=SEED, grid=(56, 80), feat_dim=cfg["pca_dim"])
-    model, rec = TR.train(tcfg, loader, feat_cache, device, log)
+    with guard.stage("stage1_train"):
+        model, rec = TR.train(tcfg, loader, feat_cache, device, log, guard, os.path.join(work, "guard_checkpoint.pt"))
     del loader
     slope, mean_tail, k = TR.loss_slope(rec["history"])
     gt = E.GroundTruth(sources, eval_samples, shifts, D.T)
     t0 = time.time()
-    outs, ms = TR.run_model(model, eval_batches(gt, sources, shifts, cfg["eval_batch"]), device)
-    rows, frames = E.score(gt, lambda fi: {"labels": TR.native(outs[fi]["grid"]), "labels_prev": TR.native(outs[fi]["grid_prev"]), "active": outs[fi]["active"]}, track=True)
+    with guard.stage("stage1_eval"):
+        outs, ms = TR.run_model(model, eval_batches(gt, sources, shifts, cfg["eval_batch"]), device, guard)
+        rows, frames = E.score(gt, lambda fi: {"labels": TR.native(outs[fi]["grid"]), "labels_prev": TR.native(outs[fi]["grid_prev"]), "active": outs[fi]["active"]}, track=True)
     m, table = E.summarise(rows, frames, "pilot_", track=True)
     log("stage1 eval: %.0f s, obj_recall_all %.3f large %.3f" % (time.time() - t0, m["pilot_obj_recall_all"]["value"], m["pilot_obj_recall_large"]["value"]))
     m["pilot_ms_per_frame"] = {"value": ms, "unit": "ms", "n": int(len(gt.items) * D.T)}
@@ -258,15 +275,18 @@ def stage1(sources, train_samples, eval_samples, shifts, feat_cache, device, cfg
 # --- results ------------------------------------------------------------------------------------
 
 
-def env_block(device):
+def env_block(device, memory):
     freeze = os.environ.get("X4_PIP_FREEZE")
-    pkgs = [l.strip() for l in open(freeze)] if freeze and os.path.exists(freeze) else []
-    mac = platform.mac_ver()[0]
+    pkgs = [l.strip() for l in open(freeze, encoding="utf-8")] if freeze and os.path.exists(freeze) else []
     gpu = None
-    if device == "mps":
-        chip = subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True).stdout.strip()
-        gpu = "%s GPU via torch %s MPS (macOS %s)" % (chip, torch.__version__, mac)
-    return {"python": platform.python_version(), "os": "macOS %s %s" % (mac, platform.machine()), "packages": pkgs, "gpu": gpu}
+    if device == "cuda":
+        drv = subprocess.run(["nvidia-smi", "--query-gpu=driver_version", "--format=csv,noheader"], capture_output=True, text=True).stdout.strip()
+        gpu = "%s, driver %s, CUDA %s via torch %s" % (torch.cuda.get_device_name(0), drv, torch.version.cuda, torch.__version__)
+    if platform.system() == "Darwin":
+        osname = "macOS %s %s" % (platform.mac_ver()[0], platform.machine())
+    else:
+        osname = "%s %s %s" % (platform.system(), platform.version(), platform.machine())
+    return {"python": platform.python_version(), "os": osname, "packages": pkgs, "gpu": gpu, "memory": memory}
 
 
 def finite_metrics(metrics):
@@ -285,7 +305,7 @@ def finite_metrics(metrics):
     return out, undefined
 
 
-def write_results(out_dir, metrics, g1, extra, check_lines, wall, device, smoke):
+def write_results(out_dir, metrics, g1, extra, check_lines, wall, device, smoke, memory):
     metrics, undefined = finite_metrics(metrics)
     extra["undefined"] = undefined
     sha, dirty, inputs, dirty_lines = provenance()
@@ -308,9 +328,9 @@ def write_results(out_dir, metrics, g1, extra, check_lines, wall, device, smoke)
         "metrics": metrics,
         "seeds": [SEED],
         "wall_clock_s": round(wall, 1),
-        "env": env_block(device),
+        "env": env_block(device, memory),
     }
-    with open(os.path.join(out_dir, "results.json"), "w") as f:
+    with open(os.path.join(out_dir, "results.json"), "w", encoding="utf-8") as f:
         json.dump(res, f, indent=2, sort_keys=False)
         f.write("\n")
     return res
@@ -378,6 +398,18 @@ def write_md(out_dir, res, tables, extra, check_lines, g1):
     if extra.get("undefined"):
         L.append("Not defined in this run (no data, n = 0), so left out of `results.json`: %s." % ", ".join("`%s`" % u for u in extra["undefined"]))
         L.append("")
+    mem = extra.get("memory")
+    if mem:
+        L.append("### Memory (per stage)")
+        L.append("")
+        cc = mem["caps"]
+        L.append("Caps: %s. Preflight estimate: host peak %.2f GB (worst stage %s)%s. Peak RSS counts this process and its loader workers." % (MG.describe(cc), mem["preflight"]["host_peak_bytes"] / MG.GB, mem["preflight"]["host_worst_stage"], "" if mem["preflight"]["device_peak_bytes"] is None else ", device peak %.2f GB (worst stage %s)" % (mem["preflight"]["device_peak_bytes"] / MG.GB, mem["preflight"]["device_worst_stage"])))
+        L.append("")
+        L.append("| stage | peak RSS (GB) | peak VRAM allocated (GB) |")
+        L.append("|---|---|---|")
+        for st, v in mem["stages"].items():
+            L.append("| %s | %.2f | %s |" % (st, v["peak_rss_bytes"] / MG.GB, "-" if v["peak_vram_bytes"] is None else "%.2f" % (v["peak_vram_bytes"] / MG.GB)))
+        L.append("")
     L.append("## Checks")
     L.append("")
     L.extend(check_lines)
@@ -398,23 +430,55 @@ def write_md(out_dir, res, tables, extra, check_lines, g1):
     L.append("")
     L.extend("- " + d for d in extra["notes"])
     L.append("")
-    with open(os.path.join(out_dir, "results.md"), "w") as f:
+    with open(os.path.join(out_dir, "results.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(L))
 
 
 # --- main ---------------------------------------------------------------------------------------
 
 
-def main():
+def parse_args(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--keep-cache", action="store_true", help="keep the DINOv2 feature cache (4.3 GB) after the run")
-    args = ap.parse_args()
+    ap.add_argument("--ram-cap-gb", type=float, default=None, help="override the RAM cap (default: %.0f%% of physical RAM)" % (100 * MG.RAM_FRACTION))
+    ap.add_argument("--vram-frac", type=float, default=None, help="override the VRAM fraction (default %.2f; never above what is free at start)" % MG.VRAM_FRACTION)
+    ap.add_argument("--no-preflight", action="store_true", help="skip the preflight refusal (the runtime guard still runs); used by check_memguard to test the guard")
+    return ap.parse_args(argv)
+
+
+def run_preflight(cfg, sources, c, device, smoke):
+    h, w = sources[0].frame(0).shape[:2]
+    gh, gw = recog.grid_for(5, h, w)
+    n_params = sum(p.numel() for p in TR.build_model(dict(cfg, grid=(56, 80), feat_dim=cfg["pca_dim"])).parameters())
+    chunk = max(int(getattr(s, "chunk", 1)) for s in sources)
+    items = MG.preflight(
+        cfg,
+        n_sources=len(sources),
+        frame_hw=(h, w),
+        chunk=chunk,
+        cache_limits=(shard_io.FRAME_CACHE_CHUNKS, shard_io.MASK_CACHE_CHUNKS),
+        recog_tokens=gh * gw,
+        recog_dim=recog.DIM,
+        n_params=n_params,
+        device=device,
+        n_eval=cfg["n_eval"] * len(sources),
+        n_probe_total=cfg["n_probe"] * len(sources),
+        feat_row_bytes=gh * gw * cfg["pca_dim"] * 2,
+    )
+    ok, lines, summary = MG.preflight_report(c, *items)
+    for l in lines:
+        log(l)
+    return ok, summary
+
+
+def main(argv=None):
+    args = parse_args(argv)
     t_start = time.time()
     smoke = args.smoke
     cfg = SMOKE if smoke else FULL
     runs = os.environ["X4_RUNS"]
-    work = os.path.join(runs, "smoke") if smoke else runs
+    work = os.environ.get("X4_WORK_DIR") or (os.path.join(runs, "smoke") if smoke else runs)
     if smoke:
         shutil.rmtree(work, ignore_errors=True)
     os.makedirs(work, exist_ok=True)
@@ -425,8 +489,14 @@ def main():
     device = device_choice(smoke)
     log("device %s, config %s" % (device, "smoke" if smoke else "full"))
 
-    check_lines = run_checks()
+    # Memory caps from this machine, then the runtime guard (before anything large is allocated).
+    c = MG.caps(device, args.ram_cap_gb, args.vram_frac)
+    log("memory caps: " + MG.describe(c))
+    if device == "cuda":
+        MG.apply_vram_cap(c)
 
+    # The sources (lazy: nothing decoded yet) give the frame size for the preflight, which runs
+    # before anything large is allocated.
     if smoke:
         import synth
 
@@ -436,21 +506,57 @@ def main():
         if len(sources) != 4 or any(s.mask_codes is None for s in sources):
             raise SystemExit("expected the 4 masked Psikyo shards in %s" % os.environ["X4_SHARD_DIR"])
     log("sources: %s" % ", ".join("%s (%s %s, %d samples)" % (s.name, s.game, s.kind, s.n) for s in sources))
+    ok, pre = run_preflight(cfg, sources, c, device, smoke)
+    if not ok:
+        msg = "memory preflight: the expected peak exceeds the cap (see the table above); refusing to start. Lower the sizes, or override the cap with --ram-cap-gb / --vram-frac if the estimate is known to be pessimistic."
+        if not args.no_preflight:
+            log(msg)
+            sys.stderr.write(msg + "\n")
+            return MG.PREFLIGHT_EXIT
+        log("--no-preflight: " + msg.split(";")[0] + "; continuing so the runtime guard can be tested")
 
-    t = time.time()
-    shifts = [D.source_shifts(s, os.path.join(cache_dir, "shifts_%s.npy" % s.name) if not smoke else None) for s in sources]
-    log("scroll shifts: %.0f s" % (time.time() - t))
+    guard = MG.MemoryGuard(c["ram_cap_bytes"], log, device).start()
+    try:
+        return run(args, cfg, smoke, work, cache_dir, device, c, guard, t_start, sources, pre)
+    except (MG.MemoryCapExceeded, torch.OutOfMemoryError) as e:
+        msg = str(e) if isinstance(e, MG.MemoryCapExceeded) else "memory guard: CUDA allocation over the VRAM cap %.2f GB in stage %s (%s); stopping the run" % (c["vram_cap_bytes"] / MG.GB, guard.stage_name, str(e).splitlines()[0])
+        if guard.checkpoint_fn is not None:
+            try:
+                log("memory guard: wrote checkpoint %s" % guard.checkpoint_fn())
+            except Exception as ce:  # the stop matters more than the checkpoint
+                log("memory guard: checkpoint failed: %r" % (ce,))
+        log(msg)
+        log("memory: per-stage peaks %s" % json.dumps(guard.summary()["stages"]))
+        sys.stderr.write(msg + "\n")
+        return MG.GUARD_EXIT
+    except NonFiniteFeatures as e:
+        log("non-finite features: %s" % e)
+        sys.stderr.write("non-finite features: %s\n" % e)
+        return MG.NONFINITE_EXIT
+    finally:
+        guard.stop()
+
+
+def run(args, cfg, smoke, work, cache_dir, device, c, guard, t_start, sources, pre):
+    with guard.stage("checks"):
+        check_lines = run_checks()
+
+    metrics = {}
+    with guard.stage("stage0_shifts"):
+        t = time.time()
+        shifts = [D.source_shifts(s, os.path.join(cache_dir, "shifts_%s.npy" % s.name) if not smoke else None) for s in sources]
+        log("scroll shifts: %.0f s" % (time.time() - t))
     splits = [D.split(s, cfg["n_train"], cfg["n_eval"]) for s in sources]
     train_samples = [sp[0] for sp in splits]
     eval_samples = [sp[1] for sp in splits]
     probe_samples = [tr[np.round(np.linspace(0, len(tr) - 1, cfg["n_probe"])).astype(np.int64)] for tr in train_samples]
     log("split: train %s, eval %s" % ([len(x) for x in train_samples], [len(x) for x in eval_samples]))
 
-    metrics = {}
-    t = time.time()
-    m0, tables = stage0_m0(sources, eval_samples, shifts, device)
-    metrics.update(m0)
-    log("stage0 M0: %.0f s" % (time.time() - t))
+    with guard.stage("stage0_m0"):
+        t = time.time()
+        m0, tables = stage0_m0(sources, eval_samples, shifts, device, guard)
+        metrics.update(m0)
+        log("stage0 M0: %.0f s" % (time.time() - t))
 
     rng = np.random.default_rng(SEED)
     if smoke:
@@ -458,55 +564,67 @@ def main():
     else:
         rmodel, rname = recog.load_dinov2(os.environ["DINOV2_CODE"])
     log("recognizer: %s" % rname)
-    t = time.time()
-    probe, pca = stage0_probe(sources, probe_samples, eval_samples, rmodel, device, cfg, rng)
-    metrics.update(probe)
-    log("stage0 probe: %.0f s" % (time.time() - t))
+    with guard.stage("stage0_probe"):
+        t = time.time()
+        probe, pca = stage0_probe(sources, probe_samples, eval_samples, rmodel, device, cfg, rng, guard)
+        metrics.update(probe)
+        log("stage0 probe: %.0f s" % (time.time() - t))
 
     cache_path = os.path.join(cache_dir, "dinov2_s5_pca%d.npy" % cfg["pca_dim"])
-    feat_cache, cache_s = build_feature_cache(cache_path, sources, train_samples, rmodel, pca, device, cfg)
-    metrics["feature_cache_s"] = {"value": cache_s, "unit": "s", "n": int(feat_cache.shape[0])}
+    with guard.stage("feature_cache"):
+        feat_cache, cache_s = build_feature_cache(cache_path, sources, train_samples, rmodel, pca, device, cfg, guard)
+    metrics["feature_cache_s"] = {"value": cache_s, "unit": "s", "n": int(len(feat_cache))}
     del rmodel
-    if device == "mps":
-        torch.mps.empty_cache()
+    if device == "cuda":
+        torch.cuda.empty_cache()
 
-    m1, table1, rec, g1, curve, _ = stage1(sources, train_samples, eval_samples, shifts, feat_cache, device, cfg)
+    try:
+        m1, table1, rec, g1, curve, _ = stage1(sources, train_samples, eval_samples, shifts, feat_cache, device, cfg, guard, work)
+    finally:
+        feat_cache.close()
     metrics.update(m1)
     tables["pilot"] = table1
     np.savetxt(os.path.join(work, "pilot_loss_curve.csv"), curve, delimiter=",", header="step,seconds,total,feat,motion,pix", fmt="%.6g")
-    with open(os.path.join(work, "breakdown.json"), "w") as f:
+    with open(os.path.join(work, "breakdown.json"), "w", encoding="utf-8") as f:
         json.dump(tables, f, indent=1)
-    del feat_cache
     if not args.keep_cache:
         os.remove(cache_path)
         log("deleted the feature cache %s" % cache_path)
 
+    memory = {"caps": c, "preflight": pre, **guard.summary()}
+    for st, v in memory["stages"].items():
+        log("memory: stage %-14s peak RSS %.2f GB%s" % (st, v["peak_rss_bytes"] / MG.GB, "" if v["peak_vram_bytes"] is None else ", peak VRAM %.2f GB" % (v["peak_vram_bytes"] / MG.GB)))
     wall = time.time() - t_start
     extra = {
         "harness_sha": os.environ.get("X4_HARNESS_SHA", ""),
         "deviations": [
             "Partial run by the user's approval: Stages 0-1 only; every claim `inconclusive`, `exploratory: true`.",
+            "Machine: TheaterPC's RTX 3080 (CUDA, Windows, Git Bash), not the Mac (plan.md amendment 2026-11-29, the user's direction after the first full run took the Mac down at the start of the pilot). The environment moved with it: Python 3.12 and torch 2.10.0 (cu128 on the PC), numpy 2.4.1, scikit-learn 1.9.1, instead of the Mac's Python 3.9 and torch 2.5.1.",
+            "Memory safeguards added before this run (plan.md amendment 2026-11-29): caps from the machine, a preflight estimate, a runtime RSS guard over the process and its loader workers, a CUDA allocator cap, the feature cache read from disk per batch, and finite checks on every recognizer feature and PCA projection. Per-stage peaks are in `env.memory`.",
             "Recordings re-captured with the pinned harness (c9b779a) instead of re-exported from the old local rec/: those were made with an older core (9ee23cb) the pinned harness refuses. Inputs, start state and checks streams are byte-identical to the old recordings', so the emulation is the same and the X3 role table applies.",
-            "DINOv2 hub code pinned at 9c7e3245 (2023-10-27, the commit that added the register backbones), not main: main's code needs Python >= 3.10. `dinov2_vits14_reg` exists there, so no fallback to `dinov2_vits14` was needed.",
+            "DINOv2 hub code pinned at 9c7e3245 (2023-10-27, the commit that added the register backbones), not main: main's code needed Python >= 3.10 on the Mac's first environment. `dinov2_vits14_reg` exists there, so no fallback to `dinov2_vits14` was needed.",
             "The feature cache is stored on the 64x44 patch grid and resampled to 80x56 per batch (bilinear), not stored at 80x56, to fit the planned ~4.5 GB.",
-            "Stage 0 (M0, the probe) and the feature cache ran on MPS inside the GPU slot, not CPU: block matching and DINOv2 at 896x616 are too slow on CPU for the budget.",
+            "Stage 0 (M0, the probe) and the feature cache ran on the GPU inside the slot, not CPU: block matching and DINOv2 at 896x616 are too slow on CPU for the budget.",
             "Warm-up min(1000, 0.1 S) instead of 1,000 steps, and S = floor(15 min / step time over the first %d steps): the pilot is too short for the plan's 1k warm-up." % TR.STEP_PROBE,
             "M0 groups the last clip pair (t-1, t) rather than all 4 samples; the static flag uses all 3 pairs of the clip.",
             "Bootstrap: frame-level percentile intervals implemented here (stats.py) with the plan's strata, resamples and seed; the harness's `stratified_bootstrap_ci` works on per-run scores, not per-frame ratios.",
             "No AUC interval for the probe (millions of patches; reported with n only), and no figures.",
         ],
+        "memory": memory,
         "reproduce": [
             "```",
-            "GTH_HARNESS=<harness checkout at c9b779a> GTH_ROM_DIR=~/roms ./run.sh",
+            "# TheaterPC, Git Bash, in a clone of this commit:",
+            "UV=/d/research/tools/bin/uv.exe PYTHON_BASE=\"$(cat /d/research/tools/python312.txt)\" UV_CACHE_DIR=D:/research/nitrogen/cache/uv \\",
+            "  GTH_HARNESS=/d/research/gth GTH_ROM_DIR=D:/research/roms ./run.sh",
             "```",
             "",
-            "Needs the Mac GPU (MPS) and the user's gunbird and s1945 ROMs. Expected wall clock about %.0f min (this run), plus captures, export and the venv on a fresh clone." % (wall / 60),
+            "Needs CUDA (the full run refuses to start without it) and the user's gunbird and s1945 ROMs (or the four masked shards copied into runs/%s/shards/). Expected wall clock about %.0f min (this run), plus captures, export and the venv on a fresh clone." % (EXP_ID, wall / 60),
             "",
             "Tolerances (plan.md, unchanged):",
             "",
         ] + ["- tolerance " + t for t in extra_tol()] + [
             "",
-            "None of these metrics is produced by a partial run (they need Stage 2); the reproduction of this partial run compares the pilot numbers only informally, since MPS training is not bit-deterministic.",
+            "None of these metrics is produced by a partial run (they need Stage 2); the reproduction of this partial run compares the pilot numbers only informally, since CUDA training is not bit-deterministic.",
         ],
         "notes": [
             "B-full@K192 (Stage 2) with learned first-frame slot init may be undefined: learned initial slots are a fixed set of K=128 vectors, so raising K to 192 at test time has no init for the extra 64 slots (didolkar2025transfer#C16). Stage 2's re-plan has to pick sampled init or another remedy.",
@@ -514,23 +632,23 @@ def main():
             "The plan's \"papers the KB doesn't have\" list is stale: all 11 papers are in the KB now; see trajectory-review §1.1 for the claim ids (fan2024adaptive, didolkar2025transfer#C12/#C16, zadaianchuk2023videosaur#C5/#C6/#C11/#C15/#C19, elsayed2022savi#C4, jiang2020scalor#C2/#C3, crawford2019spatially#C1/#C3, choudhury2022guess#C6, yang2021grouping#C4, darcet2024registers#C2/#C13, oquab2024dinov2#C6, kipf2022conditional#C15).",
         ],
     }
+    out_dir = work if smoke else EXP
+    res = write_results(out_dir, metrics, g1, extra, check_lines, wall, device, smoke, memory)
+    write_md(out_dir, res, tables, extra, check_lines, g1)
     if smoke:
-        res = write_results(work, metrics, g1, extra, check_lines, wall, device, smoke)
-        write_md(work, res, tables, extra, check_lines, g1)
-        log("smoke: done in %.1f s, results under %s" % (wall, work))
-        return
-    res = write_results(EXP, metrics, g1, extra, check_lines, wall, device, smoke)
-    write_md(EXP, res, tables, extra, check_lines, g1)
-    log("done in %.0f s; G1 %s" % (wall, "passed" if g1 else "failed"))
+        log("smoke: done in %.1f s, peak RSS %.2f GB, results under %s" % (wall, guard.overall_peak / MG.GB, work))
+    else:
+        log("done in %.0f s; G1 %s" % (wall, "passed" if g1 else "failed"))
+    return 0
 
 
 def extra_tol():
     out = []
-    for line in open(os.path.join(EXP, "plan.md")):
+    for line in open(os.path.join(EXP, "plan.md"), encoding="utf-8"):
         if line.startswith("- tolerance "):
             out.append(line[len("- tolerance ") :].strip())
     return out
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
