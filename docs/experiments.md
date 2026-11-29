@@ -403,22 +403,34 @@ experiments and caches under `D:\research\`. `2026-11-25-adaworld-shmup-latents`
   Copy `results.json`, `results.md`, `figures/` and `eval/` back to the worktree and check
   `inputs` against HEAD before committing. The reproduction clones the same bundle into a fresh
   `repro-<sha7>` with an empty `runs/`.
-- **Exit codes and waiting.** Over `ssh theaterpc` into Git Bash, `echo RUN_EXIT=\$?` inside
-  the cmd-quoted command string printed a literal `$?`: don't rely on `$` surviving the cmd
-  quoting. Have the remote command write its exit code to a file and wait by polling that
+- **Commands, exit codes and waiting.** cmd.exe splits the arguments of an `ssh theaterpc`
+  command on `,` and `;`: quote them, or put the command in a script file. Into Git Bash,
+  `echo RUN_EXIT=\$?` inside the cmd-quoted command string printed a literal `$?`: don't rely
+  on `$` surviving the cmd quoting. Have the remote command write its exit code to a file and wait by polling that
   file, not the log: the log is buffered, and `dir` showed it at 0 bytes while the run was
   going.
-- **Text encoding.** Windows Python defaults text IO to cp1252, and `-I` ignores `PYTHONUTF8`:
+- **Text and `-I`.** Windows Python defaults text IO to cp1252, and `-I` ignores `PYTHONUTF8`:
   run Python with `-X utf8` and open text files with `encoding="utf-8"` (Reproducibility,
-  "Portable `run.sh`").
+  "Portable `run.sh`"). The default newline writes CRLF: open output files with
+  `newline="\n"` too. `-I` ignores `PYTHONHASHSEED` as well, so `hash()` of a string changes
+  between runs: seed from a stable hash in code (`zlib.crc32`, `hashlib`), or don't use `-I`
+  there.
+- **Processes.** Windows multiprocessing starts workers with spawn, which re-imports the entry
+  module: an entry point that starts DataLoader workers or a Pool needs an
+  `if __name__ == "__main__":` guard. The non-admin user can't list other users' processes
+  (`tasklist`, `Get-Process`), so measure peak RSS in the run itself, e.g. psutil sampled by
+  the run.
 - **Checkouts.** Git for Windows has git-lfs, which smudges LFS pointers whenever files are
   checked out, a clone's checkout included: set `GIT_LFS_SKIP_SMUDGE=1` on clone and checkout
   for a repo whose LFS objects aren't wanted. Clone with `core.autocrlf=false`
-  (`lib/gthbaselines/README.md`, "Windows and CUDA").
+  (`lib/gthbaselines/README.md`, "Windows and CUDA"). Build repo-relative paths for git from
+  `git rev-parse --show-prefix`, not from the Windows cwd.
 - **uv.** Build venvs from an existing CPython with `python -m venv` (uv's own Python install
   needs a junction a non-admin can't make) and install with uv. A `uv --offline` resolve, to see
   whether the cache already holds CUDA torch, fails when any dependency (sympy, say) isn't
-  cached; its output still says whether `torch+cu128` itself is.
+  cached; its output still says whether `torch+cu128` itself is. The cache lacked even small wheels
+  (psutil, zstandard): check that every wheel is cached before relying on `--offline`, and
+  drop `--quiet` on installs so the log shows what was downloaded.
 - **PowerShell 5.1** (Windows' own, for `.ps1` scripts and commands outside Git Bash): `H` is
   an alias of `Get-History`; an unquoted `a,b` is an array; a bare `--` passed through a
   function is dropped (quote it, `'--'`); and a native command's non-zero exit doesn't stop a
@@ -430,6 +442,12 @@ experiments and caches under `D:\research\`. `2026-11-25-adaworld-shmup-latents`
 
 - The run is held to the plan's budget. At **2×** the wall clock or the downloads, stop and
   report what was spent and what's left; raising the budget is the user's call.
+- Budgeted step counts come from the steady-state step time, measured after start-up (CUDA
+  init, the first loader batches), never from the first steps: X4a's pilot, sized from its
+  first steps, used only half its budget.
+- A gated pilot logs a cheap collapse or failure signal during training (for slot models: the
+  top slot's share and the number of distinct argmax slots) and saves its checkpoint, so a
+  failed gate is diagnosed from the run rather than inferred.
 - The user also approves, before it happens: GPU use when the plan says `gpu: no`, and
   downloads over 1 GB in total.
 - The Mac has one GPU, shared with the other repos' work. A step that uses it waits for the
