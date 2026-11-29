@@ -117,6 +117,54 @@ class Page:
         out.append(self.gloss(text[pos:], matcher, seen))
         return "".join(out)
 
+    # Primers ---------------------------------------------------------------------------
+
+    def primer_blocks(self, primer):
+        """[(kind, text)] of a primer's prose: kind is "h" for a `##` heading, "li" for a list
+        item (indented lines continue it), "p" for a paragraph. The title heading, HTML comments
+        and the written-against block are left out."""
+        end = (primer.basis_lines[0] - 1) if primer.basis_lines else len(primer.lines)
+        blocks, comment = [], False
+        for raw in primer.lines[primer.fm.end:end]:
+            text = raw.strip()
+            if comment or text.startswith("<!--"):
+                comment = "-->" not in text
+                continue
+            if not text or text.startswith("# "):
+                blocks.append(None)
+            elif text.startswith("#"):
+                blocks.append(("h", text.lstrip("#").strip()))
+            elif text.startswith("- "):
+                blocks.append(("li", text[2:]))
+            elif blocks and blocks[-1] is not None and (raw[:1] == " " or blocks[-1][0] == "p"):
+                blocks[-1] = (blocks[-1][0], blocks[-1][1] + " " + text)
+            else:
+                blocks.append(("p", text))
+        return [b for b in blocks if b is not None]
+
+    def primer_html(self, primer):
+        """The primer as a collapsed block under its area's heading."""
+        matcher, seen = self.matcher(), set()
+        out, items = [], []
+
+        def flush():
+            if items:
+                out.append("<ul>%s</ul>" % "".join("<li>%s</li>" % i for i in items))
+                del items[:]
+
+        for kind, text in self.primer_blocks(primer):
+            if kind == "li":
+                items.append(self.inline(text, matcher, seen))
+                continue
+            flush()
+            tag = "h3" if kind == "h" else "p"
+            out.append("<%s>%s</%s>" % (tag, self.inline(text, matcher, seen), tag))
+        flush()
+        title = primer.title or primer.id
+        return ('<details class="primer" id="primer-%s"><summary><span class="title">%s</span>'
+                '<span class="sub">The area in plain language; read it first.</span></summary>'
+                '<div class="body">%s</div></details>' % (esc(primer.id), esc(title), "".join(out)))
+
     # Papers ----------------------------------------------------------------------------
 
     def groups(self):
@@ -266,8 +314,10 @@ class Page:
 
         groups = []
         for slug, name, notes in self.groups():
-            groups.append('<section class="group" data-group="%s"><h2>%s <span class="count" data-total="%d">%d</span></h2>%s</section>' % (
-                esc(slug), esc(name), len(notes), len(notes), "".join(self.paper_html(n) for n in notes)))
+            primer = self.repo.primers.get(slug) if slug else None
+            groups.append('<section class="group" data-group="%s"><h2>%s <span class="count" data-total="%d">%d</span></h2>%s%s</section>' % (
+                esc(slug), esc(name), len(notes), len(notes), self.primer_html(primer) if primer else "",
+                "".join(self.paper_html(n) for n in notes)))
         exps = [self.experiment_html(e) for e in sorted(self.repo.experiments)]
         return TEMPLATE % {
             "css": CSS,
@@ -338,6 +388,9 @@ border-radius:6px;padding:6px 8px;min-width:0}
 .check{display:flex;align-items:center;gap:6px}
 details.paper{border:1px solid var(--line);border-radius:8px;margin:6px 0;background:var(--card)}
 details.paper[hidden]{display:none}
+details.primer{border:1px solid var(--line);border-left:3px solid var(--link);border-radius:8px;margin:6px 0}
+details.primer h3{font-size:1em;margin:.8em 0 .2em}
+details.primer ul{margin:.2em 0;padding-left:1.1em}
 summary{cursor:pointer;padding:8px 10px}
 summary .title{display:block;font-weight:600}
 summary .sub{display:block;font-size:.85em}
@@ -419,7 +472,7 @@ function showGloss(t){
   gloss.style.top=(r.bottom+window.scrollY+4)+'px';
 }
 document.addEventListener('keydown',function(e){if(e.key==='Escape')hideGloss();});
-papers.forEach(function(p){p.addEventListener('toggle',function(){if(!p.open&&glossFor&&p.contains(glossFor))hideGloss();});});
+Array.prototype.forEach.call(document.querySelectorAll('details.paper,details.primer'),function(p){p.addEventListener('toggle',function(){if(!p.open&&glossFor&&p.contains(glossFor))hideGloss();});});
 document.addEventListener('click',function(e){
   var g=e.target.closest('abbr[title]');
   if(g){e.preventDefault();showGloss(g);return;}

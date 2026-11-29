@@ -395,7 +395,8 @@ on (`[[id#C2]]`), and the notes stay the source of truth.
   those items, then stamp. A reader or experimenter whose change makes a primer stale says so in
   its report rather than rewriting the primer, unless its brief covers that.
 
-`kb.py check` errors on a bad file name or frontmatter, broken links and a missing or malformed
+`kb.py browse` shows the primer, collapsed, at the top of its area's group. `kb.py check` errors
+on a bad file name or frontmatter, broken links and a missing or malformed
 block. `kb.py search` and `kb.py show`'s backlinks include primers (a primer's id in search
 output is its area slug).
 
@@ -563,7 +564,8 @@ where `GIT_DIR` and friends may be set. Commands:
   notes, topics, primers and experiment plans), without the body.
 - `kb.py browse --out <file>`: writes the KB as one self-contained HTML page for reading on a
   phone (inline CSS and script, nothing loaded from the network; the only URLs are the notes'
-  `url` links): papers grouped by `area` with counts, filters by area (optionally matching
+  `url` links): papers grouped by `area` with counts, each area's primer (if any) first as a
+  collapsed block (its title heading, HTML comments and written-against block left out), filters by area (optionally matching
   `area2`), tag and status, a search over id, title, TL;DR, tags and claim text, and each paper
   expandable to its TL;DR, claims (with assumption ids and the experiments testing them),
   assumptions and Related links, which jump within the page; then the experiments with their

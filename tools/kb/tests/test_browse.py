@@ -106,6 +106,42 @@ class BrowseTest(RepoTest):
         for marker in ("<link", "<iframe", "<img", "@import", "url(", " src="):
             self.assertLacks(marker, page)
 
+    def test_primer_under_its_area(self):
+        self.write("kb/primers/graphics.md", """---
+id: graphics
+title: "Graphics: a primer"
+updated: 2026-01-05
+---
+
+# Graphics: a primer
+
+<!-- A note to the author,
+over two lines. -->
+
+## Key ideas
+
+Grids make sampling
+fast ([[example2000jittered#C1]]) with `cells`.
+
+- First point, wrapped
+  onto a second line.
+- Second <point>.
+""")
+        self.assertEqual(cli.main(["stamp", "graphics"], root=self.root, out=io.StringIO()), 0)
+        page = self.browse()
+        group = page.split('data-group="graphics"', 1)[1].split("</section>", 1)[0]
+        primer = group.split('<details class="primer" id="primer-graphics">', 1)[1].split("</details>", 1)[0]
+        self.assertLess(group.index("primer-graphics"), group.index('class="paper"'))
+        self.assertIn('<span class="title">Graphics: a primer</span>', primer)
+        self.assertIn("<h3>Key ideas</h3><p>Grids make sampling fast (<a href=\"#c-example2000jittered-C1\">"
+                      "example2000jittered#C1</a>) with <code>cells</code>.</p>", primer)
+        self.assertIn("<ul><li>First point, wrapped onto a second line.</li><li>Second &lt;point&gt;.</li></ul>",
+                      primer)
+        for absent in ("note to the author", "written-against", "# Graphics"):
+            self.assertNotIn(absent, primer)
+        # Areas without a primer render no block.
+        self.assertEqual(page.count('<details class="primer"'), 1)
+
     def test_out_is_required(self):
         with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as e:
             cli.main(["browse"], root=self.root, out=io.StringIO())
