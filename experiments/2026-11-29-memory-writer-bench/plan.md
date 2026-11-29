@@ -1,17 +1,17 @@
 ---
 id: 2026-11-29-memory-writer-bench
-title: Memory-writer benchmark (D6) - can a local LLM write a per-cluster affordance table from attempt summaries, with a Claude escalation ladder
+title: Memory-writer benchmark (D6) - can a local LLM write a per-cluster affordance table from attempt summaries (local arm; Claude escalation on hold)
 claims: [shinn2023reflexion#C1, shinn2023reflexion#C6, zhao2024expel#C8, tan2025cradle#C4]
 assumptions: [shinn2023reflexion#A1, shinn2023reflexion#A2, shinn2023reflexion#A3, shinn2023reflexion#A4, shinn2023reflexion#A5, shinn2023reflexion#A8, zhao2024expel#A1, zhao2024expel#A3, zhao2024expel#A4, zhao2024expel#A5, zhao2024expel#A7, tan2025cradle#A1, tan2025cradle#A2, tan2025cradle#A3, tan2025cradle#A4, tan2025cradle#A6]
-status: proposed
+status: approved
 gpu: yes
-budget_wall_min: 2960
+budget_wall_min: 2705
 budget_downloads_mb: 30520
 ci_smoke: true
-approved:
+approved: zyoussef 2026-11-29
 ---
 
-# Memory-writer benchmark (D6) - can a local LLM write a per-cluster affordance table from attempt summaries, with a Claude escalation ladder
+# Memory-writer benchmark (D6) - can a local LLM write a per-cluster affordance table from attempt summaries (local arm; Claude escalation on hold)
 
 D6 asks which model should write X17's text memory: after each attempt at a game, the writer
 reads what the agent observed and edits a per-cluster affordance table (does contact kill, can
@@ -21,19 +21,19 @@ writer gets the text an X17 agent would have after N attempts, and its table is 
 an oracle table built from RAM events that the writer never sees. A second part scores X18
 prompt -> table-edit fidelity. The table schema is v0, the one X16 starts from.
 
-**Escalation ladder (user decision 2026-11-29, D6-E changed).** The user, verbatim: "start with
-Qwen, and then only try haiku if necessary, (then sonnet, etc)". So:
-1. **L** (Qwen3.6-35B-A3B on TheaterPC, fallback Qwen3.5-9B) is the primary arm and always
-   runs, with the baselines **C** (counting heuristic) and **E** (evidence ceiling) and the
-   oracle **O** for evaluation.
-2. **H** (`claude-haiku-5-5`) runs only if L fails the pre-registered rule below.
-3. **S5** (`claude-sonnet-5-5`) runs only if H also fails.
-4. **O5** (`claude-opus-5-5`) runs only if S5 also fails.
-5. If O5 fails too, the inputs or the schema are the problem, not the model: stop, and feed X16.
+**Arms in this run.** **L** (Qwen3.6-35B-A3B on TheaterPC, fallback Qwen3.5-9B) is the only
+writer model, with its ablations Lh, Lx and Lv, the baselines **C** (counting heuristic) and
+**E** (evidence ceiling), and the oracle **O** for evaluation. No Claude model runs and no API
+money is spent. The claims are judged on L alone (below).
 
-Each rung runs only if the one before it fails. No API arm runs in the pilot, and none runs at
-all unless L fails. The first rung that passes is the D6 answer for X17. The claims are judged
-on L alone (below), so their verdicts don't depend on how far the ladder climbs.
+**Follow-up (on hold, user decision after L).** The user's ladder, verbatim: "start with Qwen,
+and then only try haiku if necessary, (then sonnet, etc)", and, at approval (2026-11-29): "For
+D6 - lets put the Haiku + later tests on hold until we see the Qwen results". So the Claude
+rungs (H `claude-haiku-5-5`, then S5 `claude-sonnet-5-5`, then O5 `claude-opus-5-5`, each only
+if the one before it fails the rule below) are out of this run. After the L results, the
+supervisor brings them and the rule's outcome to the user, who decides whether H runs; that
+escalation (D6 plan task W10), the Console API key (D6-C) and the Claude client would be a
+separate plan with its own caps.
 
 Scope: tier S (synthetic) and tier R0 (real Psikyo rollouts, sprite-group vocabulary). The R1
 rerun on X4a's clusters (plus gunhed) is a separate experiment plan once X4a's atlas exists
@@ -100,8 +100,8 @@ settles on), on tier **R0**, name withheld, unless a line says otherwise. Metric
 - tolerance vlm_loc_recall: 0.08
 
 **D6 decision rule (pre-registered "not good enough" rule; frozen on approval).** It decides
-the ladder, not a claim. A rung (L, then H, S5, O5) **passes** when all five hold, computed on
-R0, name withheld, after 8 attempts (tier S is diagnostic only):
+whether L is good enough to be the D6 answer for X17, not a claim. An arm **passes** when all
+five hold, computed on R0, name withheld, after 8 attempts (tier S is diagnostic only):
 1. `f1_at8_<arm>` >= max(0.75 x `f1_at8_e`, `f1_at8_c` + 0.10), where `e` is the evidence
    ceiling and `c` the counting heuristic.
 2. `deadly_recall_<arm>` >= 0.85 and `false_harmless_<arm>` <= 0.10: exposure-weighted recall
@@ -112,13 +112,11 @@ R0, name withheld, after 8 attempts (tier S is diagnostic only):
    `x18_no_collateral_<arm>` >= 0.95.
 5. `schema_valid_<arm>` >= 0.98 of calls valid after at most one retry.
 
-If L passes, L is the D6 answer and no API arm runs. If L fails, H runs; and so on up the
-ladder as above. A known-vs-unknown gap (s1945 and gunbird against tier S) larger than 0.15 F1
-is reported as prior leakage, not as a reason to escalate. A rung whose cost cap stops it
-before it finishes gives the rule no answer for that rung: the run stops and goes back to the
-user rather than raising the cap or skipping the rung.
+If L passes, L is the D6 answer. If L fails, the result goes to the user, who decides on the
+follow-up above. A known-vs-unknown gap (s1945 and gunbird against tier S) larger than 0.15 F1
+is reported as prior leakage, not as a failure of the writer.
 
-Reproduction tolerances for the rule's L metrics (so a rerun reproduces the ladder decision
+Reproduction tolerances for the rule's L metrics (so a rerun reproduces the rule's outcome
 too; the claim verdicts and the rule's L outcome must both be the same):
 - tolerance f1_at8_l: 0.05
 - tolerance f1_at8_c: 0
@@ -145,15 +143,10 @@ rollout seeds and the harness commit, hence tolerance 0.
 | Lh | as L | no table in the prompt: the raw summaries of attempts 1..k, and the writer outputs the full table at each k | full run, R0 name withheld only (C6) |
 | Lx | as L | attempt 1 only, with the other game's insights (the `insights` field of the paired source history's attempt-8 output) in the prompt | full run, R0 name withheld only (C8) |
 | Lv | the L model with its vision projector | frames, no text descriptors (C4 probe) | full run, 200 frames |
-| H | `claude-haiku-5-5` | adaptive thinking at the default effort (medium), structured outputs (`output_config.format`, the same JSON schema), Message Batches API, cached system prompt | only if L fails the rule |
-| S5 | `claude-sonnet-5-5` | as H, effort set to medium explicitly (its default is high) | only if H fails |
-| O5 | `claude-opus-5-5` | as H, effort medium | only if S5 fails |
 
-Thinking tokens count as output and are recorded per call. L against a Claude rung compares
-the configurations a user would actually run, not equal thinking budgets (Claude 5.5 thinking
-can't be turned off); `results.md` reports F1 against thinking tokens per arm. If the pilot
-shows L truncating at the thinking budget on more than 10% of calls, that is reported; the
-budget isn't changed after approval.
+Thinking tokens count as output and are recorded per call; `results.md` reports F1 against
+thinking tokens. If the pilot shows L truncating at the thinking budget on more than 10% of
+calls, that is reported; the budget isn't changed after approval.
 
 ### Writer input and output (text only; never RAM)
 
@@ -248,55 +241,24 @@ per frame, same sampling seed scheme.
   GPU for the whole run, and `results.md` says so. Speeds are steady-state, measured after the
   model load and the first calls.
 - **Full run:** S, R0 (both name conditions), zero-attempt probes, X18, Lh, Lx, Lv; then the
-  rule on L. **Ladder:** if L fails, the experimenter reports to the supervisor (the user then
-  creates the Console key, D6-C a, needed only from here on), and H runs: pilot subset first
-  (cost per call against the estimate below: stop at 2x), then the R0 stage, S and X18 as for
-  L. If H fails, S5 runs on R0, X18 and the R0 probes (S skipped: the rule doesn't use it), pilot
-  subset first; then O5 the same way if S5 fails. Approval of this plan covers every rung and
-  its cap; the experimenter tells the supervisor when each rung starts and ends.
+  rule on L. The run ends there whatever the rule's outcome; the experimenter reports it, and
+  any Claude rung is the user's later decision (Follow-up, above).
 - **Repetitions and seeds:** S 1 repeat; R0 and Lh/Lx 2 sampling repeats; X18 3; probes 2.
   llama-server `seed` per request = `zlib.crc32(call key) + repeat` (stable across runs; not
-  `hash()`); Claude calls have no seed, so their repeats are independent samples. S generator
+  `hash()`). S generator
   seeds 0-47; rollout seeds as above; bootstrap seed 20261129; frame sampling seed 7. All seeds
   go into `results.json`.
 
-### Claude client, caps and what leaves the machine (D6-C a, D6-D a)
+### What leaves the machine (D6-D a)
 
-- **Billing:** an API key from the Console org linked to the Max plan (its monthly API credit is
-  spent first; requests stop when it runs out), created and stored by the user (macOS Keychain
-  or an env file outside every repo), read by `src/clients/claude.py` and never logged. Signed-in
-  `claude -p` isn't used.
-- **Prices** (Anthropic first-party, per million tokens, from the price table cached
-  2026-11-03 in Claude Code's `claude-api` skill; `src/clients/prices.py` carries it with that
-  date, and the experimenter rechecks it against the live pricing page before the first API
-  rung, recording any change in `results.md`):
-
-  | Model | Input | Output | Batch API |
-  |---|---|---|---|
-  | `claude-haiku-5-5` | $0.10 (prompts <= 100K tokens) | $0.50 | 50% off both |
-  | `claude-sonnet-5-5` | $2.00 (cache read $0.10) | $10.00 | 50% off both |
-  | `claude-opus-5-5` | $4.00 (cache read $0.20) | $20.00 | 50% off both |
-
-- **Per-rung caps (conditional: a rung spends nothing unless the rung below it failed).** The
-  client keeps a cost ledger per call (tokens x the price table) and refuses any request that
-  would take the rung past its cap:
-
-  | Rung | Calls | Expected cost (run) | Hard cap (run) | Reproduction spot check (cap) |
-  |---|---|---|---|---|
-  | H | ~1,300 (S, R0, probes, X18; pilot subset first) | ~$1 | $5 | $1 |
-  | S5 | ~750 (R0, R0 probes, X18; pilot subset first) | ~$9 | $25 | $3 |
-  | O5 | ~750 (as S5) | ~$18 | $45 | $5 |
-
-  Worst case, every rung plus its spot check at the cap: $84, inside the $100 monthly credit.
-  Expected worst case (every rung runs): about $30.
-- **What leaves the machine.** To Anthropic (H, S5, O5 only): text summaries of R0 (cluster
-  ids, numeric descriptors, event counts and times; the game name only in the name-shown
-  condition) and tier S. No frames, crops, RAM or ROM bytes. Every payload is logged: the full
-  request body under `runs/2026-11-29-memory-writer-bench/payloads/<arm>/` and a line per call
-  (sha256, bytes, tokens, cost) in the ledger; `results.json` gets the per-arm totals (calls,
-  bytes, tokens, dollars). To TheaterPC (L, Lh, Lx, Lv): the same text, and the probe frames
-  for Lv, over `ssh -L 8080:127.0.0.1:8080 theaterpc` inside the LAN; the server binds
-  127.0.0.1 only.
+- **Nothing goes to Anthropic or any other API in this run** (the Claude rungs are on hold).
+- **To TheaterPC** (L, Lh, Lx, Lv): text summaries of R0 (cluster ids, numeric descriptors,
+  event counts and times; the game name only in the name-shown condition) and tier S, and the
+  probe frames for Lv, over `ssh -L 8080:127.0.0.1:8080 theaterpc` inside the LAN; the server
+  binds 127.0.0.1 only. No RAM or ROM bytes. Every payload is logged: the full request body
+  under `runs/2026-11-29-memory-writer-bench/payloads/<arm>/` and a line per call (sha256,
+  bytes, tokens) in the call ledger; `results.json` gets the per-arm totals (calls, bytes,
+  tokens).
 - **Fair use and the public repo.** Recordings, shards, summaries, oracle tables, frames and
   model outputs on R0 stay in `runs/2026-11-29-memory-writer-bench/` (git-ignored) on the Mac
   and under `D:\research\llm\` on the PC. The repo gets the plan, the code, tier S data and
@@ -340,10 +302,9 @@ community conversions aren't used. On the Mac: the pinned venv (~60 MB).
 (tier S generator and attempt simulator), `src/rollouts/` (scripted and random policies),
 `src/extract/` (summaries and the oracle from recordings; the vocabulary is pluggable: sprite
 groups now, X4a clusters for the R1 plan), `src/score/` (F1, deadly recall, false-harmless,
-learning curve with bootstrap, C, E, X18 scoring, the rule), `src/clients/` (`claude.py`:
-Messages and Batch APIs through the pinned `anthropic` package, structured outputs, cached
-system prompt, effort, cost ledger and caps, payload log; `local.py`: llama-server's
-OpenAI-compatible endpoint with the schema, timeouts and tok/s logging; `prices.py`),
+learning curve with bootstrap, C, E, X18 scoring, the rule), `src/clients/` (`local.py`:
+llama-server's OpenAI-compatible endpoint with the schema, timeouts, tok/s logging, the call
+ledger and payload log),
 `src/prompt.py` (shared prompt, name shown/withheld switch), `src/x18/`, `src/checks/`.
 
 ### Correctness checks (`src/checks/`, run first by `run.sh` and `run.sh --smoke`)
@@ -359,9 +320,9 @@ OpenAI-compatible endpoint with the schema, timeouts and tok/s logging; `prices.
   a kill with a score delta, a pickup).
 - `check_guard`: R-tier writes under `experiments/` are refused; the committed-results grep
   finds a planted real-game cluster table.
-- `check_clients_stub`: both clients against recorded responses (no network): schema
-  validation and the one retry, cost ledger arithmetic, the cap refusal, the payload log
-  writing one entry per call.
+- `check_clients_stub`: the local client against recorded responses (no network): schema
+  validation and the one retry, the call ledger arithmetic, the payload log writing one entry
+  per call.
 - Load check (full run only, not in `src/checks/`): once the server is up, a canned tier S game
   in which every cluster has 5 decisive events must give L `f1` >= 0.9, and the server must
   report the expected model file; the run stops otherwise. This is a sanity gate on the
@@ -390,8 +351,7 @@ under `runs/2026-11-29-memory-writer-bench/smoke/`.
 - #A3 (single-attempt evaluation): met, Lx is scored at attempt 1.
 - #A4 (insights fit the context): met, at most 5 short insights.
 - #A5 (a strong closed LLM extracts the insights): broken on purpose: L writes them, since the
-  claims are judged on the local arm; if the ladder reaches a Claude rung, its Lx-equivalent
-  isn't run (cost), and `results.md` notes the gap.
+  claims are judged on the local arm, and no Claude arm runs in this plan.
 - #A7 (shared knowledge, few target examples): shared knowledge met (same developer, genre and
   vertical-scroller conventions); the target few-shot variant isn't run (the no-demonstration
   number is the one tested).
@@ -433,22 +393,16 @@ growing histories add ~2M). Pilot: ~120 calls, ~0.2M out, ~0.6M prefill.
 | L full: prefill 7.6M / 600 tok/s | 211 | 211 |
 | R0 rollouts on the Mac (96 episodes, 4 jobs) and extraction | 75 | 75 |
 | Checks, smoke, scoring, bootstrap | 15 | 15 |
-| **Unconditional subtotal** | **1,356** | **1,264** |
-| Ladder, conditional: up to 3 rungs x (pilot subset 15 + Batch API turnaround ~60) | 225 | - |
-| Ladder, conditional: reproduction spot check (highest rung, pilot subset) | - | 30 |
-| **Share** | **1,581** | **1,294** |
+| **Share** | **1,356** | **1,264** |
 
-`budget_wall_min` 2,960 = 1,581 + 1,294 rounded up with 85 minutes of slack, about 2% (the
-rung turnaround is the least certain item). The planner's ~1,500 covered the run alone with H
-in every stage; the new ladder moves the API arms behind L, and this plan adds Lh, Lx and Lv
-(~280 minutes of L time) to test C6, C8 and C4, and counts the reproduction. With the fallback
-9B model, L's time roughly halves.
+`budget_wall_min` 2,705 = 1,356 + 1,264 plus 85 minutes of slack, about 3%. The proposal's
+2,960 also held 255 minutes for the conditional Claude rungs (225 run, 30 reproduction), which
+came out at approval. The planner's ~1,500 covered the run alone with H in every stage; this
+plan adds Lh, Lx and Lv (~280 minutes of L time) to test C6, C8 and C4, and counts the
+reproduction. With the fallback 9B model, L's time roughly halves.
 
-**Reproduction scope.** The supervisor's reproduction reruns everything unconditional (L, C,
-E, O, Lh, Lx, Lv, from a fresh clone with an empty `runs/`, rollouts included) and, if the
-ladder climbed, only the highest rung that ran, on its pilot subset, as a spot check of the
-recorded rung metrics (API outputs aren't seedable, and a full rerun of every rung would
-double the API spend). The ladder's lower rungs aren't rerun.
+**Reproduction scope.** The supervisor's reproduction reruns everything (L, C, E, O, Lh, Lx,
+Lv) from a fresh clone with an empty `runs/`, rollouts included.
 
 **Downloads** (MB):
 
@@ -459,17 +413,16 @@ double the API spend). The ladder's lower rungs aren't rerun.
 | Qwen3.5-9B Q4_K_M, the fallback (PC, up front per D6-A b) | 6,200 | 0 |
 | Qwen3.6-35B-A3B mmproj (PC, C4 probe) | 900 | 0 |
 | Qwen3.5-9B mmproj (PC, only if the fallback triggers) | 600 | 0 |
-| Mac venv (anthropic, httpx, numpy, hypothesis, pillow, psutil, jsonschema) | 60 | 60 |
+| Mac venv (httpx, numpy, hypothesis, pillow, psutil, jsonschema) | 60 | 60 |
 | **Total** | **30,460** | **60** |
 
 `budget_downloads_mb` 30,520. The user approved ~29 GB for D6-A b (2026-11-29); the two
 vision projectors (~1.5 GB, of which ~0.6 GB only with the fallback) are beyond that and need
-the user's OK with this plan. Without them, C4 is dropped from `claims` and the total is
+the user's OK with this plan, given at approval (2026-11-29, 30.5 GB in all). Without them, C4 is dropped from `claims` and the total is
 28,960. The weights live outside the checkout, so the reproduction downloads only the venv.
 
 **GPU:** `gpu: yes` for the TheaterPC RTX 3080 (llama-server); the run asks the supervisor for
 the PC GPU slot before the first L step and releases it after. Nothing uses the Mac GPU.
 
-**API dollars:** conditional, per rung, as in Method ("Per-rung caps"): $0 unless L fails;
-caps $5 (H), $25 (S5), $45 (O5) for the run and $1 / $3 / $5 for the reproduction's spot
-check; $84 at most if every rung runs to its cap.
+
+**API dollars:** none; $0 (the Claude rungs are on hold, Follow-up above).

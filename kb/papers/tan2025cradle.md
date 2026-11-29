@@ -145,5 +145,5 @@ Loop (Fig. 4, p. 6; Sec. 3, pp. 5-8; App. A, pp. 21-23):
 ## Experiments
 
 <!-- kb:begin experiments -->
-- [2026-11-29-memory-writer-bench](../../experiments/2026-11-29-memory-writer-bench/plan.md) (proposed): tests C4
+- [2026-11-29-memory-writer-bench](../../experiments/2026-11-29-memory-writer-bench/plan.md) (approved): tests C4
 <!-- kb:end experiments -->
