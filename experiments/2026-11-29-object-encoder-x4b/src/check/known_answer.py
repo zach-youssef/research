@@ -1,10 +1,13 @@
-"""Stage B check 3 (plan.md, "Stage B: implementation checks"): a known-answer test.
+"""Stage B's B2 (plan.md, "Stage B: implementation checks"): the bug check's known-answer test,
+now on X4b's code.
 
-Trains X4a's encoder + Slot Attention + MLP broadcast decoder (no predictor, single frames,
+Trains the encoder + Slot Attention + MLP broadcast decoder (no predictor, single frames,
 pixel reconstruction only) on synthetic sprites: 2-4 flat-coloured squares and discs on black,
 64x64, a setting Slot Attention is known to separate. The decoder works on the stride-4 grid
-(16x16 positions) as in X4a. `--impl x4a` uses X4a's SlotAttention and its learned per-slot
-init; `--impl ref` uses the reference (refsa.py) with the shared Gaussian init (mu, sigma).
+(16x16 positions) as in X4a. `--impl x4a` is X4a's path (X4b's SlotAttention, the position table
+and the learned per-slot init); `--impl r1` is the R1 recipe (the Fourier position code and, per
+the approved D2 a, the same learned per-slot init); `--impl ref` uses the reference (refsa.py)
+with the shared Gaussian init (mu, sigma), as in the bug check.
 
 Every --eval-every steps, on 256 fixed held-out images: FG-ARI of the alpha argmax against
 the true masks at the cell centres (foreground cells only), object recall (share of objects
@@ -26,10 +29,10 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.normpath(os.path.join(HERE, "..", "..", "..", "2026-11-28-object-encoder", "src")))
+sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 
-import model as M  # noqa: E402  (X4a)
+import model as M  # noqa: E402  (X4b)
 import refsa as R  # noqa: E402
 
 SIZE = 64
@@ -77,9 +80,10 @@ class Net(nn.Module):
         self.impl = impl
         self.encoder = M.Encoder(6, dim)
         self.sa = M.SlotAttention(dim)
-        self.decoder = M.Decoder(dim, GRID * GRID, 0, 64, chunk=16)
+        pos = "fourier" if impl == "r1" else "table"
+        self.decoder = M.Decoder(dim, GRID * GRID, 0, 64, chunk=16, pos=pos, grid=(GRID, GRID))
         self.k = k
-        if impl == "x4a":
+        if impl in ("x4a", "r1"):
             self.init = nn.Parameter(torch.randn(k, dim) / math.sqrt(dim))
         else:
             mu, ls = R.locatello_init(dim, torch.Generator().manual_seed(7))
@@ -89,7 +93,7 @@ class Net(nn.Module):
     def forward(self, img):
         b = img.shape[0]
         feats, _ = self.encoder(torch.cat([img, torch.zeros_like(img)], 1))
-        if self.impl == "x4a":
+        if self.impl in ("x4a", "r1"):
             slots, _ = self.sa(feats, self.init[None].expand(b, -1, -1))
             alpha, recon, _ = self.decoder(slots, with_feat=False, use_checkpoint=False)
         else:
@@ -140,7 +144,7 @@ def evaluate(net, img, mask):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--impl", choices=["x4a", "ref"], required=True)
+    ap.add_argument("--impl", choices=["x4a", "r1", "ref"], required=True)
     ap.add_argument("--k", type=int, default=6)
     ap.add_argument("--minutes", type=float, default=10.0)
     ap.add_argument("--max-steps", type=int, default=100000)
@@ -158,13 +162,13 @@ def main():
     ev_img, ev_mask = sprites(256, np.random.default_rng(12345))
     net = Net(a.k, a.impl)
     opt = torch.optim.AdamW(net.parameters(), lr=a.lr)  # as X4a: AdamW, wd 0.01, clip 1.0
-    log = open(a.out, "w")
+    log = open(a.out, "w", encoding="utf-8", newline="\n")
     t0 = time.time()
     step = 0
     hist = []
 
     def emit(**kw):
-        kw.update(step=step, wall_s=round(time.time() - t0, 1), rss_gb=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e9)
+        kw.update(step=step, wall_s=round(time.time() - t0, 1), rss_gb=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (1e9 if sys.platform == "darwin" else 1e6))
         log.write(json.dumps(kw) + "\n")
         log.flush()
         print(json.dumps(kw), flush=True)

@@ -1,0 +1,255 @@
+"""Training X4b's model: one optimisation step with Stage P's switches, the validation
+evaluation, the G1 run on fixed clips, the motion-weight balance, and checkpoints (plan.md,
+"Stage P" and "Stage L").
+
+Switches (`cfg` keys, from main.py's flags):
+- precision: "fp32" (TF32 off for matmuls and cuDNN), "tf32" (both on), "bf16" (autocast to
+  bfloat16 with TF32 on; the slot-attention softmax, the decoder's online softmax and every loss
+  stay in fp32, see model.py);
+- recompute: the decoder's activation checkpointing; dec_chunk: slots per decoder chunk;
+- compile: torch.compile of the model's forward (only where Triton imports);
+- sa_detach: slots detached before the last slot-attention iteration (Stage P, informational);
+- cudnn.benchmark is on for every CUDA setting.
+Validation, collapse metrics and the G1 runs are always fp32 without autocast.
+"""
+
+import contextlib
+import random
+import time
+
+import numpy as np
+import torch
+import torch.nn.functional as F
+
+import ladder
+from model import SlotVideoModel, loss_terms, losses
+from motion import CELL, motion_targets
+from slotstats import KEYS as COLLAPSE_KEYS
+from slotstats import collapse_sums, module_grad_norms
+
+STEP_PROBE = (20, 50)  # median step time over steps 20..49 (after start-up)
+
+
+def set_precision(precision, device):
+    tf = precision in ("tf32", "bf16")
+    torch.backends.cuda.matmul.allow_tf32 = tf
+    torch.backends.cudnn.allow_tf32 = tf
+    if device == "cuda":
+        torch.backends.cudnn.benchmark = True
+
+
+def autocast(precision, device):
+    if precision == "bf16":
+        return torch.autocast(device_type=device, dtype=torch.bfloat16)
+    return contextlib.nullcontext()
+
+
+def build_model(cfg):
+    m = SlotVideoModel(cfg["K"], cfg["grid"], cfg["feat_dim"], dec_hidden=cfg["dec_hidden"], dec_chunk=cfg["dec_chunk"], pos=cfg.get("pos", "table"), init=cfg.get("init", "learned"), feat_in=cfg.get("feat_in", False))
+    m.sa.detach = bool(cfg.get("sa_detach", False))
+    return m
+
+
+def cache_feats(cache, rows, grid, device):
+    """Cached PCA features of the given rows ([B, T'] int) resampled to the decoder grid:
+    [B, T', P, F] fp32."""
+    rows = np.asarray(rows)
+    b, t = rows.shape
+    f = torch.from_numpy(cache.rows(rows.reshape(-1))).to(device).float()  # [B T', gh, gw, F]
+    f = F.interpolate(f.permute(0, 3, 1, 2), size=grid, mode="bilinear", align_corners=False)
+    return f.flatten(2).transpose(1, 2).reshape(b, t, grid[0] * grid[1], -1)
+
+
+def prepare(frames, shifts, device, non_blocking=False):
+    """Model inputs and stride-4 targets for a batch of uint8 clips."""
+    clip = frames.to(device, non_blocking=non_blocking)
+    rgb, diff, disp = motion_targets(clip, shifts)  # shifts stay on the host: read as ints
+    b, t, c, h, w = rgb.shape
+    rgb_t = F.avg_pool2d(rgb.reshape(b * t, c, h, w), CELL).reshape(b, t, c, -1).transpose(2, 3)
+    disp_t = disp.reshape(b, t - 1, 2, -1).transpose(2, 3)
+    return rgb, diff, rgb_t, disp_t
+
+
+def inputs(batch, cache, cfg, device, non_blocking=False):
+    frames, shifts, rows = batch
+    rgb, diff, rgb_t, disp_t = prepare(frames, shifts, device, non_blocking)
+    rows = rows.numpy()
+    if cfg.get("feat_in"):
+        f = cache_feats(cache, rows, cfg["grid"], device)
+        feats_in, feat_t = f, f[:, -1]
+    else:
+        feats_in, feat_t = None, cache_feats(cache, rows[:, -1:], cfg["grid"], device)[:, 0]
+    return {"rgb": rgb, "diff": diff, "rgb_t": rgb_t, "disp_t": disp_t, "feat_t": feat_t, "feats_in": feats_in}
+
+
+def triton_available():
+    try:
+        import triton  # noqa: F401
+
+        return True
+    except Exception:
+        return False
+
+
+def rng_state():
+    st = {"torch": torch.get_rng_state(), "numpy": np.random.get_state(), "python": random.getstate()}
+    if torch.cuda.is_available():
+        st["cuda"] = torch.cuda.get_rng_state_all()
+    return st
+
+
+def set_rng_state(st):
+    torch.set_rng_state(st["torch"])
+    np.random.set_state(st["numpy"])
+    random.setstate(st["python"])
+    if "cuda" in st and torch.cuda.is_available():
+        torch.cuda.set_rng_state_all(st["cuda"])
+
+
+def balance_motion(model, x, w_pix=0.1):
+    """D5 a: the motion weight that makes its gradient norm on slot attention equal the feature
+    term's, at init, on one fixed batch (fp32). Returns (weight, |g_feat|, |g_motion|)."""
+    params = [p for p in model.sa.parameters()]
+    out = model(x["rgb"], x["diff"], use_checkpoint=False, feats_in=x["feats_in"])
+    l_feat, l_mot, _ = loss_terms(out, x["rgb_t"], x["feat_t"], x["disp_t"])
+    gf = torch.autograd.grad(l_feat, params, retain_graph=True)
+    gm = torch.autograd.grad(l_mot, params)
+    nf = float(torch.sqrt(sum(g.pow(2).sum() for g in gf)))
+    nm = float(torch.sqrt(sum(g.pow(2).sum() for g in gm)))
+    return nf / nm, nf, nm
+
+
+class Trainer:
+    """One model, its optimizer and its schedule state. cfg: seed, K, grid, feat_dim,
+    dec_hidden, dec_chunk, pos, init, feat_in, sa_detach, precision, recompute, compile, lr,
+    warmup, w_motion, w_pix."""
+
+    def __init__(self, cfg, device, cache):
+        self.cfg = cfg
+        self.device = device
+        self.cache = cache
+        set_precision(cfg["precision"], device)
+        torch.manual_seed(cfg["seed"])
+        self.model = build_model(cfg).to(device)
+        self.fwd = self.model
+        if cfg.get("compile"):
+            self.fwd = torch.compile(self.model)
+        self.opt = torch.optim.AdamW(self.model.parameters(), lr=cfg["lr"])
+        self.step = 0
+        self.batches = 0
+        self.lr_scale = 1.0
+        self.w_motion = float(cfg.get("w_motion", 1.0))
+        self.nonfinite = 0
+        self.lr_log = []  # (step, lr) at every change
+
+    def lr(self):
+        return ladder.lr_at(self.step, self.cfg["lr"], self.cfg["warmup"], self.lr_scale)
+
+    def train_step(self, batch, want_norms=False):
+        c = self.cfg
+        x = inputs(batch, self.cache, c, self.device, non_blocking=c.get("pin_memory", False))
+        lr = self.lr()
+        if not self.lr_log or self.lr_log[-1][1] != lr:
+            self.lr_log.append((self.step, lr))
+        for g in self.opt.param_groups:
+            g["lr"] = lr
+        with autocast(c["precision"], self.device):
+            out = self.fwd(x["rgb"], x["diff"], use_checkpoint=c["recompute"], feats_in=x["feats_in"])
+        total, parts = losses(out, x["rgb_t"], x["feat_t"], x["disp_t"], 1.0, self.w_motion, c.get("w_pix", 0.1))
+        self.opt.zero_grad(set_to_none=True)
+        total.backward()
+        gn = torch.nn.utils.clip_grad_norm_(self.model.parameters(), 1.0)
+        lv = float(total.detach())  # synchronises the device, so the step time is honest
+        gnv = float(gn)
+        finite = bool(np.isfinite(lv) and np.isfinite(gnv))
+        if finite:
+            self.opt.step()
+        else:
+            self.nonfinite += 1
+        norms = module_grad_norms(self.model) if want_norms else None
+        self.step += 1
+        self.batches += 1
+        return {"loss": lv, **parts, "grad_norm": gnv, "finite": finite, "lr": lr, "norms": norms}
+
+    def state_dict(self):
+        return {
+            "model": self.model.state_dict(),
+            "opt": self.opt.state_dict(),
+            "step": self.step,
+            "batches": self.batches,
+            "lr_scale": self.lr_scale,
+            "w_motion": self.w_motion,
+            "nonfinite": self.nonfinite,
+            "lr_log": self.lr_log,
+            "rng": rng_state(),
+        }
+
+    def load_state_dict(self, d):
+        self.model.load_state_dict(d["model"])
+        self.opt.load_state_dict(d["opt"])
+        for k in ("step", "batches", "lr_scale", "w_motion", "nonfinite", "lr_log"):
+            setattr(self, k, d[k])
+        set_rng_state(d["rng"])
+
+
+@torch.no_grad()
+def val_eval(trainer, batches):
+    """Validation loss (the rung's weighted training loss, no gradient) and the collapse
+    metrics on fixed clips, fp32 without autocast."""
+    m = trainer.model
+    c = trainer.cfg
+    was = m.training
+    m.eval()
+    n = 0
+    loss = 0.0
+    sums = {k: 0.0 for k in COLLAPSE_KEYS}
+    for batch in batches:
+        x = inputs(batch, trainer.cache, c, trainer.device)
+        out = m(x["rgb"], x["diff"], use_checkpoint=False, feats_in=x["feats_in"])
+        total, _ = losses(out, x["rgb_t"], x["feat_t"], x["disp_t"], 1.0, trainer.w_motion, c.get("w_pix", 0.1))
+        b = x["rgb"].shape[0]
+        loss += float(total) * b
+        for k, v in collapse_sums(out[-1]["alpha"], out[-1]["slots"]).items():
+            sums[k] += v
+        n += b
+    m.train(was)
+    return {"val_loss": loss / n, **{k: v / n for k, v in sums.items()}}
+
+
+@torch.no_grad()
+def run_model(model, batches, cache, cfg, device, guard=None, K_active_cells=4):
+    """Per clip: argmax labels on the stride-4 grid for the last two frames (int16; `native`
+    upsamples them), and the active slots (alpha mass >= K_active_cells cells). fp32."""
+    was = model.training
+    model.eval()
+    gh, gw = model.grid
+    outs = []
+    t_model = 0.0
+    n_frames = 0
+    for batch in batches:
+        if guard is not None:
+            guard.check()
+        x = inputs(batch, cache, cfg, device)
+        if device == "cuda":
+            torch.cuda.synchronize()
+        t = time.time()
+        out = model(x["rgb"], x["diff"], use_checkpoint=False, feats_in=x["feats_in"])
+        lab = out[-1]["alpha"].argmax(1).reshape(-1, gh, gw).cpu().numpy()
+        lab_p = out[-2]["alpha"].argmax(1).reshape(-1, gh, gw).cpu().numpy()
+        mass = out[-1]["alpha"].sum(2).cpu().numpy()
+        t_model += time.time() - t
+        n_frames += x["rgb"].shape[0] * x["rgb"].shape[1]
+        for i in range(len(lab)):
+            outs.append({"grid": lab[i].astype(np.int16), "grid_prev": lab_p[i].astype(np.int16), "active": np.nonzero(mass[i] >= K_active_cells)[0]})
+    model.train(was)
+    return outs, 1000.0 * t_model / max(1, n_frames)
+
+
+def native(grid_labels):
+    return np.repeat(np.repeat(grid_labels.astype(np.int32), CELL, 0), CELL, 1)
+
+
+def device_peaks(device):
+    if device == "cuda":
+        return int(torch.cuda.max_memory_allocated()), int(torch.cuda.max_memory_reserved())
+    return 0, 0

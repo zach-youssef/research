@@ -1,8 +1,12 @@
-"""Stage B checks 1, 2 and 4 (plan.md, "Stage B: implementation checks").
+"""Stage B's B1 (plan.md, "Stage B: implementation checks"): the bug check's checks 1, 2 and 4,
+now against X4b's code (the code the ladder trains), with every rung's changes.
 
-1. X4a's SlotAttention, Decoder (chunked, checkpointed) and the whole SlotVideoModel + losses
-   against the independent reference (refsa.py) with matched weights, in float64: outputs,
-   attention, alpha, losses and every parameter's gradient.
+1. X4b's SlotAttention, Decoder (chunked, checkpointed; X4a's position table and R1's Fourier
+   code) and the whole SlotVideoModel + losses against the independent reference (refsa.py and
+   the reference counterparts below) with matched weights, in float64: outputs, attention,
+   alpha, losses and every parameter's gradient. Model variants: X4a's path (R0), R1 (Fourier
+   position code), the sampled init (D2 b; the noise passed in), R2 (feature input with the
+   pooled diff).
 2. Symmetry at init: mean off-diagonal slot cosine after Slot Attention at random weights, with
    X4a's learned per-slot init and with the reference's shared Gaussian init.
 3. (known_answer.py)
@@ -26,13 +30,14 @@ import torch
 import torch.nn.functional as F
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-X4A = os.path.normpath(os.path.join(HERE, "..", "..", "..", "2026-11-28-object-encoder", "src"))
-sys.path.insert(0, X4A)
+SRC = os.path.dirname(HERE)
+sys.path.insert(0, SRC)
 sys.path.insert(0, HERE)
 
-import model as M  # noqa: E402  (X4a)
-import train as TR  # noqa: E402  (X4a)
-from motion import CELL, compensate  # noqa: E402  (X4a)
+import ladder  # noqa: E402
+import model as M  # noqa: E402  (X4b)
+import train as TR  # noqa: E402  (X4b)
+from motion import CELL, compensate  # noqa: E402
 import refsa as R  # noqa: E402
 
 TOL = 1e-5
@@ -85,19 +90,70 @@ def ref_encoder(enc, x):
     return R.linear(torch.relu(R.linear(tok, enc.mlp[0].weight, enc.mlp[0].bias)), enc.mlp[2].weight, enc.mlp[2].bias)
 
 
-def ref_rollout(m, rgb, diff):
-    P = R.params_from_x4a(m.sa, m.decoder)
+def ref_fourier(h, w, n_freq=8):
+    """The Fourier position code written out per position: (y, x) on [-1, 1], frequencies
+    2^i pi; per coordinate (y, then x) the 8 sines then the 8 cosines (the model's layout)."""
+    out = torch.zeros(h * w, 4 * n_freq, dtype=torch.float64)
+    for i in range(h):
+        for j in range(w):
+            y = -1 + 2 * i / (h - 1)
+            x = -1 + 2 * j / (w - 1)
+            row = []
+            for c in (y, x):
+                row += [math.sin(2 ** f * math.pi * c) for f in range(n_freq)]
+                row += [math.cos(2 ** f * math.pi * c) for f in range(n_freq)]
+            out[i * w + j] = torch.tensor(row, dtype=torch.float64)
+    return out
+
+
+def ref_dec_params(dec):
+    """refsa's decoder parameters; for the Fourier variant, dec.pos is the reference code times
+    the model's linear map."""
+    sd = dict(dec.named_parameters())
+    P = {r: sd[x] for r, x in R.DEC_MAP.items() if x in sd}
+    if dec.pos_kind == "fourier":
+        h, w = dec.grid_hw
+        P["dec.pos"] = R.linear(ref_fourier(h, w).to(dec.pos_proj.weight.dtype), dec.pos_proj.weight, dec.pos_proj.bias)
+    return P
+
+
+def ref_pool4(x):
+    """[B, 3, H, W] -> [B, H/4 * W/4, 3]: mean of each 4x4 cell, y-major."""
+    b, c, h, w = x.shape
+    out = torch.zeros(b, (h // 4) * (w // 4), c, dtype=x.dtype)
+    for i in range(h // 4):
+        for j in range(w // 4):
+            out[:, i * (w // 4) + j] = x[:, :, 4 * i : 4 * i + 4, 4 * j : 4 * j + 4].mean((2, 3))
+    return out
+
+
+def ref_feature_input(fi, feats, dpool):
+    z = R.layer_norm(torch.cat([feats, dpool], -1), fi.norm.weight, fi.norm.bias)
+    return R.linear(torch.relu(R.linear(z, fi.mlp[0].weight, fi.mlp[0].bias)), fi.mlp[2].weight, fi.mlp[2].bias)
+
+
+def ref_rollout(m, rgb, diff, feats_in=None, noise=None):
+    P = dict(R.params_from_x4a(sa=m.sa))
+    P.update(ref_dec_params(m.decoder))
     b, t = rgb.shape[:2]
-    slots = m.init[None].expand(b, -1, -1)
+    if m.init_kind == "learned":
+        slots = m.init[None].expand(b, -1, -1)
+    else:
+        slots = m.mu + torch.exp(m.logsig) * noise
+    s0 = slots
     out = []
     for j in range(t):
-        feats = ref_encoder(m.encoder, torch.cat([rgb[:, j], diff[:, j]], 1))
+        if m.feat_in:
+            feats = ref_feature_input(m.in_proj, feats_in[:, j], ref_pool4(diff[:, j]))
+        else:
+            feats = ref_encoder(m.encoder, torch.cat([rgb[:, j], diff[:, j]], 1))
         if j > 0:
             slots = m.predictor(slots)  # torch's TransformerEncoderLayer (library code)
         slots, attn = R.slot_attention(feats, slots, P)
         n_out = 3 + (m.decoder.feat_dim if j == t - 1 else 0)
         alpha, recon, vel = R.decode(slots, P, n_out)
         out.append({"slots": slots, "attn": attn, "alpha": alpha, "recon": recon, "vel": vel})
+    del s0
     return out
 
 
@@ -131,44 +187,56 @@ def check_reference(clips):
         names = ["d inputs", "d slots"] + [n for n, _ in sa.named_parameters()]
         for n, a, b in zip(names, gx, gr):
             res.append(close("sa K=%d grad %s" % (k, n), a, b))
-    # (b) Decoder: chunked + checkpointed (training path) and naive, against the reference.
-    dec = M.Decoder(128, 12 * 10, 8, 64, chunk=5).double()
-    s = torch.randn(2, 13, 128, dtype=torch.float64, requires_grad=True)
-    for with_feat in (False, True):
+    # (b) Decoder: chunked + checkpointed (training path), X4a's table and R1's Fourier code,
+    #     against the reference.
+    for pos in ("table", "fourier"):
+      torch.set_default_dtype(torch.float64)
+      dec = M.Decoder(128, 12 * 10, 8, 64, chunk=5, pos=pos, grid=(12, 10))
+      torch.set_default_dtype(torch.float32)
+      s = torch.randn(2, 13, 128, dtype=torch.float64, requires_grad=True)
+      for with_feat in (False, True):
         n_out = 3 + (8 if with_feat else 0)
         ax, rx, vx = dec(s, with_feat, use_checkpoint=True)
-        ar, rr, vr = R.decode(s, R.params_from_x4a(dec=dec), n_out)
-        res.append(close("dec feat=%s alpha" % with_feat, ax, ar))
-        res.append(close("dec feat=%s recon" % with_feat, rx, rr))
-        res.append(close("dec feat=%s vel" % with_feat, vx, vr))
+        ar, rr, vr = R.decode(s, ref_dec_params(dec), n_out)
+        res.append(close("dec %s feat=%s alpha" % (pos, with_feat), ax, ar))
+        res.append(close("dec %s feat=%s recon" % (pos, with_feat), rx, rr))
+        res.append(close("dec %s feat=%s vel" % (pos, with_feat), vx, vr))
         g = torch.randn_like(rx)
         gv = torch.randn_like(vx)
         gx = torch.autograd.grad((rx * g).sum() + (ax * ax).sum() + (vx * gv).sum(), [s] + list(dec.parameters()))
         gr = torch.autograd.grad((rr * g).sum() + (ar * ar).sum() + (vr * gv).sum(), [s] + list(dec.parameters()))
         for n, a, b in zip(["d slots"] + [n for n, _ in dec.named_parameters()], gx, gr):
-            res.append(close("dec feat=%s grad %s" % (with_feat, n), a, b))
-    # (c) Whole model + losses on real frames (2 clips, 4 frames, 224x320; X4a's sizes), K = 20.
+            res.append(close("dec %s feat=%s grad %s" % (pos, with_feat, n), a, b))
+    # (c) Whole model + losses on real frames (2 clips, 4 frames, 224x320; X4a's sizes), K = 20,
+    #     for each rung's model: X4a's path (R0), R1, the sampled init, R2.
     frames = torch.from_numpy(clips["frames"][:2])
     shifts = torch.from_numpy(clips["shifts"][:2])
     rgb, diff, rgb_t, disp_t = TR.prepare(frames, shifts, "cpu")
-    torch.set_default_dtype(torch.float64)  # X4a's grid4 builds positions in the default dtype
-    m = M.SlotVideoModel(20, (56, 80), 8, dec_chunk=6)
-    feat_t = torch.randn(2, 56 * 80, 8, dtype=torch.float64)
     rgb, diff, rgb_t, disp_t = rgb.double(), diff.double(), rgb_t.double(), disp_t.double()
-    out_x = m(rgb, diff)
-    lx, _ = M.losses(out_x, rgb_t, feat_t, disp_t)
-    gx = torch.autograd.grad(lx, list(m.parameters()))
-    out_r = ref_rollout(m, rgb, diff)
-    lr = ref_losses(out_r, rgb_t, feat_t, disp_t)
-    gr = torch.autograd.grad(lr, list(m.parameters()))
-    res.append(close("model loss", lx, lr))
-    for j in range(4):
-        res.append(close("model frame %d slots" % j, out_x[j]["slots"], out_r[j]["slots"]))
-        res.append(close("model frame %d alpha" % j, out_x[j]["alpha"], out_r[j]["alpha"]))
-        res.append(close("model frame %d recon" % j, out_x[j]["recon"], out_r[j]["recon"]))
-    for (n, _), a, b in zip(m.named_parameters(), gx, gr):
-        res.append(close("model grad %s" % n, a, b))
-    torch.set_default_dtype(torch.float32)
+    variants = (("R0", "table", "learned", False), ("R1", "fourier", "learned", False), ("sampled", "fourier", "sampled", False), ("R2", "fourier", "learned", True))
+    for vname, pos, init, feat_in in variants:
+        torch.manual_seed(1)
+        torch.set_default_dtype(torch.float64)
+        m = M.SlotVideoModel(20, (56, 80), 8, dec_chunk=6, pos=pos, init=init, feat_in=feat_in)
+        torch.set_default_dtype(torch.float32)
+        feat_t = torch.randn(2, 56 * 80, 8, dtype=torch.float64)
+        feats_in = torch.randn(2, 4, 56 * 80, 8, dtype=torch.float64) if feat_in else None
+        noise = torch.randn(2, 20, 128, dtype=torch.float64) if init == "sampled" else None
+        if feat_in:
+            feat_t = feats_in[:, -1]
+        out_x = m(rgb, diff, feats_in=feats_in, init_noise=noise)
+        lx, _ = M.losses(out_x, rgb_t, feat_t, disp_t)
+        gx = torch.autograd.grad(lx, list(m.parameters()))
+        out_r = ref_rollout(m, rgb, diff, feats_in, noise)
+        lr = ref_losses(out_r, rgb_t, feat_t, disp_t)
+        gr = torch.autograd.grad(lr, list(m.parameters()))
+        res.append(close("%s model loss" % vname, lx, lr))
+        for j in range(4):
+            res.append(close("%s model frame %d slots" % (vname, j), out_x[j]["slots"], out_r[j]["slots"]))
+            res.append(close("%s model frame %d alpha" % (vname, j), out_x[j]["alpha"], out_r[j]["alpha"]))
+            res.append(close("%s model frame %d recon" % (vname, j), out_x[j]["recon"], out_r[j]["recon"]))
+        for (n, _), a, b in zip(m.named_parameters(), gx, gr):
+            res.append(close("%s model grad %s" % (vname, n), a, b))
     n_bad = sum(not r["ok"] for r in res)
     worst = max(res, key=lambda r: r["max_rel"])
     rec(check="1_reference", n_compared=len(res), n_mismatch=n_bad, worst=worst, mismatches=[r for r in res if not r["ok"]])
@@ -267,7 +335,7 @@ def check_pipeline(clips):
     out["disp_absmax_px"] = float(disp_t.abs().max())
     out["shifts_nonzero_frac"] = float((shifts.abs().sum(-1) > 0).float().mean())
     # feature targets: id -> row, y-major positions, orientation preserved by the resampling
-    ft = TR.feature_targets(FakeCache(44, 64), torch.tensor([5, 9]), (56, 80), "cpu")
+    ft = TR.cache_feats(FakeCache(44, 64), np.array([[5], [9]]), (56, 80), "cpu")
     g = ft.reshape(2, 56, 80, 3)
     out["feat_ids"] = [float(g[0, ..., 0].mean()), float(g[1, ..., 0].mean())]
     out["feat_y_monotone_down_rows"] = bool((g[0, 1:, 40, 1] >= g[0, :-1, 40, 1] - 1e-3).all() and g[0, -1, 40, 1] > 0.95)
@@ -275,7 +343,7 @@ def check_pipeline(clips):
     # optimizer coverage and gradients, X4a's real config (K=128, grid 56x80, F=64), one step
     torch.manual_seed(0)
     cfg = {"K": 128, "grid": (56, 80), "feat_dim": 64, "dec_hidden": 64, "dec_chunk": 16}
-    m = TR.build_model(cfg)
+    m = TR.build_model(dict(cfg, pos="table", init="learned", feat_in=False))
     opt = torch.optim.AdamW(m.parameters(), lr=4e-4)
     in_opt = {id(p) for gr in opt.param_groups for p in gr["params"]}
     out["params_total"] = len(list(m.parameters()))
@@ -314,10 +382,11 @@ def check_pipeline(clips):
     # init: per-slot gradients distinct? (identical grads would keep identical slots identical)
     gi = F.normalize(m.init.grad, dim=-1)
     out["init_grad_offdiag_cos"] = float(((gi @ gi.t()).sum() - 128) / (128 * 127))
-    # schedule: X4a's stage 1 (S from the probe; warm-up min(1000, 0.1 S))
-    S = 2000
-    warm = min(1000, int(0.1 * S))
-    out["lr_schedule_S2000"] = {s: TR.lr_at(s, S, warm, 4e-4) for s in (0, 99, 199, 200, 1000, 1999)}
+    # schedule: the ladder's (linear warm-up over 1,000 steps, then constant; halved at most once)
+    out["lr_schedule"] = {s: ladder.lr_at(s, 4e-4, 1000) for s in (0, 499, 999, 1000, 5000)}
+    out["lr_schedule_halved"] = {s: ladder.lr_at(s, 4e-4, 1000, 0.5) for s in (1000, 5000)}
+    if not (abs(out["lr_schedule"][999] - 4e-4) < 1e-12 and out["lr_schedule"][1000] == 4e-4 and out["lr_schedule_halved"][5000] == 2e-4):
+        FAIL.append("pipeline schedule")
     for k in ("params_not_in_opt", "params_no_grad_flag", "params_zero_or_none_grad", "params_nonfinite_grad"):
         if out[k]:
             FAIL.append("pipeline " + k)
@@ -337,7 +406,7 @@ def main():
     ap.add_argument("--only", default="1,2,4")
     a = ap.parse_args()
     torch.set_num_threads(a.threads)
-    LOG = open(a.out, "w")
+    LOG = open(a.out, "w", encoding="utf-8", newline="\n")
     clips = dict(np.load(a.clips))
     t0 = time.time()
     if "1" in a.only:

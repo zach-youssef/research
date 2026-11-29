@@ -1,0 +1,288 @@
+"""Stage L's loop (plan.md, "Stage L: the gated ladder"): the rungs in order under one cap, each
+a fresh model from seed 0 with Stage P's setting, stopped by `ladder.Controller`, checkpointed,
+resumable, then the continuation of the most promising timed-out rung.
+
+The loop knows nothing about shards or the recognizer: main.py hands it a context with
+- `make_trainer(setting)` -> train.Trainer,
+- `make_loader(setting, start)` -> (DataLoader or None, endless batch iterator), `start` being
+  the batches consumed so far (the stream reseeds from it on a resume),
+- `val_batches()` -> a fresh iterable of the validation clips,
+- `g1(trainer, which)` -> {"recall_large", "merge_rate", "n", "metrics"} on the validation G1
+  frames (`which="val"`) or the confirming evaluation frames (`which="confirm"`),
+- `guard` (memguard.MemoryGuard; `check()` every step, `checkpoint_fn` kept current),
+- `total_vram` (bytes; inf on the CPU), `log`.
+
+Time: the cap counts this loop's wall clock across resumes (the state file keeps the used
+seconds, written at every checkpoint); a crash loses at most the time since the last checkpoint
+from the count, which the plan accepts ("the time between a crash and its resume is not
+counted"). Training stops at the cap minus `stop_margin_s` so the running rung gets its final
+evaluation.
+"""
+
+import json
+import os
+import time
+
+import torch
+
+import ladder
+import memguard as MG
+import stagep
+import train as TR
+
+STATE = "ladder_state.json"
+
+
+def rung_settings(pick, rungs):
+    """[(name, setting)]: cumulative rung overrides on Stage P's pick."""
+    out = []
+    cur = dict(pick)
+    for name, over in rungs:
+        cur = dict(cur, **over)
+        out.append((name, dict(cur)))
+    return out
+
+
+class Clock:
+    def __init__(self, used_s):
+        self.base = float(used_s)
+        self.t0 = time.time()
+
+    def used(self):
+        return self.base + time.time() - self.t0
+
+
+def save_json(path, obj):
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(obj, f, indent=1, default=float)
+        f.write("\n")
+    os.replace(tmp, path)
+
+
+def save_ckpt(path, trainer, ctrl, extra):
+    tmp = path + ".tmp"
+    torch.save({"trainer": trainer.state_dict(), "ctrl": ctrl.to_dict(), **extra}, tmp)
+    os.replace(tmp, path)
+    return path
+
+
+class Ladder:
+    def __init__(self, ctx, rungs, pick, rules, cap_s, out_dir, stop_margin_s=360, ckpt_every_s=900, log_every=50):
+        self.ctx = ctx
+        self.rungs = rung_settings(pick, rungs)
+        self.rules = rules
+        self.cap_s = cap_s
+        self.stop_margin_s = stop_margin_s
+        self.ckpt_every_s = ckpt_every_s
+        self.log_every = log_every
+        self.out = out_dir
+        os.makedirs(out_dir, exist_ok=True)
+        self.state_path = os.path.join(out_dir, STATE)
+        if os.path.exists(self.state_path):
+            self.state = json.load(open(self.state_path, encoding="utf-8"))
+        else:
+            self.state = {"used_s": 0.0, "records": {}, "order": [n for n, _ in self.rungs], "continued": None, "done": False}
+        self.clock = Clock(self.state["used_s"])
+
+    def log(self, msg):
+        self.ctx.log("ladder: " + msg)
+
+    def persist(self):
+        self.state["used_s"] = self.clock.used()
+        save_json(self.state_path, self.state)
+
+    def ckpt_path(self, name):
+        return os.path.join(self.out, "ckpt_%s.pt" % name)
+
+    # --- one rung ------------------------------------------------------------------------------
+
+    def run_rung(self, name, setting, share, continuing=False):
+        ctx = self.ctx
+        rec = self.state["records"].setdefault(name, {"rung": name, "setting": stagep.setting_fields(setting), "share_s": share, "used_s": 0.0, "outcome": None, "events": [], "trace": [], "g1": [], "fallback": None})
+        if continuing:
+            rec["continued_share_s"] = share
+        ck = self.ckpt_path(name)
+        trainer = None
+        if os.path.exists(ck):
+            d = torch.load(ck, weights_only=False, map_location=ctx.device)
+            setting = dict(setting, **d.get("setting_over", {}))
+            trainer = ctx.make_trainer(setting)
+            trainer.load_state_dict(d["trainer"])
+            ctrl = ladder.Controller.from_dict(d["ctrl"])
+            rung_used = d["rung_used_s"]
+            if continuing:
+                ctrl.outcome = None
+            self.log("%s: resumed at step %d (%.0f s used in the rung)" % (name, trainer.step, rung_used))
+        else:
+            trainer = ctx.make_trainer(setting)
+            ctrl = ladder.Controller(self.rules)
+            rung_used = 0.0
+            if setting.get("balance_motion"):
+                x = TR.inputs(next(iter(ctx.val_batches())), trainer.cache, trainer.cfg, ctx.device)
+                w, nf, nm = TR.balance_motion(trainer.model, x)
+                trainer.w_motion = w
+                rec["motion_balance"] = {"w_motion": w, "grad_feat": nf, "grad_motion": nm}
+                self.log("%s: motion weight %.4g (|g_feat| %.4g, |g_motion| %.4g on slot attention)" % (name, w, nf, nm))
+        trainer.lr_scale = ctrl.lr_scale
+        loader, it = ctx.make_loader(setting, trainer.batches)
+        t_rung = time.time() - rung_used
+        last_ck = time.time()
+        setting_over = {}
+        limit = share if not continuing else rec.get("continued_share_s", share) + rung_used
+
+        def rung_elapsed():
+            return time.time() - t_rung
+
+        def checkpoint():
+            nonlocal last_ck
+            save_ckpt(ck, trainer, ctrl, {"rung_used_s": rung_elapsed(), "setting_over": setting_over})
+            rec["used_s"] = rung_elapsed()
+            rec["step"] = trainer.step
+            rec["events"] = ctrl.events
+            self.persist()
+            last_ck = time.time()
+            return ck
+
+        ctx.guard.checkpoint_fn = checkpoint
+        try:
+            while True:
+                cap_left = self.cap_s - self.stop_margin_s - self.clock.used()
+                if cap_left <= 0:
+                    kind = ladder.TIMEOUT_CAP
+                elif rung_elapsed() >= limit:
+                    kind = ladder.TIMEOUT_SHARE
+                else:
+                    kind = None
+                if kind:
+                    self.final_eval(name, trainer, ctrl, rec)
+                    ctrl.timeout(trainer.step, kind)
+                    break
+                ctx.guard.check()
+                batch = next(it)
+                r = trainer.train_step(batch)
+                if trainer.step == 3 and not setting["recompute"] and ctx.device == "cuda":
+                    reserved = TR.device_peaks(ctx.device)[1]
+                    if ctx.total_vram - reserved < stagep.FREE_MARGIN:
+                        raise _Fallback("peak reserved %.2f GB leaves under 1.5 GB" % (reserved / stagep.GB))
+                if trainer.step % self.log_every == 0:
+                    self.log("%s step %d loss %.5f (feat %.5f motion %.5f pix %.5f) |g| %.3f lr %.2e" % (name, trainer.step, r["loss"], r["feat"], r["motion"], r["pix"], r["grad_norm"], r["lr"]))
+                if trainer.step % self.rules.eval_every == 0:
+                    if self.evaluate(name, trainer, ctrl, rec):
+                        break
+                    checkpoint()
+                elif time.time() - last_ck >= self.ckpt_every_s:
+                    checkpoint()
+        except MG.MemoryCapExceeded:
+            checkpoint()  # the guard's clean stop: this step's state, then main exits GUARD_EXIT
+            self.log("%s: memory guard stop; wrote %s at step %d" % (name, ck, trainer.step))
+            raise
+        except (_Fallback, torch.OutOfMemoryError) as e:
+            if setting["recompute"]:
+                raise
+            stagep.shutdown(loader)
+            del trainer, loader, it
+            if ctx.device == "cuda":
+                torch.cuda.empty_cache()
+            self.log("%s: falling back to recompute on (%s)" % (name, str(e).splitlines()[0]))
+            rec["fallback"] = "recompute on: " + str(e).splitlines()[0]
+            if os.path.exists(ck):
+                os.remove(ck)
+            self.state["records"].pop(name)
+            return self.run_rung(name, dict(setting, recompute=True), share, continuing)
+        finally:
+            ctx.guard.checkpoint_fn = None
+        stagep.shutdown(loader)
+        rec["outcome"] = ctrl.outcome
+        rec["separated"] = bool(ctrl.separated)
+        rec["growth"] = ctrl.growth()
+        rec["nonfinite_steps"] = trainer.nonfinite
+        rec["lr_log"] = trainer.lr_log
+        rec["w_motion"] = trainer.w_motion
+        rec["peak_vram"] = TR.device_peaks(ctx.device)
+        checkpoint()
+        self.log("%s: %s at step %d after %.0f s (%s)" % (name, ctrl.outcome, trainer.step, rec["used_s"], "separated" if ctrl.separated else "collapsed"))
+        return rec
+
+    def evaluate(self, name, trainer, ctrl, rec):
+        """One evaluation; True when the rung ends."""
+        ctx = self.ctx
+        t = time.time()
+        v = TR.val_eval(trainer, ctx.val_batches())
+        res = ctrl.on_eval(trainer.step, v["val_loss"], v["slot_cos"], v["spread_slot"], v["top_share"])
+        rec["trace"].append({"step": trainer.step, **v, "ema": ctrl.evals[-1]["ema"], "separated": res["separated"], "s": time.time() - t})
+        self.log("%s eval step %d: val loss %.5f ema %.5f slot_cos %.3f spread_slot %.3f top_share %.3f distinct %.1f -> %s" % (name, trainer.step, v["val_loss"], ctrl.evals[-1]["ema"], v["slot_cos"], v["spread_slot"], v["top_share"], v["distinct"], "separated" if res["separated"] else "collapsed"))
+        if res["outcome"]:
+            return True
+        if res["g1"]:
+            g = ctx.g1(trainer, "val")
+            rec["g1"].append({"step": trainer.step, "which": "val", "why": res["g1"], "recall_large": g["recall_large"], "merge_rate": g["merge_rate"], "n": g["n"], "metrics": g["metrics"]})
+            self.log("%s G1 (%s) on the validation frames: obj_recall_large %.4f (n %d)" % (name, res["g1"], g["recall_large"], g["n"]))
+            act = ctrl.on_g1(trainer.step, g["recall_large"])
+            if act == "confirm":
+                c = ctx.g1(trainer, "confirm")
+                rec["g1"].append({"step": trainer.step, "which": "confirm", "recall_large": c["recall_large"], "merge_rate": c["merge_rate"], "n": c["n"], "metrics": c["metrics"]})
+                self.log("%s confirming G1: obj_recall_large %.4f merge_rate %.4f (n %d)" % (name, c["recall_large"], c["merge_rate"], c["n"]))
+                ctrl.on_confirm(trainer.step, c["recall_large"], c["merge_rate"])
+                if ctrl.outcome == ladder.PASS:
+                    rec["confirm_metrics"] = c["metrics"]
+            trainer.lr_scale = ctrl.lr_scale
+            rec["val_recall_large"] = g["recall_large"]
+        return ctrl.outcome is not None
+
+    def final_eval(self, name, trainer, ctrl, rec):
+        v = TR.val_eval(trainer, self.ctx.val_batches())
+        c = self.ctx.g1(trainer, "confirm")
+        rec["final"] = {"step": trainer.step, **v, "confirm_recall_large": c["recall_large"], "confirm_merge_rate": c["merge_rate"], "n": c["n"]}
+        rec["final_metrics"] = c["metrics"]
+        if ctrl.separated:
+            g = self.ctx.g1(trainer, "val")
+            rec["val_recall_large"] = g["recall_large"]
+        self.log("%s final: slot_cos %.3f spread_slot %.3f, confirm obj_recall_large %.4f" % (name, v["slot_cos"], v["spread_slot"], c["recall_large"]))
+
+    # --- the ladder ----------------------------------------------------------------------------
+
+    def run(self):
+        st = self.state
+        order = [n for n, _ in self.rungs]
+        settings = dict(self.rungs)
+        for i, name in enumerate(order):
+            rec = st["records"].get(name)
+            if rec and rec.get("outcome"):
+                continue
+            if self.cap_s - self.stop_margin_s - self.clock.used() <= 0:
+                break
+            share = rec["share_s"] if rec else ladder.share_s(self.cap_s, self.clock.used(), len(order) - i)
+            self.log("%s: share %.0f s (cap used %.0f of %.0f s)" % (name, share, self.clock.used(), self.cap_s))
+            rec = self.run_rung(name, settings[name], share)
+            self.persist()
+            if rec["outcome"] == ladder.PASS:
+                break
+            if rec["outcome"] == ladder.TIMEOUT_CAP:
+                break
+        recs = [st["records"][n] for n in order if n in st["records"]]
+        passed = any(r["outcome"] == ladder.PASS for r in recs)
+        left = self.cap_s - self.stop_margin_s - self.clock.used()
+        if not passed and left > 0 and len(recs) == len(order) and st.get("continued") in (None,):
+            pick = ladder.pick_continuation(recs)
+            if pick is not None:
+                st["continued"] = pick
+                self.persist()
+        if st.get("continued") and not passed:
+            name = st["continued"]
+            rec = st["records"][name]
+            if rec["outcome"] in (ladder.TIMEOUT_SHARE, None) or rec.get("continuing"):
+                rec["continuing"] = True
+                left = self.cap_s - self.stop_margin_s - self.clock.used()
+                if left > 0:
+                    self.log("continuing %s for the remaining %.0f s" % (name, left))
+                    rec["outcome"] = None
+                    self.run_rung(name, settings[name], left + self.stop_margin_s, continuing=True)
+                    rec["continuing"] = False
+        st["done"] = True
+        self.persist()
+        return st
+
+
+class _Fallback(RuntimeError):
+    pass
