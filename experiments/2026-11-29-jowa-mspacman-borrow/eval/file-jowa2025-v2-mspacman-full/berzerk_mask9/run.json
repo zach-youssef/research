@@ -1,0 +1,60 @@
+{
+  "format": 1,
+  "protocol_sha1": "6856a0e1c65607e5cd81fc16ba90a7eed1a8671a",
+  "policy": {
+    "spec": "logged_jowa:LoggedJowaPolicy",
+    "kwargs": {
+      "action_set": "atari_full",
+      "context_steps": 1,
+      "device": "mps",
+      "epsilon": 0.001,
+      "jowa_dir": "runs/gthbaselines/JOWA",
+      "mask_game": "MsPacman",
+      "planning": "greedy",
+      "precision": "float32",
+      "q_dropout": "upstream",
+      "size": "JOWA_150M",
+      "task_game": "Berzerk",
+      "threads": 1,
+      "weights_dir": "runs/2026-11-29-jowa-mspacman-borrow/weights"
+    },
+    "seeds": {
+      "0": {
+        "id": "jowa-150m-greedy-ctx1-eps0.001-taskBerzerk-maskMsPacman-qdropupstream-fp32-mps-v2",
+        "checkpoint_sha256": "3f60776688ead94a684b359f23709327600af5b20a109b48e649cedaee37c5b1"
+      }
+    }
+  },
+  "games": {
+    "atari-ms-pacman": {
+      "core": "ale",
+      "content_sha1": "62b933cdd8844bb1816ce57889203954fe782603"
+    }
+  },
+  "recorded": false,
+  "harness": {
+    "git_dirty": "false",
+    "git_sha": "b2d8aa31e845b242c2f3493fe62c87abffe65eb0",
+    "profile": "release",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+    "target": "aarch64-apple-darwin",
+    "version": "0.1.0"
+  },
+  "machine": {
+    "platform": "macOS-26.6.2-arm64-arm-64bit",
+    "machine": "arm64",
+    "cpu": "Apple M4",
+    "cpu_count": 10,
+    "python": "3.12.16",
+    "performance_cores": "4",
+    "efficiency_cores": "6",
+    "os": "macOS 26.6.2"
+  },
+  "started": "2026-11-29T20:26:41Z",
+  "wall_s": 353.0639771249989,
+  "jobs": 1,
+  "episodes": 32,
+  "steps": 21780,
+  "policy_calls": 21780,
+  "policy_ms_per_step": 15.667144231588614
+}

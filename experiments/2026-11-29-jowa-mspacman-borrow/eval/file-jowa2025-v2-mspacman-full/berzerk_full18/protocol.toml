@@ -1,0 +1,26 @@
+backend = "libretro"
+games = ["atari-ms-pacman"]
+frameskip = 4
+sticky_prob = 0.0
+maxpool = true
+frame_stack = 4
+action_set = "atari_full"
+max_episode_frames = 108000
+life_loss_terminal = false
+reward_clip = "none"
+score_var = "score"
+episodes_per_seed = 32
+env_seeds = [0]
+policy_seeds = [0]
+
+[obs]
+size = [84, 84]
+crop = "game"
+orientation = "game"
+interpolation = "area"
+grayscale = true
+
+[start]
+reset = "game"
+noop_max = 0
+later_episodes = "chain"

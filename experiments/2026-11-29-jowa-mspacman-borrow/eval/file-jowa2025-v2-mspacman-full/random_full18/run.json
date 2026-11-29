@@ -1,0 +1,46 @@
+{
+  "format": 1,
+  "protocol_sha1": "6856a0e1c65607e5cd81fc16ba90a7eed1a8671a",
+  "policy": {
+    "spec": "atari_random:AtariRandomPolicy",
+    "kwargs": {},
+    "seeds": {
+      "0": {
+        "id": "atari-random-full18-v1",
+        "checkpoint_sha256": null
+      }
+    }
+  },
+  "games": {
+    "atari-ms-pacman": {
+      "core": "ale",
+      "content_sha1": "62b933cdd8844bb1816ce57889203954fe782603"
+    }
+  },
+  "recorded": false,
+  "harness": {
+    "git_dirty": "false",
+    "git_sha": "b2d8aa31e845b242c2f3493fe62c87abffe65eb0",
+    "profile": "release",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+    "target": "aarch64-apple-darwin",
+    "version": "0.1.0"
+  },
+  "machine": {
+    "platform": "macOS-26.6.2-arm64-arm-64bit",
+    "machine": "arm64",
+    "cpu": "Apple M4",
+    "cpu_count": 10,
+    "python": "3.12.16",
+    "performance_cores": "4",
+    "efficiency_cores": "6",
+    "os": "macOS 26.6.2"
+  },
+  "started": "2026-11-29T20:36:31Z",
+  "wall_s": 3.7375960419994954,
+  "jobs": 1,
+  "episodes": 32,
+  "steps": 15308,
+  "policy_calls": 15308,
+  "policy_ms_per_step": 0.0067556722628690875
+}

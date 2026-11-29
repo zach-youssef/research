@@ -3,7 +3,7 @@ id: 2026-11-29-jowa-mspacman-borrow
 title: JOWA-150M on MsPacman with Berzerk's borrowed task embedding - full 18 actions vs MsPacman's 9-action mask vs MsPacman's own embedding, greedy, zero-shot
 claims: []
 assumptions: [cheng2025jointly#A1, cheng2025jointly#A3, cheng2025jointly#A5, cheng2025jointly#A6]
-status: approved
+status: done
 gpu: yes
 budget_wall_min: 320
 budget_downloads_mb: 300

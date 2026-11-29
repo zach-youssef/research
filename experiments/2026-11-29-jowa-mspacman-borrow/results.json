@@ -1,0 +1,474 @@
+{
+ "schema": 1,
+ "experiment": "2026-11-29-jowa-mspacman-borrow",
+ "date": "2026-11-29",
+ "commits": [
+  {
+   "repo": "research",
+   "sha": "f72ac3c5c44f98364c3fe5acc8f9c1f5e2c3a134",
+   "dirty": false
+  },
+  {
+   "repo": "game-transformer-harness",
+   "sha": "b2d8aa31e845b242c2f3493fe62c87abffe65eb0",
+   "dirty": false
+  },
+  {
+   "repo": "JOWA (github.com/CJReinforce/JOWA, upstream; runs/gthbaselines/JOWA)",
+   "sha": "8cb02c5e6768a948c566a9012ac8a4fc420c6970",
+   "dirty": false
+  }
+ ],
+ "inputs": {
+  "src": "d2056640082f6bd7e5f9c3a915a6bd49ca81661c",
+  "run.sh": "82ce1173629a5c462cc4c91b5cd5bca50c38c6ef",
+  "requirements.txt": "94470ca4bb040c263e8ec855212834d4f485a65a"
+ },
+ "exploratory": false,
+ "tests": [],
+ "verdicts": {},
+ "metrics": {
+  "mean_score_berzerk_full18": {
+   "value": 374.375,
+   "unit": "points",
+   "n": 32,
+   "ci": {
+    "low": 307.8125,
+    "high": 448.1328124999999,
+    "level": 0.95
+   }
+  },
+  "mean_score_berzerk_mask9": {
+   "value": 312.8125,
+   "unit": "points",
+   "n": 32,
+   "ci": {
+    "low": 244.0625,
+    "high": 394.0625,
+    "level": 0.95
+   }
+  },
+  "mean_score_mspacman_mask9": {
+   "value": 63.125,
+   "unit": "points",
+   "n": 32,
+   "ci": {
+    "low": 60.0,
+    "high": 67.8125,
+    "level": 0.95
+   }
+  },
+  "mean_score_random_full18": {
+   "value": 235.9375,
+   "unit": "points",
+   "n": 32,
+   "ci": {
+    "low": 210.30468750000006,
+    "high": 263.75,
+    "level": 0.95
+   }
+  },
+  "diff_berzerk_mask9_vs_mspacman_mask9": {
+   "value": 249.6875,
+   "unit": "points",
+   "n": 64,
+   "ci": {
+    "low": 180.0,
+    "high": 328.7578124999999,
+    "level": 0.95
+   }
+  },
+  "diff_berzerk_full18_vs_mspacman_mask9": {
+   "value": 311.25,
+   "unit": "points",
+   "n": 64,
+   "ci": {
+    "low": 245.0,
+    "high": 383.75,
+    "level": 0.95
+   }
+  },
+  "diff_berzerk_mask9_vs_berzerk_full18": {
+   "value": -61.5625,
+   "unit": "points",
+   "n": 64,
+   "ci": {
+    "low": -161.88281249999994,
+    "high": 40.625,
+    "level": 0.95
+   }
+  },
+  "diff_berzerk_full18_vs_random_full18": {
+   "value": 138.4375,
+   "unit": "points",
+   "n": 64,
+   "ci": {
+    "low": 67.5,
+    "high": 214.375,
+    "level": 0.95
+   }
+  },
+  "diff_berzerk_mask9_vs_random_full18": {
+   "value": 76.875,
+   "unit": "points",
+   "n": 64,
+   "ci": {
+    "low": 1.5625,
+    "high": 159.375,
+    "level": 0.95
+   }
+  },
+  "diff_mspacman_mask9_vs_random_full18": {
+   "value": -172.8125,
+   "unit": "points",
+   "n": 64,
+   "ci": {
+    "low": -202.5,
+    "high": -147.5,
+    "level": 0.95
+   }
+  },
+  "fire_variant_share_berzerk_full18": {
+   "value": 0.9988750255676009,
+   "unit": "1",
+   "n": 19556
+  },
+  "steps_per_episode_berzerk_full18": {
+   "value": 611.125,
+   "unit": "steps",
+   "n": 32
+  },
+  "steps_per_episode_berzerk_mask9": {
+   "value": 680.625,
+   "unit": "steps",
+   "n": 32
+  },
+  "steps_per_episode_mspacman_mask9": {
+   "value": 432.4375,
+   "unit": "steps",
+   "n": 32
+  },
+  "steps_per_episode_random_full18": {
+   "value": 478.375,
+   "unit": "steps",
+   "n": 32
+  },
+  "recon_ratio_seaquest": {
+   "value": 0.012139351055960118,
+   "unit": "1",
+   "n": 64
+  },
+  "recon_ratio_noise": {
+   "value": 1.9745000709745626,
+   "unit": "1",
+   "n": 64
+  },
+  "recon_ratio_ms_pacman": {
+   "value": 1.339216642564731,
+   "unit": "1",
+   "n": 64
+  },
+  "peak_rss_gb": {
+   "value": 1.4499359130859375,
+   "unit": "GiB",
+   "n": 7
+  }
+ },
+ "seeds": [
+  0,
+  1
+ ],
+ "wall_clock_s": 929.0,
+ "env": {
+  "python": "3.12.16",
+  "os": "macOS 26.6.2 arm64",
+  "packages": [
+   "-e file:///Users/zyoussef/code/.supervisor/worktrees/research/exp-jowa-mspacman-borrow/runs/gthbaselines/harness",
+   "antlr4-python3-runtime==4.9.3",
+   "beautifulsoup4==4.15.0",
+   "certifi==2026.10.23",
+   "charset-normalizer==3.5.2",
+   "cloudpickle==3.1.2",
+   "einops==0.8.2",
+   "farama-notifications==0.0.6",
+   "filelock==4.2.10",
+   "fsspec==2026.9.0",
+   "gdown==6.5.1",
+   "gymnasium==1.4.0",
+   "hydra-core==1.3.8",
+   "hypothesis==6.170.17",
+   "idna==3.20",
+   "iniconfig==2.3.1",
+   "jinja2==3.1.6",
+   "markupsafe==3.0.4",
+   "maturin==1.16.0",
+   "mpmath==1.3.0",
+   "networkx==3.7",
+   "numpy==2.5.4",
+   "omegaconf==2.3.1",
+   "opencv-python-headless==5.0.0.93",
+   "packaging==26.3",
+   "pillow==13.0.0",
+   "pluggy==1.7.0",
+   "psutil==7.2.2",
+   "pygments==2.21.0",
+   "pysocks==1.7.1",
+   "pytest==9.2.0",
+   "pyyaml==6.0.3",
+   "requests==2.34.2",
+   "ruff==0.17.6",
+   "setuptools==84.2.1",
+   "sortedcontainers==2.4.0",
+   "soupsieve==4.1",
+   "sympy==1.14.0",
+   "torch==2.14.1",
+   "torchvision==0.29.2",
+   "tqdm==4.70.1",
+   "typing-extensions==4.16.0",
+   "urllib3==2.8.0",
+   "z3-solver==5.4.1.0"
+  ],
+  "gpu": "Apple M4 GPU via torch 2.14.1 MPS"
+ },
+ "eval": {
+  "file:jowa2025-v2-mspacman-full": {
+   "protocol_sha1": "6856a0e1c65607e5cd81fc16ba90a7eed1a8671a",
+   "runs": {
+    "berzerk_full18": {
+     "dir": "eval/file-jowa2025-v2-mspacman-full/berzerk_full18",
+     "sha256": {
+      "protocol.toml": "d38da9843f3e1202b1fbd38a11e44a57279c30f436de68c862f7dfa0c6fa70d7",
+      "run.json": "65bb0ec5429122ab6ed799545144e72b7aa18a5dc3c19992c3c6f08361b816cc",
+      "episodes.jsonl": "fcdddbce687173d75a48040bcf1697c731363d2096e0e6842c25145f65c4475b"
+     },
+     "variant": "JOWA-150M pretrained, greedy (no planning), zero-shot; Berzerk's task embedding; all 18 ALE actions",
+     "policy": {
+      "spec": "logged_jowa:LoggedJowaPolicy",
+      "kwargs": {
+       "action_set": "atari_full",
+       "context_steps": 1,
+       "device": "mps",
+       "epsilon": 0.001,
+       "jowa_dir": "runs/gthbaselines/JOWA",
+       "mask_game": "atari_full",
+       "planning": "greedy",
+       "precision": "float32",
+       "q_dropout": "upstream",
+       "size": "JOWA_150M",
+       "task_game": "Berzerk",
+       "threads": 1,
+       "weights_dir": "runs/2026-11-29-jowa-mspacman-borrow/weights"
+      },
+      "seeds": {
+       "0": {
+        "id": "jowa-150m-greedy-ctx1-eps0.001-taskBerzerk-maskall-qdropupstream-fp32-mps-v2",
+        "checkpoint_sha256": "3f60776688ead94a684b359f23709327600af5b20a109b48e649cedaee37c5b1"
+       }
+      }
+     },
+     "harness": {
+      "git_dirty": "false",
+      "git_sha": "b2d8aa31e845b242c2f3493fe62c87abffe65eb0",
+      "profile": "release",
+      "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+      "target": "aarch64-apple-darwin",
+      "version": "0.1.0"
+     },
+     "seeds_are": "sampling_seeds",
+     "games": {
+      "atari-ms-pacman": {
+       "episodes": 32,
+       "truncated": 0,
+       "raw": [
+        374.375
+       ]
+      }
+     }
+    },
+    "berzerk_mask9": {
+     "dir": "eval/file-jowa2025-v2-mspacman-full/berzerk_mask9",
+     "sha256": {
+      "protocol.toml": "d38da9843f3e1202b1fbd38a11e44a57279c30f436de68c862f7dfa0c6fa70d7",
+      "run.json": "49d0a28de454c54e739c84f74ea8a68060e1cf10380043d93b4450712a2f06bc",
+      "episodes.jsonl": "9d2ca1a9034c2222faaf1d5d9f68bca58c478df1792d162e650aff39d78c47cd"
+     },
+     "variant": "JOWA-150M pretrained, greedy (no planning), zero-shot; Berzerk's task embedding; MsPacman's 9-action mask",
+     "policy": {
+      "spec": "logged_jowa:LoggedJowaPolicy",
+      "kwargs": {
+       "action_set": "atari_full",
+       "context_steps": 1,
+       "device": "mps",
+       "epsilon": 0.001,
+       "jowa_dir": "runs/gthbaselines/JOWA",
+       "mask_game": "MsPacman",
+       "planning": "greedy",
+       "precision": "float32",
+       "q_dropout": "upstream",
+       "size": "JOWA_150M",
+       "task_game": "Berzerk",
+       "threads": 1,
+       "weights_dir": "runs/2026-11-29-jowa-mspacman-borrow/weights"
+      },
+      "seeds": {
+       "0": {
+        "id": "jowa-150m-greedy-ctx1-eps0.001-taskBerzerk-maskMsPacman-qdropupstream-fp32-mps-v2",
+        "checkpoint_sha256": "3f60776688ead94a684b359f23709327600af5b20a109b48e649cedaee37c5b1"
+       }
+      }
+     },
+     "harness": {
+      "git_dirty": "false",
+      "git_sha": "b2d8aa31e845b242c2f3493fe62c87abffe65eb0",
+      "profile": "release",
+      "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+      "target": "aarch64-apple-darwin",
+      "version": "0.1.0"
+     },
+     "seeds_are": "sampling_seeds",
+     "games": {
+      "atari-ms-pacman": {
+       "episodes": 32,
+       "truncated": 0,
+       "raw": [
+        312.8125
+       ]
+      }
+     }
+    },
+    "mspacman_mask9": {
+     "dir": "eval/file-jowa2025-v2-mspacman-full/mspacman_mask9",
+     "sha256": {
+      "protocol.toml": "d38da9843f3e1202b1fbd38a11e44a57279c30f436de68c862f7dfa0c6fa70d7",
+      "run.json": "a0df682dfa0279bcd867772af33517480f25824bf00819db5b5817600524fb64",
+      "episodes.jsonl": "36f44e3f8ed239475d1859a34080e4060c62b3971a8afc85f9223e2c3b3a75d2"
+     },
+     "variant": "JOWA-150M pretrained, greedy (no planning), zero-shot; MsPacman's own task embedding; MsPacman's 9-action mask",
+     "policy": {
+      "spec": "logged_jowa:LoggedJowaPolicy",
+      "kwargs": {
+       "action_set": "atari_full",
+       "context_steps": 1,
+       "device": "mps",
+       "epsilon": 0.001,
+       "jowa_dir": "runs/gthbaselines/JOWA",
+       "mask_game": "MsPacman",
+       "planning": "greedy",
+       "precision": "float32",
+       "q_dropout": "upstream",
+       "size": "JOWA_150M",
+       "task_game": "MsPacman",
+       "threads": 1,
+       "weights_dir": "runs/2026-11-29-jowa-mspacman-borrow/weights"
+      },
+      "seeds": {
+       "0": {
+        "id": "jowa-150m-greedy-ctx1-eps0.001-taskMsPacman-maskMsPacman-qdropupstream-fp32-mps-v2",
+        "checkpoint_sha256": "3f60776688ead94a684b359f23709327600af5b20a109b48e649cedaee37c5b1"
+       }
+      }
+     },
+     "harness": {
+      "git_dirty": "false",
+      "git_sha": "b2d8aa31e845b242c2f3493fe62c87abffe65eb0",
+      "profile": "release",
+      "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+      "target": "aarch64-apple-darwin",
+      "version": "0.1.0"
+     },
+     "seeds_are": "sampling_seeds",
+     "games": {
+      "atari-ms-pacman": {
+       "episodes": 32,
+       "truncated": 0,
+       "raw": [
+        63.125
+       ]
+      }
+     }
+    },
+    "random_full18": {
+     "dir": "eval/file-jowa2025-v2-mspacman-full/random_full18",
+     "sha256": {
+      "protocol.toml": "d38da9843f3e1202b1fbd38a11e44a57279c30f436de68c862f7dfa0c6fa70d7",
+      "run.json": "28ca46069b682f24485161f33a8dee453eb84d9b6df909f45c7e276bf4525a08",
+      "episodes.jsonl": "f69cbfe00e31cb9e5541b30c58f2f9c85a7d6d8c414143fb6a89746c15056a4f"
+     },
+     "variant": "atari-random-full18-v1: uniform over ALE's 18 actions",
+     "policy": {
+      "spec": "atari_random:AtariRandomPolicy",
+      "kwargs": {},
+      "seeds": {
+       "0": {
+        "id": "atari-random-full18-v1",
+        "checkpoint_sha256": null
+       }
+      }
+     },
+     "harness": {
+      "git_dirty": "false",
+      "git_sha": "b2d8aa31e845b242c2f3493fe62c87abffe65eb0",
+      "profile": "release",
+      "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
+      "target": "aarch64-apple-darwin",
+      "version": "0.1.0"
+     },
+     "seeds_are": "sampling_seeds",
+     "games": {
+      "atari-ms-pacman": {
+       "episodes": 32,
+       "truncated": 0,
+       "raw": [
+        235.9375
+       ]
+      }
+     }
+    }
+   },
+   "normalisation": null,
+   "aggregates": {
+    "run_mean_berzerk_full18": {
+     "statistic": "mean",
+     "params": {},
+     "runs": [
+      "berzerk_full18"
+     ],
+     "scores": "raw",
+     "point": 374.375,
+     "ci": null
+    },
+    "run_mean_berzerk_mask9": {
+     "statistic": "mean",
+     "params": {},
+     "runs": [
+      "berzerk_mask9"
+     ],
+     "scores": "raw",
+     "point": 312.8125,
+     "ci": null
+    },
+    "run_mean_mspacman_mask9": {
+     "statistic": "mean",
+     "params": {},
+     "runs": [
+      "mspacman_mask9"
+     ],
+     "scores": "raw",
+     "point": 63.125,
+     "ci": null
+    },
+    "run_mean_random_full18": {
+     "statistic": "mean",
+     "params": {},
+     "runs": [
+      "random_full18"
+     ],
+     "scores": "raw",
+     "point": 235.9375,
+     "ci": null
+    }
+   },
+   "published": []
+  }
+ }
+}
