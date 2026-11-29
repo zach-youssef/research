@@ -228,8 +228,9 @@ The research repo has no CI, so `check.sh` is the check: run it on every commit 
 
 It builds everything under the git-ignored `runs/gthbaselines/`: a pinned uv, the venv from
 `requirements.txt` on macOS or `requirements-windows-cuda.txt` on Windows (rebuilt when the
-file changes), upstream JOWA and the harness at their pinned commits (`GTH_HARNESS_URL`
-overrides the harness's remote, for a local clone), the harness's extension module and test
+file changes), upstream JOWA and the harness at their pinned commits (`GTHB_JOWA_URL` and
+`GTH_HARNESS_URL` override their remotes, for a local clone or an offline setup; the pinned
+commit must be in it), the harness's extension module and test
 core. It fetches the tokenizer and JOWA-40M into `$JOWA_WEIGHTS_DIR` when missing. The first
 run takes about 10 minutes and 1.5 GB on macOS (more on Windows, where CUDA torch's wheel
 alone is about 2 GB; see "Windows and CUDA" below). `--cuda` is refused on macOS, and `--mps`

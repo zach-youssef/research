@@ -23,6 +23,7 @@ JOWA_COMMIT=8cb02c5e6768a948c566a9012ac8a4fc420c6970     # _jowa_upstream.JOWA_C
 HARNESS_COMMIT=b2d8aa31e845b242c2f3493fe62c87abffe65eb0  # main: v2 presets (minimal, chained), v5 sprite-mask shards, *.pdb ignored
 UV_VERSION=0.13.10
 HARNESS_URL="${GTH_HARNESS_URL:-https://github.com/zach-youssef/game-transformer-harness.git}"
+JOWA_URL="${GTHB_JOWA_URL:-https://github.com/CJReinforce/JOWA.git}"  # or a local clone
 WEIGHTS="${JOWA_WEIGHTS_DIR:-$HOME/.cache/jowa}"
 
 HERE="$(cd "$(dirname "$0")" && pwd -P)"
@@ -89,12 +90,18 @@ if [ ! -x "$PY" ] || [ ! -f "$STAMP" ]; then
   touch "$STAMP"
 fi
 
-# 3. Upstream code at pinned commits: a shallow fetch of that commit only, never edited.
+# 3. Upstream code at pinned commits: a shallow fetch of that commit only, never edited. The
+#    remote is set on every run, so a changed GTH_HARNESS_URL or GTHB_JOWA_URL takes effect
+#    on the next fetch (the commit, not the remote, decides what is checked out).
 checkout() {  # dir url commit
+  # A relative local path is taken from the caller's cwd, and git -C would resolve it against
+  # the clone instead, so make it absolute.
+  if [ -d "$2" ]; then set -- "$1" "$(cd "$2" && pwd -P)" "$3"; fi
   if [ ! -d "$1/.git" ]; then
     git init --quiet "$1"
     git -C "$1" remote add origin "$2"
   fi
+  git -C "$1" remote set-url origin "$2"
   if [ "$(git -C "$1" rev-parse -q --verify HEAD 2>/dev/null || true)" != "$3" ]; then
     # No LFS objects (upstream JOWA's checkpoints): git-lfs (Git for Windows has it) smudges
     # them on checkout, a clone's included, so the checkout skips it (and the fetch, to be sure).
@@ -104,7 +111,7 @@ checkout() {  # dir url commit
   test "$(git -C "$1" rev-parse HEAD)" = "$3"
   test -z "$(git -C "$1" status --porcelain)"
 }
-checkout "$RUNS/JOWA" https://github.com/CJReinforce/JOWA.git "$JOWA_COMMIT"
+checkout "$RUNS/JOWA" "$JOWA_URL" "$JOWA_COMMIT"
 checkout "$RUNS/harness" "$HARNESS_URL" "$HARNESS_COMMIT"
 
 # 4. The harness: its extension module into the venv (editable, so gtharness finds the
