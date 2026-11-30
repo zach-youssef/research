@@ -111,5 +111,5 @@ object (Sec. 1, p. 1).
 
 <!-- kb:begin experiments -->
 - [2026-11-28-object-encoder](../../experiments/2026-11-28-object-encoder/results.md): C10 inconclusive
-- [2026-11-29-object-encoder-x4b](../../experiments/2026-11-29-object-encoder-x4b/plan.md) (approved): tests C10
+- [2026-11-29-object-encoder-x4b](../../experiments/2026-11-29-object-encoder-x4b/results.md): C10 inconclusive
 <!-- kb:end experiments -->

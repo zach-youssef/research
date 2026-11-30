@@ -115,5 +115,5 @@ pp. 1-2, Fig. 2, p. 2).
 
 <!-- kb:begin experiments -->
 - [2026-11-28-object-encoder](../../experiments/2026-11-28-object-encoder/results.md): C2 inconclusive
-- [2026-11-29-object-encoder-x4b](../../experiments/2026-11-29-object-encoder-x4b/plan.md) (approved): tests C2
+- [2026-11-29-object-encoder-x4b](../../experiments/2026-11-29-object-encoder-x4b/results.md): C2 inconclusive
 <!-- kb:end experiments -->

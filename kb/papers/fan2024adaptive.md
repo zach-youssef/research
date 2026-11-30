@@ -106,5 +106,5 @@ that object counts vary per image; too few slots under-segment and too many over
 ## Experiments
 
 <!-- kb:begin experiments -->
-- [2026-11-29-object-encoder-x4b](../../experiments/2026-11-29-object-encoder-x4b/plan.md) (approved): tests C6, C11, C15
+- [2026-11-29-object-encoder-x4b](../../experiments/2026-11-29-object-encoder-x4b/results.md): C6 inconclusive, C11 inconclusive, C15 inconclusive
 <!-- kb:end experiments -->

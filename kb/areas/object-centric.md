@@ -38,4 +38,4 @@ Primer: [primers/object-centric.md](../primers/object-centric.md), the area in p
 
 - [2026-11-24-occam-hackatari-mac-smoke](../../experiments/2026-11-24-occam-hackatari-mac-smoke/results.md): delfosse2025intelligence#C8 inconclusive, delfosse2025intelligence#C9 inconclusive, delfosse2025intelligence#C11 inconclusive
 - [2026-11-28-object-encoder](../../experiments/2026-11-28-object-encoder/results.md): delfosse2023continuity#C2 inconclusive, locatello2020slot#C10 inconclusive, seitzer2023bridging#C4 inconclusive, seitzer2023bridging#C9 inconclusive
-- [2026-11-29-object-encoder-x4b](../../experiments/2026-11-29-object-encoder-x4b/plan.md) (approved): tests delfosse2023continuity#C2, fan2024adaptive#C6, fan2024adaptive#C11, fan2024adaptive#C15, locatello2020slot#C10, seitzer2023bridging#C4, seitzer2023bridging#C9
+- [2026-11-29-object-encoder-x4b](../../experiments/2026-11-29-object-encoder-x4b/results.md): delfosse2023continuity#C2 inconclusive, fan2024adaptive#C6 inconclusive, fan2024adaptive#C11 inconclusive, fan2024adaptive#C15 inconclusive, locatello2020slot#C10 inconclusive, seitzer2023bridging#C4 inconclusive, seitzer2023bridging#C9 inconclusive
