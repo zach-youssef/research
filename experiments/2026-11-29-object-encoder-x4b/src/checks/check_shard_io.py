@@ -6,9 +6,10 @@
    refused (ValueError) without it.
 3. A chunk whose length differs from the expected size is refused, whichever way it was written.
 4. The CRC retry (Shard._read): a read whose CRC check fails once (a transient bad read) is
-   retried on a reopened zip and returns the member's bytes, logged once to the retry log; a
-   member that is corrupt on disk fails the retry too and raises BadZipFile after one logged
-   retry; reads that succeed log nothing.
+   retried on a reopened zip and returns the member's bytes, logged once with outcome "ok"; a
+   member that is corrupt on disk fails the retry too and raises BadZipFile, logged once with
+   outcome "failed"; a reopen that fails raises its own error, is logged "failed" and leaves the
+   old handle in place; reads that succeed log nothing; retry_summary counts each outcome.
 """
 
 import os
@@ -76,8 +77,20 @@ def check_crc_retry():
             assert sh._read("frames_00000.zst") == data
             assert sh._zip is not flaky and flaky.reads == 1
             r = shard_io.read_retries(log)
-            assert len(r) == 1 and r[0]["member"] == "frames_00000.zst" and r[0]["shard"] == "good.npz" and "CRC" in r[0]["error"], r
+            assert len(r) == 1 and r[0]["member"] == "frames_00000.zst" and r[0]["shard"] == "good.npz" and "CRC" in r[0]["error"] and r[0]["outcome"] == "ok" and "retry_error" not in r[0], r
             sh._zip.close()
+            # The reopen fails (the file is gone): its own error is raised, the old handle kept.
+            flaky = FlakyZip(good)
+            sh = view(os.path.join(tmp, "gone.npz"), flaky)
+            try:
+                sh._read("frames_00000.zst")
+                raise AssertionError("read from a missing file")
+            except FileNotFoundError:
+                pass
+            assert sh._zip is flaky and flaky.read("frames_00000.zst") == data
+            r = shard_io.read_retries(log)
+            assert len(r) == 2 and r[1]["outcome"] == "failed" and "CRC" in r[1]["error"] and "retry_error" in r[1], r
+            flaky.close()
             # On disk: one byte of the stored member flipped; the retry fails too and raises.
             bad = os.path.join(tmp, "bad.npz")
             write_zip(bad, data)
@@ -98,12 +111,16 @@ def check_crc_retry():
             except zipfile.BadZipFile:
                 pass
             sh._zip.close()
-            assert len(shard_io.read_retries(log)) == 2
+            r = shard_io.read_retries(log)
+            assert len(r) == 3 and r[2]["outcome"] == "failed" and "CRC" in r[2]["retry_error"] and r[2]["shard"] == "bad.npz", r
+            sm = shard_io.retry_summary(log)
+            assert (sm["count"], sm["ok"], sm["failed"]) == (3, 1, 2) and sm["log"] == r, sm
         finally:
             if old is None:
                 os.environ.pop(shard_io.RETRY_LOG_ENV, None)
             else:
                 os.environ[shard_io.RETRY_LOG_ENV] = old
+    assert shard_io.retry_summary(None) == {"count": 0, "ok": 0, "failed": 0, "log": []}
     assert shard_io.read_retries(None) == [] and shard_io.read_retries(os.path.join(tempfile.gettempdir(), "x4b-no-such-log")) == []
 
 

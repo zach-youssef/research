@@ -18,7 +18,8 @@
    to cuda and torch.set_rng_state rejected the moved RNG state); the loop runs again on an
    accelerator when there is one (CUDA, else MPS).
 7. The RNG state round-trips through set_rng_state with its tensors on an accelerator, as a
-   checkpoint mapped there gives them (CUDA, else MPS; skipped on a CPU-only host).
+   checkpoint mapped there gives them (CUDA, else MPS; skipped on a CPU-only host): the CPU
+   generator's next draws, and on CUDA the device generator's too.
 """
 
 import json
@@ -197,8 +198,11 @@ def check_rng_state_cross_device():
     if "cuda" in st:
         moved["cuda"] = [t.to(dev) for t in st["cuda"]]
     want = torch.rand(4)
+    want_cuda = torch.rand(4, device="cuda") if "cuda" in st else None
     TR.set_rng_state(moved)
     assert torch.equal(torch.rand(4), want)
+    if want_cuda is not None:
+        assert torch.equal(torch.rand(4, device="cuda"), want_cuda)
     return dev
 
 

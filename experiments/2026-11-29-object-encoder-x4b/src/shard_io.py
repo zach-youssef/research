@@ -59,14 +59,17 @@ def sha256_file(path, bufsize=1 << 22):
 # One retry of a member whose CRC check fails. A transient bad read (X4b phase 2 at f34dc9e: a
 # DataLoader worker got "Bad CRC-32 for file 'frames_00029.zst'" while the shard on disk passed
 # zipfile.testzip afterwards) must not end a 12 h run. A second failure in a row raises. Each retry
-# is printed to stderr and, when RETRY_LOG_ENV names a file, appended to it as one JSON line, so
-# the main process can count the retries of its spawned workers (read_retries).
+# is printed to stderr and, when RETRY_LOG_ENV names a file, appended to it as one JSON line after
+# the retried read, with its outcome ("ok" or "failed"), so the main process can count the retries
+# of its spawned workers (read_retries, retry_summary).
 RETRY_LOG_ENV = "X4_READ_RETRY_LOG"
 
 
-def _note_retry(path, name, err):
-    rec = {"t": round(time.time(), 3), "pid": os.getpid(), "shard": os.path.basename(path), "member": name, "error": str(err)}
-    print("shard_io: retrying %s in %s after: %s" % (name, rec["shard"], err), file=sys.stderr, flush=True)
+def _note_retry(path, name, err, outcome, retry_err=None):
+    rec = {"t": round(time.time(), 3), "pid": os.getpid(), "shard": os.path.basename(path), "member": name, "error": str(err), "outcome": outcome}
+    if retry_err is not None:
+        rec["retry_error"] = str(retry_err)
+    print("shard_io: retried %s in %s after: %s -> %s%s" % (name, rec["shard"], err, outcome, "" if retry_err is None else " (%s)" % retry_err), file=sys.stderr, flush=True)
     log = os.environ.get(RETRY_LOG_ENV)
     if log:
         with open(log, "a", encoding="utf-8", newline="\n") as f:
@@ -80,6 +83,11 @@ def read_retries(log):
     with open(log, encoding="utf-8") as f:
         return [json.loads(line) for line in f if line.strip()]
 
+
+def retry_summary(log):
+    """{"count", "ok", "failed", "log"} for the retries logged to `log`."""
+    rl = read_retries(log)
+    return {"count": len(rl), "ok": sum(r.get("outcome") == "ok" for r in rl), "failed": sum(r.get("outcome") != "ok" for r in rl), "log": rl}
 
 def _decompress(data, size=None):
     """One zstd chunk in a single call into a buffer of the expected size.
@@ -143,10 +151,23 @@ class Shard:
         try:
             return self._zip.read(name)
         except zipfile.BadZipFile as e:
-            _note_retry(self.path, name, e)
+            first = e
+        # The old handle is replaced only once the new one is open, so a failed reopen leaves a
+        # valid (if suspect) handle and raises its own error.
+        try:
+            z = zipfile.ZipFile(self.path)
+        except Exception as e:
+            _note_retry(self.path, name, first, "failed", e)
+            raise
         self._zip.close()
-        self._zip = zipfile.ZipFile(self.path)
-        return self._zip.read(name)
+        self._zip = z
+        try:
+            data = z.read(name)
+        except Exception as e:
+            _note_retry(self.path, name, first, "failed", e)
+            raise
+        _note_retry(self.path, name, first, "ok")
+        return data
 
     def _npy(self, name):
         return np.load(io.BytesIO(self._read(name)), allow_pickle=False)

@@ -102,6 +102,10 @@ def git(*a):
     return subprocess.check_output(["git", "-C", EXP] + list(a), text=True).strip()
 
 
+# The shard read retry logs (shard_io.RETRY_LOG_ENV) of this invocation: "before_ladder" (keyed by
+# its start time) and "ladder" (in the ladder's dir), set by main and run_training.
+RETRY_LOGS = {}
+
 def provenance():
     sha = git("rev-parse", "HEAD")
     rel = git("rev-parse", "--show-prefix").rstrip("/")  # git's own "/" separators, on Windows too
@@ -460,8 +464,7 @@ def write_results(out_dir, state, phase1, check_lines, wall, device, memory, ext
     sha, dirty, inputs, dirty_lines = provenance()
     commits = [{"repo": "research", "sha": sha, "dirty": dirty}]
     passed = [n for n, r in state["records"].items() if r["outcome"] == ladder.PASS]
-    rl = shard_io.read_retries(os.environ.get(shard_io.RETRY_LOG_ENV))
-    retries = {"count": len(rl), "log": rl}
+    retries = {k: dict(shard_io.retry_summary(RETRY_LOGS.get(k)), file=os.path.basename(RETRY_LOGS[k]) if RETRY_LOGS.get(k) else None) for k in ("ladder", "before_ladder")}
     why = "scope D1 a: Stage B, Stage P and the ladder only; every criterion needs Stages 2-3, which were not run"
     ev = "%s; ladder outcome: %s" % (why, ", ".join("%s %s at step %s" % (n, r["outcome"], r.get("step")) for n, r in state["records"].items()))
     res = {
@@ -494,8 +497,11 @@ def write_results(out_dir, state, phase1, check_lines, wall, device, memory, ext
     for n, r in state["records"].items():
         fin = r.get("confirm_metrics") or r.get("final_metrics") or {}
         L.append("| %s | %s | %s | %.0f | %s | %s | %s |" % (n, r["outcome"], r.get("step"), r["used_s"], r.get("separated"), "%.3f" % fin["obj_recall_large"]["value"] if "obj_recall_large" in fin else "-", "%.3f" % fin["merge_rate"]["value"] if "merge_rate" in fin else "-"))
-    L += ["", "## Shard read retries", "", "%d shard member reads were retried after a failed CRC check (shard_io; every retry read the member successfully, or the run would have stopped)." % len(rl)]
-    L += ["- %s %s in %s (pid %s): %s" % (datetime.datetime.fromtimestamp(r["t"]).isoformat(timespec="seconds"), r["member"], r["shard"], r["pid"], r["error"]) for r in rl]
+    L += ["", "## Shard read retries", "", "Shard member reads retried once after a failed CRC check (shard_io), by outcome of the retry:", ""]
+    for k, what in (("ladder", "the ladder, all its invocations (resumes included)"), ("before_ladder", "before the ladder, in the invocation that wrote these results")):
+        r = retries[k]
+        L.append("- %s: %d retries, %d ok, %d failed%s" % (what, r["count"], r["ok"], r["failed"], " (%s)" % r["file"] if r["file"] else ""))
+        L += ["  - %s %s in %s (pid %s): %s -> %s%s" % (datetime.datetime.fromtimestamp(e["t"]).isoformat(timespec="seconds"), e["member"], e["shard"], e["pid"], e["error"], e["outcome"], " (%s)" % e["retry_error"] if "retry_error" in e else "") for e in r["log"]]
     L += ["", "## Checks", ""] + check_lines + ["", "## Deviations", ""] + ["- " + d for d in extra["deviations"]]
     L += ["", "## Reproduce", ""] + extra["reproduce"] + [""]
     with open(os.path.join(out_dir, "results.md"), "w", encoding="utf-8", newline="\n") as f:
@@ -576,9 +582,12 @@ def main(argv=None):
     os.makedirs(work, exist_ok=True)
     cache_dir = os.path.join(work, "cache")
     os.makedirs(cache_dir, exist_ok=True)
-    # Shard reads retried after a failed CRC check, from every process (the spawned loader workers
-    # inherit the variable); counted in results.json. The file outlives a resume, so it counts them all.
-    os.environ[shard_io.RETRY_LOG_ENV] = os.path.join(work, "read_retries.jsonl")
+    # Shard reads retried after a failed CRC check, from every process (spawned loader workers inherit
+    # the variable as it is when they start). Until the ladder: a log of this invocation only, keyed by
+    # its start time, so an earlier run's retries (a phase-1-only run, a crashed attempt) aren't
+    # counted as this one's. The ladder switches to the log in its own dir (run_training).
+    RETRY_LOGS["before_ladder"] = os.path.join(work, "read_retries-%s.jsonl" % time.strftime("%Y%m%dT%H%M%S", time.localtime(t_start)))
+    os.environ[shard_io.RETRY_LOG_ENV] = RETRY_LOGS["before_ladder"]
     torch.manual_seed(SEED)
     np.random.seed(SEED)
     device = device_choice(smoke)
@@ -738,6 +747,10 @@ def run_training(args, cfg, smoke, work, device, c, guard, t_start, sources, pre
 
     pick = phase1["stage_p"]["pick"]
     lad = ladder_run.Ladder(ctx, rs, dict(base, **pick), ladder.Rules(**cfg["rules"]), cfg["cap_s"], os.path.join(work, "ladder"), stop_margin_s=cfg["stop_margin_s"], ckpt_every_s=cfg["ckpt_every_s"], log_every=cfg["log_every"])
+    # The ladder's retries go to its own dir: one log for all its invocations (a resume appends), and
+    # a ladder started from scratch (its dir renamed aside) starts a fresh one.
+    RETRY_LOGS["ladder"] = os.path.join(work, "ladder", "read_retries.jsonl")
+    os.environ[shard_io.RETRY_LOG_ENV] = RETRY_LOGS["ladder"]
     with guard.stage("train"):
         state = lad.run()
     memory = {"caps": c, "preflight": pre, **guard.summary()}
