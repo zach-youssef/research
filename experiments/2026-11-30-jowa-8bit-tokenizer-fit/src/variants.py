@@ -4,6 +4,8 @@ Every function takes and returns uint8 gray frames."""
 import cv2
 import numpy as np
 
+from crops import letterbox_size
+
 SIZE = 84
 
 
@@ -25,20 +27,20 @@ def squash(frame, box):
     return area(crop(frame, box))
 
 
-def letterbox_size(h, w):
-    """(height, width) of the scaled crop: its longer side 84, its aspect kept (square pixels)."""
-    if w >= h:
-        return max(1, round(SIZE * h / w)), SIZE
-    return SIZE, max(1, round(SIZE * w / h))
+def pad(scaled):
+    """Centre an already scaled crop (letterbox_size) on an 84x84 black frame."""
+    sh, sw = scaled.shape[-2:]
+    out = np.zeros(scaled.shape[:-2] + (SIZE, SIZE), np.uint8)
+    y, x = (SIZE - sh) // 2, (SIZE - sw) // 2
+    out[..., y:y + sh, x:x + sw] = scaled
+    return out
 
 
 def letterbox(frame, box):
+    """cv2 letterbox (synthetic data and checks only; the run's B comes from the harness's own
+    resize at letterbox_size, then pad)."""
     c = crop(frame, box)
-    sh, sw = letterbox_size(*c.shape)
-    out = np.zeros((SIZE, SIZE), np.uint8)
-    y, x = (SIZE - sh) // 2, (SIZE - sw) // 2
-    out[y:y + sh, x:x + sw] = area(c, (sh, sw))
-    return out
+    return pad(area(c, letterbox_size(*c.shape)))
 
 
 def histogram(frames):
@@ -71,7 +73,8 @@ def bt601(rgb):
     return cv2.cvtColor(np.ascontiguousarray(rgb), cv2.COLOR_RGB2GRAY)
 
 
-def resize_maxdiff(native, a84):
-    """The guard: cv2 INTER_AREA of the native export against the harness's 84x84 export."""
+def cv2_maxdiff(native, a84):
+    """Diagnostic: cv2 INTER_AREA of the native export against the harness's 84x84 export (the
+    harness's "area" is a Box convolution, so this isn't 0)."""
     got = np.stack([area(f) for f in native]).astype(int)
     return int(np.abs(got - a84.astype(int)).max())

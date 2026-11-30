@@ -5,7 +5,9 @@ frames (the experiment's venv: numpy and cv2; plan.md, "Variants" and "Diagnosti
         [--games g1,g2,...] [--stage load|all]
 
 Writes ITEMS/<item>.npy (uint8, n x 84 x 84) and the report J: the resize guard
-(`resize_maxdiff_<game>`; the run stops with exit 4 above 2 gray levels), the pixel check
+(`resize_maxdiff_<game>`: the harness's full-frame-box export against A, from harness.py; the
+run stops with exit 4 unless it is 0, Supervisor 2026-11-30), cv2 INTER_AREA of the native
+export against A (`cv2_maxdiff`, a diagnostic, and item <game>_a_cv2), the pixel check
 (`pixel_maxdiff_<game>_attract` at each phase offset), the reference histogram's source, and
 each game's flat-frame count. `--stage load` writes only the load check's items.
 """
@@ -81,7 +83,7 @@ def main():
         return 0
 
     games = a.games.split(",")
-    report = {"resize_maxdiff": {}, "attract": {}, "flat_frames": {}, "n": {}, "crops": {},
+    report = {"resize_maxdiff": {}, "cv2_maxdiff": {}, "attract": {}, "flat_frames": {}, "n": {}, "crops": {},
               "steps": {}, "reference": []}
     ups = {}
     for g in games:
@@ -106,20 +108,27 @@ def main():
 
     for g in games:
         d = np.load(os.path.join(a.frames, g + ".npz"))
+        with open(os.path.join(a.frames, g + ".json"), encoding="utf-8") as f:
+            meta = json.load(f)
         a84, nat = d["a84"], d["native"]
-        rmax = V.resize_maxdiff(nat, a84)
+        rmax = int(meta["resize_maxdiff"])
         report["resize_maxdiff"][g] = rmax
-        if rmax > C.RESIZE_MAX:
+        box = tuple(meta["crop"])
+        if rmax > C.RESIZE_MAX or box != tuple(C.CROPS[g]) \
+                or d["b_letterbox_raw"].shape[1:] != V.letterbox_size(box[3], box[2]):
             with open(a.report, "w", encoding="utf-8") as f:
                 json.dump(report, f, indent=1)
-            print("prep: RESIZE MISMATCH for %s: cv2 INTER_AREA of the native export differs "
-                  "from the 84x84 export by %d gray levels (> %d)" % (g, rmax, C.RESIZE_MAX))
+            print("prep: RESIZE MISMATCH for %s: the harness's full-frame-box export differs "
+                  "from A by %d gray levels (> %d), or the crop or letterbox size isn't %s's"
+                  % (g, rmax, C.RESIZE_MAX, box))
             return RESIZE_EXIT
-        box = C.CROPS[g]
+        a_cv2 = np.stack([V.area(f) for f in nat])
+        report["cv2_maxdiff"][g] = int(np.abs(a_cv2.astype(int) - a84.astype(int)).max())
         report["crops"][g] = list(box)
         save(g + "_a", a84)
-        save(g + "_b_squash", np.stack([V.squash(f, box) for f in nat]))
-        save(g + "_b_letterbox", np.stack([V.letterbox(f, box) for f in nat]))
+        save(g + "_a_cv2", a_cv2)
+        save(g + "_b_squash", d["b_squash84"])
+        save(g + "_b_letterbox", V.pad(d["b_letterbox_raw"]))
         save(g + "_c", np.stack([V.hist_match(f, ref) for f in a84]))
         steps = d["steps"]
         report["steps"][g] = [int(steps[0]), int(steps[-1])]
@@ -134,9 +143,9 @@ def main():
         if g in ups and "attract84" in d:
             report["attract"][g] = attract_maxdiff(d["attract84"], d["attract_frame"],
                                                    ups[g]["noop_gray"])
-        print("prep %s: %d frames, resize maxdiff %d%s" % (
-            g, len(a84), rmax, ", attract %s" % report["attract"][g] if g in report["attract"] else ""),
-            flush=True)
+        att = ", attract %s" % report["attract"][g] if g in report["attract"] else ""
+        print("prep %s: %d frames, resize maxdiff %d, cv2 maxdiff %d%s"
+              % (g, len(a84), rmax, report["cv2_maxdiff"][g], att), flush=True)
     with open(a.report, "w", encoding="utf-8") as f:
         json.dump(report, f, indent=1)
     return 0

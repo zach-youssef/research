@@ -266,13 +266,14 @@ def failure_paths(st):
     shutil.rmtree(lc, ignore_errors=True)
     status = st.recon(stage="load", tokenizer="broken", out=lc, ok=(3,))
     say("failure path failed load check: ok (exit %d)" % status)
-    # 3. a resize mismatch: a native export that no longer resizes to the 84x84 one.
+    # 3. a resize mismatch: a full-frame-box export that no longer gives A's pixels.
     bad = os.path.join(fp, "frames")
     os.makedirs(bad, exist_ok=True)
-    d = dict(np.load(st.path("frames", "seaquest.npz")))
-    d["a84"] = (d["a84"].astype(int) + 10).clip(0, 255).astype(np.uint8)
-    np.savez(os.path.join(bad, "seaquest.npz"), **d)
-    shutil.copy(st.path("frames", "seaquest.json"), bad)
+    shutil.copy(st.path("frames", "seaquest.npz"), bad)
+    meta = json.load(open(st.path("frames", "seaquest.json"), encoding="utf-8"))
+    meta["resize_maxdiff"] = 1
+    with open(os.path.join(bad, "seaquest.json"), "w", encoding="utf-8") as f:
+        json.dump(meta, f)
     saved = st.path("prep.json")
     keep = open(saved, encoding="utf-8").read()
     status = st.prep(games=["seaquest"], frames=bad, py=EPY, ok=(4,))

@@ -28,7 +28,7 @@ TOK_BATCH = 64
 TOK_THREADS = 4
 GATE_MAX = 0.1          # load check: the first 64 harness Seaquest frames
 NOISE_MIN = 0.5         # load check: uniform noise
-RESIZE_MAX = 2          # guard: cv2 INTER_AREA of the native export against the 84x84 export
+RESIZE_MAX = 0          # guard: a full-frame-box harness export against A (Supervisor, 2026-11-30)
 MAX_EPISODES = 40       # back-to-back seeded episodes (Atari) before a shortfall is reported
 
 PRETRAIN = ["assault", "demon_attack", "phoenix", "seaquest", "space_invaders", "star_gunner"]

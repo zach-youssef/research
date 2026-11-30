@@ -21,3 +21,13 @@ CROPS = {
     "gunhed": (16, 24, 224, 208),
     "thunder_force_iii": (0, 24, 320, 168),
 }
+
+
+SIZE = 84
+
+
+def letterbox_size(h, w):
+    """(height, width) of the scaled crop: its longer side 84, its aspect kept (square pixels)."""
+    if w >= h:
+        return max(1, round(SIZE * h / w)), SIZE
+    return SIZE, max(1, round(SIZE * w / h))

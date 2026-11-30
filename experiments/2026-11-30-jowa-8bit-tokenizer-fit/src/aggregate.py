@@ -92,6 +92,8 @@ def analyse(recon, prep, metas, peaks):
         m["pixel_offset_%s_attract" % g] = {"value": int(best), "unit": "frames", "n": 1}
     for g, v in prep["resize_maxdiff"].items():
         m["resize_maxdiff_" + g] = {"value": v, "unit": "gray levels", "n": prep["n"][g]}
+    for g, v in prep.get("cv2_maxdiff", {}).items():
+        m["cv2_maxdiff_" + g] = {"value": v, "unit": "gray levels", "n": prep["n"][g]}
     for g, meta in metas.items():
         if "native_maxdiff" in meta:
             m["native_maxdiff_" + g] = {"value": meta["native_maxdiff"], "unit": "gray levels",
@@ -229,6 +231,16 @@ def tables_md(analysis, prep, metas, partial):
             s, p, *[cell("recon_ratio_%s_%s" % (s, v)) for v in C.VARIANTS],
             "%s (%s, %s)" % (_f(m["best_ratio_" + s]["value"]), b,
                              band(m["best_ratio_" + s]["value"])) if b else "-"))
+    out += ["", "### The harness's resize against cv2 INTER_AREA (Supervisor, 2026-11-30)", "",
+            "A is the harness's 84x84 export (Box convolution); a_cv2 is cv2 INTER_AREA of the same "
+            "states' native export. Diagnostic only: neither the rules nor the bands use a_cv2.", "",
+            "| Game | a | a_cv2 | a / a_cv2 | cv2 maxdiff |", "|---|---|---|---|---|"]
+    for g in C.games():
+        ka, kc = "recon_ratio_%s_a" % g, "recon_ratio_%s_a_cv2" % g
+        if ka in m and kc in m:
+            q = m[ka]["value"] / m[kc]["value"] if m[kc]["value"] else float("nan")
+            out.append("| %s | %s | %s | %s | %s |" % (g, cell(ka), cell(kc), _f(q),
+                                                       m.get("cv2_maxdiff_" + g, {}).get("value", "-")))
     out += ["", "### R4, per-platform band", "", "| Platform | Games | Worst | platform_ratio | "
             "Band | Decides a stage |", "|---|---|---|---|---|---|"]
     for p, r in rules["R4"].items():

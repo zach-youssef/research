@@ -25,11 +25,16 @@ def harness_like(out, game, n, seed):
     h, w = C.NATIVE[game]
     native = np.stack([scene(rng, h, w) for _ in range(n)])
     targets = C.target_steps(game, n)
+    box = C.CROPS[game]
     arrays = {"a84": np.stack([V.area(f) for f in native]), "native": native,
+              "b_squash84": np.stack([V.squash(f, box) for f in native]),
+              "b_letterbox_raw": np.stack([V.area(V.crop(f, box), V.letterbox_size(box[3], box[2]))
+                                           for f in native]),
               "steps": np.asarray(targets), "target_steps": np.asarray(targets),
               "episode_frame": C.FRAMESKIP * np.asarray(targets), "episode": np.zeros(n, int)}
     meta = {"game": game, "harness_id": C.harness_id(game), "script": "synthetic",
             "targets": targets, "terminate": "synthetic", "n": n, "native_maxdiff": 0,
+            "resize_maxdiff": 0, "crop": list(box),
             "episodes": [{"seed": 0, "frames": C.FRAMESKIP * (targets[-1] + 1),
                           "terminal_frame": None, "length_steps": targets[-1] + 1,
                           "samples": n, "unlabelled": 0}]}

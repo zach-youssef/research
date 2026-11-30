@@ -28,14 +28,17 @@ from pathlib import Path
 import numpy as np
 
 import config as C
+from crops import CROPS, letterbox_size
 
 MAX_GAP = 2  # agent steps between a target step and the labelled sample taken for it
 
 
-def options(obs_size, interpolation="area"):
+def options(obs_size, interpolation="area", crop="game"):
+    """`crop` is "game" (no game.toml here has a crop: the whole frame) or (x, y, w, h) in the
+    source frame's pixels, the same as the native export's (config.CROPS)."""
     from gtharness.shards import ShardOptions
 
-    return ShardOptions(obs_size=obs_size, crop="game", orientation="game", frameskip=C.FRAMESKIP,
+    return ShardOptions(obs_size=obs_size, crop=crop, orientation="game", frameskip=C.FRAMESKIP,
                         filter="all", chunk_samples=256, interpolation=interpolation, maxpool=True,
                         grayscale=True, sprites=False, sprite_masks=False)
 
@@ -99,7 +102,9 @@ def run_game(game, out_dir, n, rom_dir, core, data, work):
     native = C.NATIVE[game]
     meta = {"game": game, "harness_id": hid, "script": script, "targets": targets,
             "terminate": terminate_expr(games_dir / hid), "episodes": []}
-    a84, nat, steps, ef_all, ep_all = [], [], [], [], []
+    box = tuple(CROPS[game])
+    lb_size = letterbox_size(box[3], box[2])
+    a84, nat, bsq, blb, steps, ef_all, ep_all = [], [], [], [], [], [], []
     offset = 0
     seed = 0
     frames_per = (C.DEMO_FRAMES if script == "attract"
@@ -115,14 +120,27 @@ def run_game(game, out_dir, n, rom_dir, core, data, work):
         f84, ef, summary = export(rec, work / ("sh84-%d" % seed), data, options((84, 84)),
                                   rom_dir, core)
         fnat, ef2, _ = export(rec, work / ("shnat-%d" % seed), data, options(native), rom_dir, core)
-        if not np.array_equal(ef, ef2) or fnat.shape[1:] != native:
-            raise SystemExit("%s: the two exports disagree (labels or shape %s)" % (game, fnat.shape))
+        # Variant B through the harness's own resize (Supervisor, 2026-11-30: the plan's cv2
+        # guard was hit, the harness's "area" is fast_image_resize's Box convolution).
+        fsq, ef3, _ = export(rec, work / ("shsq-%d" % seed), data, options((84, 84), crop=box),
+                             rom_dir, core)
+        flb, ef4, _ = export(rec, work / ("shlb-%d" % seed), data, options(lb_size, crop=box),
+                             rom_dir, core)
+        if not (np.array_equal(ef, ef2) and np.array_equal(ef, ef3) and np.array_equal(ef, ef4)) \
+                or fnat.shape[1:] != native or flb.shape[1:] != lb_size:
+            raise SystemExit("%s: the exports disagree (labels or shapes %s, %s)"
+                             % (game, fnat.shape, flb.shape))
         if seed == 0:  # the native size is the core's own: an area and a bilinear export agree
             fbil, _, _ = export(rec, work / "shbil", data, options(native, "bilinear"), rom_dir, core)
             meta["native_maxdiff"] = int(np.abs(fbil.astype(int) - fnat.astype(int)).max())
             if meta["native_maxdiff"] != 0:
                 raise SystemExit("%s: %s isn't the native size (area and bilinear differ by %d)"
                                  % (game, native, meta["native_maxdiff"]))
+            # The guard: an explicit full-frame box gives A's pixels exactly, so B's crop path
+            # is A's resize on a smaller source (checked again in prep.py).
+            ffull, _, _ = export(rec, work / "shfull", data,
+                                 options((84, 84), crop=(0, 0, native[1], native[0])), rom_dir, core)
+            meta["resize_maxdiff"] = int(np.abs(ffull.astype(int) - f84.astype(int)).max())
         term = terminal_frame(rec, data, rom_dir, core) if meta["terminate"] not in (None, "0") \
             else None
         keep = ef < term if term is not None else np.ones(len(ef), bool)
@@ -133,6 +151,8 @@ def run_game(game, out_dir, n, rom_dir, core, data, work):
                                  "unlabelled": int(summary["unlabelled"])})
         a84.append(f84[keep])
         nat.append(fnat[keep])
+        bsq.append(fsq[keep])
+        blb.append(flb[keep])
         steps.append(offset + ef[keep] // C.FRAMESKIP)
         ef_all.append(ef[keep])
         ep_all.append(np.full(int(keep.sum()), seed))
@@ -144,9 +164,12 @@ def run_game(game, out_dir, n, rom_dir, core, data, work):
         targets = [t for t in targets if t <= steps[-1]]
     pick = nearest(steps, targets)
     arrays = {"a84": np.concatenate(a84)[pick], "native": np.concatenate(nat)[pick],
+              "b_squash84": np.concatenate(bsq)[pick], "b_letterbox_raw": np.concatenate(blb)[pick],
               "steps": steps[pick], "target_steps": np.asarray(targets),
               "episode_frame": np.concatenate(ef_all)[pick], "episode": np.concatenate(ep_all)[pick]}
     meta["n"] = int(len(pick))
+    meta["crop"] = list(box)
+    meta["letterbox_size"] = list(lb_size)
     if game in C.ATARI:  # the no-input sequence from the load, for the pixel check
         rec = capture(hid, data, work / "rec", script="attract",
                       frames=C.FRAMESKIP * (C.ATTRACT_STEPS + 1), frameskip=1, seed=None,
