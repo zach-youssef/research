@@ -99,6 +99,22 @@ search over Assault's minimal set. The test core has no minimal set, so the smok
 of its game.toml given `atari-assault`'s (`--games-dir`); greedy play over all 18 actions is
 covered by the policy's tests.
 
+### Fine-tuning pieces (`_jowa_upstream`)
+
+For the JOWA-8bit fine-tunes (they import upstream's GPL code too, so they live here):
+
+- **The tokenizer's LPIPS loss.** `build_tokenizer` and `load_tokenizer` build and load the
+  tokenizer alone; `tokenizer.pt` holds the LPIPS VGG16 features and `lin` layers
+  (`lpips.*`), so `compute_loss`'s perceptual term is upstream's trained LPIPS and nothing
+  is fetched (upstream's constructor downloads about 0.5 GB of VGG weights; patch 3 skips
+  it). The LPIPS weights stay frozen, gradients reach the reconstructions. Its `lin` layers
+  have dropout (p = 0.5) that upstream's `tokenizer.train()` turns on, so
+  `set_lpips_dropout(tokenizer, mode)` is a choice the trainer makes: `upstream` (follows the
+  tokenizer's mode, as upstream trained) or `off` (eval mode always, a deterministic loss; a deepcopy or pickle of the tokenizer
+  keeps `off` for itself and leaves the original alone, tested).
+  The tests compare it on fixed frames with a functional reimplementation from the raw keys,
+  with every socket refused.
+
 ## BC-CNN (`bc_cnn.BcCnnPolicy`)
 
 The baseline-comparison plan's D6 baseline: behaviour cloning with a CNN over the last `k`
@@ -245,7 +261,8 @@ steps (CPU float rounding), so the clone test trains until the loss has settled 
 checks every loss logged in the second half, not just the last: at 300 steps it still spiked,
 and passed or failed by the platform's luck. `--mps` also runs the BC-CNN smoke on MPS.
 
-The JOWA tests (`tests/`) check the weights' hashes, loading upstream JOWA, the argument refusals,
+The JOWA tests (`tests/`) check the weights' hashes, loading upstream JOWA, the LPIPS loss
+(above), the argument refusals,
 and the real JOWA-40M on the CPU: the same actions as upstream's own `Agent.act` loop,
 determinism, the seeded epsilon and dropout draws, the action mask, the sliding
 context, beam search, bfloat16 autocast, and the testcore smoke through `gth evaluate`
