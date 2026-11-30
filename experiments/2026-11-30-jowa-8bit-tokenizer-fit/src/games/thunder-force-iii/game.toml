@@ -1,0 +1,22 @@
+# Thunder Force III (Genesis, US), Technosoft. An experiment-only stub (plan.md, "Shooter ROMs"): [content]
+# holds the hashes of the user's dump (~/roms/manifest.md: size and SHA-1; CRC-32 from the
+# file). One button (the parser needs one, never pressed) and a one-frame reset: frames come from the `attract` script only.
+
+core = "genesis_plus_gx"
+settle_frames = 0
+orientation = 0
+
+[content]
+file = "Thunder Force III (US) (1990) (Scrolling Shooter) (Sega Genesis).md"
+size = 524288
+sha1 = "9eadee76eb0509d5a0f16372fc9eac7a883e5f2d"
+crc32 = "1b3f399a"
+
+[buttons]
+a = "shot"                # required by the parser; `attract` presses nothing
+
+[reset]
+script = [{ press = [], frames = 1 }]
+
+[episode]
+terminate = "0"

@@ -1,0 +1,22 @@
+# Gradius (NES, USA), Konami. An experiment-only stub (plan.md, "Shooter ROMs"): [content]
+# holds the hashes of the user's dump (~/roms/manifest.md: size and SHA-1; CRC-32 from the
+# file). One button (the parser needs one, never pressed) and a one-frame reset: frames come from the `attract` script only.
+
+core = "fceumm"
+settle_frames = 0
+orientation = 0
+
+[content]
+file = "Gradius (USA).nes"
+size = 65552
+sha1 = "92645fe142861c3d3fda209bb906ad2b0e353988"
+crc32 = "54f1af1f"
+
+[buttons]
+a = "shot"                # required by the parser; `attract` presses nothing
+
+[reset]
+script = [{ press = [], frames = 1 }]
+
+[episode]
+terminate = "0"
