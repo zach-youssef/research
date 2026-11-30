@@ -44,9 +44,11 @@ def upstream_items(game, up):
     return items
 
 
-def attract_maxdiff(h84, hframe, noop):
+def attract_maxdiff(h84, hframe, noop, resize=True):
     """The largest gray-level difference between the harness's no-input frames (the max of
-    episode frames f-1 and f, resized) and upstream's NOOP screens at each phase offset."""
+    episode frames f-1 and f) and upstream's NOOP screens pooled the same way, at each phase
+    offset: both resized to 84x84 (R1-resize, `resize`), or both at native size before any
+    resize (R1-native, the plan's amendment of 2026-11-30)."""
     out = {}
     for o in C.OFFSETS:
         worst = 0
@@ -54,7 +56,7 @@ def attract_maxdiff(h84, hframe, noop):
             i, j = f - 1 + o, f + o
             if i < 0 or j >= len(noop):
                 continue
-            up = V.pool_resize((noop[i], noop[j]))
+            up = V.pool_resize((noop[i], noop[j])) if resize else np.maximum(noop[i], noop[j])
             worst = max(worst, int(np.abs(up.astype(int) - img.astype(int)).max()))
         out[o] = worst
     return out
@@ -83,7 +85,7 @@ def main():
         return 0
 
     games = a.games.split(",")
-    report = {"resize_maxdiff": {}, "cv2_maxdiff": {}, "attract": {}, "flat_frames": {}, "n": {}, "crops": {},
+    report = {"resize_maxdiff": {}, "cv2_maxdiff": {}, "attract": {}, "attract_native": {}, "flat_frames": {}, "n": {}, "crops": {},
               "steps": {}, "reference": []}
     ups = {}
     for g in games:
@@ -132,18 +134,23 @@ def main():
         save(g + "_c", np.stack([V.hist_match(f, ref) for f in a84]))
         steps = d["steps"]
         report["steps"][g] = [int(steps[0]), int(steps[-1])]
-        if g in C.PRETRAIN:
-            if (steps < 256).any():
-                save(g + "_early", a84[steps < 256])
-            if (steps >= 256).any():
-                save(g + "_late", a84[steps >= 256])
+        if g in C.PRETRAIN:  # by the step within the frame's own episode (review round 1)
+            early = d["episode_frame"] // C.FRAMESKIP < 256
+            report.setdefault("early_late", {})[g] = [int(early.sum()), int((~early).sum())]
+            if early.any():
+                save(g + "_early", a84[early])
+            if (~early).any():
+                save(g + "_late", a84[~early])
         var = a84.reshape(len(a84), -1).astype(np.float64).var(axis=1)
         report["flat_frames"][g] = int((var == 0).sum())
         report["n"][g] = int(len(a84))
         if g in ups and "attract84" in d:
             report["attract"][g] = attract_maxdiff(d["attract84"], d["attract_frame"],
                                                    ups[g]["noop_gray"])
-        att = ", attract %s" % report["attract"][g] if g in report["attract"] else ""
+            report["attract_native"][g] = attract_maxdiff(d["attract_native"], d["attract_frame"],
+                                                          ups[g]["noop_gray"], resize=False)
+        att = (", attract %s, native %s" % (report["attract"][g], report["attract_native"][g])
+               if g in report["attract"] else "")
         print("prep %s: %d frames, resize maxdiff %d, cv2 maxdiff %d%s"
               % (g, len(a84), rmax, report["cv2_maxdiff"][g], att), flush=True)
     with open(a.report, "w", encoding="utf-8") as f:

@@ -16,8 +16,11 @@ STRIDE = 8              # every 8th agent step
 FRAMESKIP = 4
 ATTRACT_STEPS = 64      # the no-input sequence of the pixel check
 OFFSETS = tuple(range(-3, 4))
-DEMO_FRAMES = 10800     # Gradius and Thunder Force III: 3 minutes of their demo loops
 DEMO_FIRST, DEMO_LAST = 450, 2700
+MAX_GAP = 2             # agent steps between a target step and the labelled sample taken for it
+# Gradius and Thunder Force III: one capture of their demo loops, long enough for the last
+# target's nearest-sample window (review round 1: 10800 frames ended at step 2699).
+DEMO_FRAMES = FRAMESKIP * (DEMO_LAST + MAX_GAP + 1)
 MACSMOKE_STEPS = (20, 60, 100, 150, 200, 300, 400, 500)
 GATE_FRAMES = 64
 NOISE_SEED = 1

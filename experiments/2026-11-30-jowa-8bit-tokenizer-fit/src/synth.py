@@ -43,6 +43,7 @@ def harness_like(out, game, n, seed):
         fr = np.arange(1, C.ATTRACT_STEPS + 1) * C.FRAMESKIP
         arrays["attract84"] = np.stack([V.pool_resize((noop[f - 1], noop[f])) for f in fr])
         arrays["attract_frame"] = fr
+        arrays["attract_native"] = np.stack([np.maximum(noop[f - 1], noop[f]) for f in fr])
     os.makedirs(out, exist_ok=True)
     np.savez(os.path.join(out, game + ".npz"), **arrays)
     with open(os.path.join(out, game + ".json"), "w", encoding="utf-8") as f:

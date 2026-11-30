@@ -1,10 +1,7 @@
-"""The plan's percentile bootstraps over episodes (plan.md, "Success criteria").
-
-- `mean_ci`: one arm's mean, resampling its episodes with replacement, a fresh
-  ``numpy.random.default_rng(seed)`` per interval.
-- `diff_cis`: every difference x - y, each arm resampled independently; one generator draws
-  one index matrix per arm (in the order given), and every difference reuses those matrices,
-  so all differences share the same resamples.
+"""Percentile bootstraps, copied from 2026-11-29-jowa-mspacman-borrow. This experiment uses
+only `mean_ci` (plan.md, "Metrics": a game's mean ratio, resampling its frames with
+replacement, a fresh ``numpy.random.default_rng(seed)`` per interval); `diff_cis` and
+`outcome` are unused here.
 """
 
 import numpy as np

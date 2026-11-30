@@ -252,6 +252,29 @@ def expect_failure(name, fn, check):
     raise SystemExit("failure path %s: did not fail" % name)
 
 
+SMOKE_STITCH_N = 128
+
+
+def check_stitched(st, game):
+    """The real smoke's harness game ran 2+ episodes, each cut before its terminal frame, and
+    stitched into increasing steps."""
+    meta = json.load(open(st.path("frames", game + ".json"), encoding="utf-8"))
+    d = np.load(st.path("frames", game + ".npz"))
+    eps = meta["episodes"]
+    if len(eps) < 2 or any(e["terminal_frame"] is None for e in eps[:-1]):
+        raise SystemExit("smoke: %s didn't reach game over (%s)" % (game, eps))
+    if not (np.diff(d["steps"]) > 0).all() or len(set(d["episode"].tolist())) < 2:
+        raise SystemExit("smoke: %s's stitched samples aren't increasing or span one episode" % game)
+    for e in eps:
+        if e["terminal_frame"] is not None:
+            kept = d["episode_frame"][d["episode"] == e["seed"]]
+            if (kept >= e["terminal_frame"]).any():
+                raise SystemExit("smoke: %s seed %s kept a sample past its terminal" % (game, e["seed"]))
+    say("stitch: %s %d episodes (seed: steps, terminal frame) %s; %d samples from %d episodes, "
+        "steps increasing" % (game, len(eps), [(e["seed"], e["length_steps"], e["terminal_frame"])
+                                               for e in eps], meta["n"], len(set(d["episode"].tolist()))))
+
+
 def failure_paths(st):
     """The smoke's failure paths (plan.md, "Smoke"), on the smoke's own items."""
     fp = st.path("failpaths")
@@ -331,7 +354,10 @@ def smoke():
     if have_setup():
         st = Stages(root, env("EXP_GPY"), "real")
         verify_inputs(games)
-        st.harness("seaquest", 16)
+        # 128 targets reach step 1,024: past a random-play Seaquest game over, so the terminal
+        # cut and the back-to-back stitching run here before the full run (review round 1).
+        st.harness("seaquest", SMOKE_STITCH_N)
+        check_stitched(st, "seaquest")
         st.load_check()
         st.upstream("seaquest", 16)
         st.harness("zanac", 16)

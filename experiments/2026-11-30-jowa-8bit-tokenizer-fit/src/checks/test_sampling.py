@@ -26,6 +26,23 @@ def main():
         pass
     else:
         raise AssertionError("a gap of 3 steps was accepted")
+    # the demo-loop capture reaches the last target's window (review round 1)
+    assert C.DEMO_FRAMES // C.FRAMESKIP > C.DEMO_LAST + C.MAX_GAP, C.DEMO_FRAMES
+    # back-to-back episodes: cut before the terminal frame, offset by earlier lengths
+    ef1, ef2 = np.arange(4, 41, 4), np.arange(4, 101, 4)
+    keeps, lengths, st, total = harness.stitch([(ef1, 22, 400), (ef2, None, 100)])
+    assert keeps[0].tolist() == [True] * 5 + [False] * 5  # frames 4..20 kept, 24.. cut
+    assert lengths == [5, 25] and total == 30
+    assert st.tolist() == [1, 2, 3, 4, 5] + list(range(6, 31)), st.tolist()
+    # a target past the first episode's end lands on the second one's samples
+    assert st[harness.nearest(st, [5, 6, 9])].tolist() == [5, 6, 9]
+    for bad in ([(ef1, 0, 400)], [(np.array([8, 4]), None, 40)]):
+        try:
+            harness.stitch(bad)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("stitch accepted %r" % (bad,))
     print("test_sampling: ok")
 
 

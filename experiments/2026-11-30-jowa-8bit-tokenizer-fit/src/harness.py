@@ -2,19 +2,21 @@
 
     python src/launch.py harness --game G --out DIR --n N --rom-dir R --core C --data D
 
-Captures with `gtharness.capture.capture` at frameskip 1 and exports each recording twice with
-`export_shards` (frameskip 4, maxpool, gray, area): at the jowa2025-v2 84x84 observation and at
-the core's native size (config.NATIVE), crop `game` both times. Writes DIR/<game>.npz (`a84`,
-`native`, `steps`, `episode_frame`, `episode`; Atari also `attract84` and `attract_frame`) and
-DIR/<game>.json (episodes, seeds, the terminal signal, the native-size check), atomically, so a
-rerun skips a game already written.
+Captures with `gtharness.capture.capture` at frameskip 1 and exports each recording with
+`export_shards` (frameskip 4, maxpool, gray, area): A at the jowa2025-v2 84x84 observation, the
+core's native size (config.NATIVE), and variant B's two crops (crops.py) at 84x84 and at the
+letterbox size; seed 0 also gives the guard's full-frame-box export and the bilinear native
+check. Writes DIR/<game>.npz (`a84`, `native`, `b_squash84`, `b_letterbox_raw`, `steps`,
+`episode_frame`, `episode`; Atari also `attract84`, `attract_native` and `attract_frame`) and
+DIR/<game>.json (episodes, seeds, the terminal signal, the checks), atomically, so a rerun
+skips a game already written.
 
 Episodes (the approved deviation, results.md): random-play from the reset with seeds 0, 1, ...,
-each its own capture, each cut at the first labelled sample at or after the frame where the
-game's own `[episode] terminate` first holds (`Replayer.run_until_terminated`), concatenated in
+each its own capture, each cut before the frame where the game's own `[episode] terminate`
+first holds: the samples kept have `episode_frame` < that frame (`Replayer.run_until_terminated`), concatenated in
 seed order. RAM only decides the cut; nothing from it reaches the frames. The demo-loop games
 (`attract`, terminate "0") are one capture. Each target step takes the nearest labelled sample
-(the shard leaves out the credit-pulse steps), within 2 agent steps.
+(the shard leaves out the credit-pulse steps), within MAX_GAP agent steps (`stitch`, `nearest`).
 """
 
 import argparse
@@ -30,7 +32,7 @@ import numpy as np
 import config as C
 from crops import CROPS, letterbox_size
 
-MAX_GAP = 2  # agent steps between a target step and the labelled sample taken for it
+MAX_GAP = C.MAX_GAP
 
 
 def options(obs_size, interpolation="area", crop="game"):
@@ -74,6 +76,29 @@ def terminate_expr(game_dir):
         if line.strip().startswith("terminate"):
             return line.split("=", 1)[1].split("#")[0].strip().strip('"')
     return None
+
+
+def stitch(episodes):
+    """Back-to-back episodes as one step sequence. `episodes` is a list of (episode_frame,
+    terminal frame or None, frames captured). Returns, per episode, the mask of samples kept
+    (episode_frame < terminal frame) and its length in agent steps, and the concatenated
+    steps (offset by the earlier episodes' lengths). Raises if the steps aren't increasing,
+    an episode ends before its first sample, or a kept sample is at or past its terminal."""
+    keeps, lengths, steps, offset = [], [], [], 0
+    for ef, term, frames in episodes:
+        ef = np.asarray(ef, dtype=np.int64)
+        keep = ef < term if term is not None else np.ones(len(ef), bool)
+        if term is not None and term <= 0:
+            raise ValueError("terminal frame %d: the episode ends before it starts" % term)
+        length = (term if term is not None else frames) // C.FRAMESKIP
+        keeps.append(keep)
+        lengths.append(length)
+        steps.append(offset + ef[keep] // C.FRAMESKIP)
+        offset += length
+    allsteps = np.concatenate(steps) if steps else np.zeros(0, np.int64)
+    if len(allsteps) > 1 and not (np.diff(allsteps) > 0).all():
+        raise ValueError("the stitched steps aren't increasing")
+    return keeps, lengths, allsteps, offset
 
 
 def nearest(steps, targets):
@@ -143,8 +168,10 @@ def run_game(game, out_dir, n, rom_dir, core, data, work):
             meta["resize_maxdiff"] = int(np.abs(ffull.astype(int) - f84.astype(int)).max())
         term = terminal_frame(rec, data, rom_dir, core) if meta["terminate"] not in (None, "0") \
             else None
-        keep = ef < term if term is not None else np.ones(len(ef), bool)
-        length = (term if term is not None else frames_per) // C.FRAMESKIP
+        (keep,), (length,), _, _ = stitch([(ef, term, frames_per)])
+        if not keep.any():
+            raise SystemExit("%s seed %s: no sample before the terminal frame %s"
+                             % (game, seed, term))
         meta["episodes"].append({"seed": None if script == "attract" else seed,
                                  "frames": frames_per, "terminal_frame": term,
                                  "length_steps": length, "samples": int(keep.sum()),
@@ -160,6 +187,8 @@ def run_game(game, out_dir, n, rom_dir, core, data, work):
         seed += 1
         shutil.rmtree(work / "rec")
     steps = np.concatenate(steps)
+    if len(steps) > 1 and not (np.diff(steps) > 0).all():
+        raise SystemExit("%s: the stitched steps aren't increasing" % game)
     if "shortfall" in meta:
         targets = [t for t in targets if t <= steps[-1]]
     pick = nearest(steps, targets)
@@ -176,8 +205,12 @@ def run_game(game, out_dir, n, rom_dir, core, data, work):
                       license="private", checks_every=600, rom_dir=rom_dir, core_path=core,
                       games_dir=games_dir)
         f84, ef, _ = export(rec, work / "sh-attract", data, options((84, 84)), rom_dir, core)
+        fna, efn, _ = export(rec, work / "sh-attract-nat", data, options(native), rom_dir, core)
+        if not np.array_equal(ef, efn):
+            raise SystemExit("%s: the attract exports disagree" % game)
         first = ef <= C.FRAMESKIP * C.ATTRACT_STEPS
         arrays["attract84"], arrays["attract_frame"] = f84[first], ef[first]
+        arrays["attract_native"] = fna[first]  # R1-native (plan amendment, 2026-11-30)
     write(out_dir, game, arrays, meta)
     return meta
 

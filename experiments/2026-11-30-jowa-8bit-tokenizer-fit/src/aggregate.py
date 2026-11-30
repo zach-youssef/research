@@ -85,11 +85,12 @@ def analyse(recon, prep, metas, peaks):
     m = {}
     for name, item in recon.items():
         m["recon_ratio_" + name] = ratio_metric(item)
-    for g, offs in prep["attract"].items():
-        best = min(offs, key=lambda o: (offs[o], abs(int(o)), int(o)))
-        m["pixel_maxdiff_%s_attract" % g] = {"value": offs[best], "unit": "gray levels",
-                                             "n": C.ATTRACT_STEPS}
-        m["pixel_offset_%s_attract" % g] = {"value": int(best), "unit": "frames", "n": 1}
+    for key, suffix in (("attract", "_attract"), ("attract_native", "_attract_native")):
+        for g, offs in prep.get(key, {}).items():
+            best = min(offs, key=lambda o: (offs[o], abs(int(o)), int(o)))
+            m["pixel_maxdiff_%s%s" % (g, suffix)] = {"value": offs[best], "unit": "gray levels",
+                                                     "n": C.ATTRACT_STEPS}
+            m["pixel_offset_%s%s" % (g, suffix)] = {"value": int(best), "unit": "frames", "n": 1}
     for g, v in prep["resize_maxdiff"].items():
         m["resize_maxdiff_" + g] = {"value": v, "unit": "gray levels", "n": prep["n"][g]}
     for g, v in prep.get("cv2_maxdiff", {}).items():
@@ -118,13 +119,21 @@ def analyse(recon, prep, metas, peaks):
     if peaks:
         m["peak_rss_gb"] = {"value": round(max(peaks.values()), 3), "unit": "GiB", "n": len(peaks)}
 
-    rules = {"R1": {}, "R2": {}, "flags": []}
+    # R1 split by cause (plan amendment, Supervisor 2026-11-30): R1-native decides "the paths
+    # agree/differ" and is what R2 and R3 read; R1-resize is its own result and verdict line.
+    rules = {"R1": {}, "R1_resize": {}, "R2": {}, "flags": []}
     for g in C.PRETRAIN:
-        k = "pixel_maxdiff_%s_attract" % g
+        k = "pixel_maxdiff_%s_attract_native" % g
         if k in m:
             rules["R1"][g] = "the paths agree" if m[k]["value"] <= 2 else "the paths differ"
             if near(m[k]["value"], 2):
-                rules["flags"].append("%s = %s is near R1's boundary 2" % (k, m[k]["value"]))
+                rules["flags"].append("%s = %s is near R1-native's boundary 2" % (k, m[k]["value"]))
+        k = "pixel_maxdiff_%s_attract" % g
+        if k in m:
+            rules["R1_resize"][g] = ("preprocessing agrees" if m[k]["value"] <= 2
+                                     else "preprocess differs: Box vs INTER_AREA")
+            if near(m[k]["value"], 2):
+                rules["flags"].append("%s = %s is near R1-resize's boundary 2" % (k, m[k]["value"]))
         a, u = m.get("recon_ratio_%s_a" % g), m.get("recon_ratio_%s_upstream" % g)
         if a and u and g in rules["R1"]:
             for k2, mm in (("recon_ratio_%s_a" % g, a), ("recon_ratio_%s_upstream" % g, u)):
@@ -136,6 +145,11 @@ def analyse(recon, prep, metas, peaks):
                 rules["R2"][g] = "fails, port suspect"
             else:
                 rules["R2"][g] = "fails on both paths"
+    rules["preprocessing"] = (
+        "preprocessing mismatch: harness follow-up required before J8-2"
+        if any(v != "preprocessing agrees" for v in rules["R1_resize"].values())
+        else "preprocessing agrees" if len(rules["R1_resize"]) == len(C.PRETRAIN)
+        else "partial (%d of 6 games)" % len(rules["R1_resize"]))
     have_all = len(rules["R2"]) == len(C.PRETRAIN) and len(rules["R1"]) == len(C.PRETRAIN)
     r2, r1 = rules["R2"].values(), rules["R1"].values()
     if "fails, port suspect" in r2 or "the paths differ" in r1:
@@ -200,18 +214,22 @@ def tables_md(analysis, prep, metas, partial):
         return "%s%s" % (_f(v["value"]), ci)
 
     out += ["### Port check (pretraining games)", "",
-            "| Game | `_a` (harness) | `_upstream` | attract maxdiff (offset) | R1 | R2 |",
-            "|---|---|---|---|---|---|"]
+            "| Game | `_a` (harness) | `_upstream` | native maxdiff (offset) | R1-native | "
+            "84x84 maxdiff (offset) | R1-resize | R2 |", "|---|---|---|---|---|---|---|---|"]
+
+    def px(g, suffix):
+        pm, po = m.get("pixel_maxdiff_%s%s" % (g, suffix)), m.get("pixel_offset_%s%s" % (g, suffix))
+        return "%d (%+d)" % (pm["value"], po["value"]) if pm else "-"
+
     for g in C.PRETRAIN:
         if "recon_ratio_%s_a" % g not in m:
             continue
-        pm = m.get("pixel_maxdiff_%s_attract" % g)
-        po = m.get("pixel_offset_%s_attract" % g)
-        out.append("| %s | %s | %s | %s | %s | %s |" % (
+        out.append("| %s | %s | %s | %s | %s | %s | %s | %s |" % (
             g, cell("recon_ratio_%s_a" % g), cell("recon_ratio_%s_upstream" % g),
-            "%d (%+d)" % (pm["value"], po["value"]) if pm else "-",
-            rules["R1"].get(g, "-"), rules["R2"].get(g, "-")))
-    out += ["", "**R3: %s**" % rules["R3"], ""]
+            px(g, "_attract_native"), rules["R1"].get(g, "-"), px(g, "_attract"),
+            rules["R1_resize"].get(g, "-"), rules["R2"].get(g, "-")))
+    out += ["", "**R3 (reads R1-native): %s**" % rules["R3"], "",
+            "**Preprocessing (R1-resize): %s**" % rules["preprocessing"], ""]
     out += ["### Every Atari game, by source and variant (mean ratio [95% CI over frames])", "",
             "| Game | a | b_squash | b_letterbox | c | upstream | band (a) |",
             "|---|---|---|---|---|---|---|"]
