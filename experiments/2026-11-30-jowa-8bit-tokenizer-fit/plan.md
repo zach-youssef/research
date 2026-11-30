@@ -280,7 +280,7 @@ rule's outcome to be the same.
   frameskip 4 with maxpool and gray, as for Atari. 256 frames, every 8th agent step from step
   64.
 - **Gradius, Thunder Force III.** `script="attract"`, since the stubs have no reset script
-  and no buttons. 3 minutes (10,800 frames). The first 30 s, the title, are skipped, and 256
+  and no buttons. 10,812 frames (3 minutes and 12 frames: FRAMESKIP x (2,700 + MAX_GAP 2 + 1), so the last target has its step). The first 30 s, the title, are skipped, and 256
   frames are sampled evenly from agent steps 450-2,700: the games' own demo loops, at
   frameskip 4.
 - A contact sheet per game (16 of its frames, small PNG) is committed with the results, so
@@ -418,7 +418,7 @@ second (unmeasured for this run; the 2x stop catches a miss).
 |---|---|---|
 | `check.sh --setup` from the caches (venv, upstream JOWA from the local clone, harness build) | 15 | 15 |
 | Smoke, checks, setting the crops, debugging while writing `src/` | 20 | 1 |
-| Captures and exports: 12 Atari x about 8,200 frames (plus attract), Zanac and Gunhed x about 8,700, Gradius and Thunder Force III x 10,800 | 8 | 8 |
+| Captures and exports: 12 Atari x about 8,200 frames (plus attract), Zanac and Gunhed x about 8,700, Gradius and Thunder Force III x 10,812 | 8 | 8 |
 | Upstream path (12 games x about 8,200 frames plus NOOP sequences and the diagnostics) | 3 | 3 |
 | Reconstruction: about 16 x 4 x 256 + 12 x 256 x 3 + 6 x 64 + noise, about 26k frames at about 10 ms each on the CPU | 6 | 6 |
 | Aggregation, figures, `results.md`, `kb.py` | 8 | 4 |

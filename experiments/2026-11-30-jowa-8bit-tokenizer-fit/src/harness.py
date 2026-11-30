@@ -129,7 +129,7 @@ def run_game(game, out_dir, n, rom_dir, core, data, work):
             "terminate": terminate_expr(games_dir / hid), "episodes": []}
     box = tuple(CROPS[game])
     lb_size = letterbox_size(box[3], box[2])
-    a84, nat, bsq, blb, steps, ef_all, ep_all = [], [], [], [], [], [], []
+    a84, nat, bsq, blb, ef_all, ep_all, episodes = [], [], [], [], [], [], []
     offset = 0
     seed = 0
     frames_per = (C.DEMO_FRAMES if script == "attract"
@@ -180,15 +180,17 @@ def run_game(game, out_dir, n, rom_dir, core, data, work):
         nat.append(fnat[keep])
         bsq.append(fsq[keep])
         blb.append(flb[keep])
-        steps.append(offset + ef[keep] // C.FRAMESKIP)
+        episodes.append((ef, term, frames_per))
         ef_all.append(ef[keep])
         ep_all.append(np.full(int(keep.sum()), seed))
         offset += length
         seed += 1
         shutil.rmtree(work / "rec")
-    steps = np.concatenate(steps)
-    if len(steps) > 1 and not (np.diff(steps) > 0).all():
-        raise SystemExit("%s: the stitched steps aren't increasing" % game)
+    try:  # the concatenated steps come from stitch itself (it checks they increase)
+        _, _, steps, total = stitch(episodes)
+    except ValueError as e:
+        raise SystemExit("%s: %s" % (game, e))
+    assert total == offset, (total, offset)
     if "shortfall" in meta:
         targets = [t for t in targets if t <= steps[-1]]
     pick = nearest(steps, targets)
