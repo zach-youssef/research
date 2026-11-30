@@ -134,8 +134,8 @@ def run_checks(smoke):
         ("check_motion", check_motion, "Hypothesis: phase correlation recovers integer shifts exactly; block matching gives a pasted sprite's motion and 0 on the background; M0 separates two movers"),
         ("check_model", check_model, "chunked checkpointed decoder = naive (float64, both position codes); recompute on/off and dec-chunk 4/16/K equal in float64; every Stage P flag combination runs forward and backward; CPU bf16 loss within 5e-2 of fp32; the sampled init's statistics; gradcheck of the motion reconstruction"),
         ("check_bootstrap", check_bootstrap, "same seed same interval; resampling within strata; fixed-effect slope"),
-        ("check_ladder", check_ladder, "the controller on the known-answer traces (never stuck; separated at 1,500 and 6,500), a flat collapsed trace (stuck at 2,500), a separated flat trace (halve, then converged-fail); shares, the continuation pick, a mid-rung resume; the schedule (no warm-up jump, never below half the peak); the collapse metrics on constructed alphas"),
-        ("check_shard_io", check_shard_io, "the single-call zstd chunk decode returns the original bytes with or without a content size in the header, and refuses a missing or wrong expected size"),
+        ("check_ladder", check_ladder, "the controller on the known-answer traces (never stuck; separated at 1,500 and 6,500), a flat collapsed trace (stuck at 2,500), a separated flat trace (halve, then converged-fail); shares, the continuation pick, a mid-rung resume (the checkpoint loaded onto the CPU), the RNG state restored from accelerator tensors; the schedule (no warm-up jump, never below half the peak); the collapse metrics on constructed alphas"),
+        ("check_shard_io", check_shard_io, "the single-call zstd chunk decode returns the original bytes with or without a content size in the header, and refuses a missing or wrong expected size; a read whose CRC check fails once is retried on a reopened zip and logged, a member corrupt on disk raises after one logged retry"),
         ("check_stagep", check_stagep, "the numeric check, the fit rule, the pick and the 8-worker gate on constructed tables; error, timeout (our watchdog, torch's timeout unused), oom (incl. cuBLAS ALLOC_FAILED) and memory-guard-trip rows (real spawned workers, the guard killing them and the wait ending within the production grace time, on Windows too) each end only their setting, with their peak private memory; Stage P's extras fail the same way; a loader row is pre-skipped only above the guard's hard ceiling; on a fixture, a failing setting is recorded and the stage goes on, a P1 failure stops the stage, and rows.jsonl makes a rerun re-measure only failed rows and an interrupted run resume"),
         ("check_oracle", check_oracle, "the one-label prediction scores recall 0.000 and merge_rate 1.0, the majority oracle 1.0 on cell-aligned sprites, on a fixture"),
     ]
@@ -460,6 +460,8 @@ def write_results(out_dir, state, phase1, check_lines, wall, device, memory, ext
     sha, dirty, inputs, dirty_lines = provenance()
     commits = [{"repo": "research", "sha": sha, "dirty": dirty}]
     passed = [n for n, r in state["records"].items() if r["outcome"] == ladder.PASS]
+    rl = shard_io.read_retries(os.environ.get(shard_io.RETRY_LOG_ENV))
+    retries = {"count": len(rl), "log": rl}
     why = "scope D1 a: Stage B, Stage P and the ladder only; every criterion needs Stages 2-3, which were not run"
     ev = "%s; ladder outcome: %s" % (why, ", ".join("%s %s at step %s" % (n, r["outcome"], r.get("step")) for n, r in state["records"].items()))
     res = {
@@ -480,6 +482,7 @@ def write_results(out_dir, state, phase1, check_lines, wall, device, memory, ext
         "val_window": phase1["splits"]["val_window"],
         "val_fallback": phase1["splits"]["val_fallback"],
         "shards_manifest_sha256": os.environ.get("X4_SHARDS_MANIFEST_SHA256"),
+        "read_retries": retries,
     }
     dump(os.path.join(out_dir, "results.json"), res)
     L = ["# Results: %s (scope D1 a, exploratory)" % EXP_ID, "", "## Verdicts", ""]
@@ -491,6 +494,8 @@ def write_results(out_dir, state, phase1, check_lines, wall, device, memory, ext
     for n, r in state["records"].items():
         fin = r.get("confirm_metrics") or r.get("final_metrics") or {}
         L.append("| %s | %s | %s | %.0f | %s | %s | %s |" % (n, r["outcome"], r.get("step"), r["used_s"], r.get("separated"), "%.3f" % fin["obj_recall_large"]["value"] if "obj_recall_large" in fin else "-", "%.3f" % fin["merge_rate"]["value"] if "merge_rate" in fin else "-"))
+    L += ["", "## Shard read retries", "", "%d shard member reads were retried after a failed CRC check (shard_io; every retry read the member successfully, or the run would have stopped)." % len(rl)]
+    L += ["- %s %s in %s (pid %s): %s" % (datetime.datetime.fromtimestamp(r["t"]).isoformat(timespec="seconds"), r["member"], r["shard"], r["pid"], r["error"]) for r in rl]
     L += ["", "## Checks", ""] + check_lines + ["", "## Deviations", ""] + ["- " + d for d in extra["deviations"]]
     L += ["", "## Reproduce", ""] + extra["reproduce"] + [""]
     with open(os.path.join(out_dir, "results.md"), "w", encoding="utf-8", newline="\n") as f:
@@ -571,6 +576,9 @@ def main(argv=None):
     os.makedirs(work, exist_ok=True)
     cache_dir = os.path.join(work, "cache")
     os.makedirs(cache_dir, exist_ok=True)
+    # Shard reads retried after a failed CRC check, from every process (the spawned loader workers
+    # inherit the variable); counted in results.json. The file outlives a resume, so it counts them all.
+    os.environ[shard_io.RETRY_LOG_ENV] = os.path.join(work, "read_retries.jsonl")
     torch.manual_seed(SEED)
     np.random.seed(SEED)
     device = device_choice(smoke)

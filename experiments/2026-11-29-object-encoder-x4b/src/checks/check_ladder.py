@@ -13,7 +13,12 @@
 5. The collapse metrics on constructed alphas: identical slots give slot_cos 1, spread_slot 0;
    a one-hot partition gives top_share 1/K's share and distinct K.
 6. The ladder loop on the tiny fixture: a mid-rung resume from the checkpoint continues the
-   step count and the cap clock; a timed-out ladder runs every rung.
+   step count and the cap clock; a timed-out ladder runs every rung. The resume loads the
+   checkpoint onto the CPU whatever the ladder's device (X4b's first resume at f34dc9e mapped it
+   to cuda and torch.set_rng_state rejected the moved RNG state); the loop runs again on an
+   accelerator when there is one (CUDA, else MPS).
+7. The RNG state round-trips through set_rng_state with its tensors on an accelerator, as a
+   checkpoint mapped there gives them (CUDA, else MPS; skipped on a CPU-only host).
 """
 
 import json
@@ -27,6 +32,7 @@ import ladder
 import ladder_run
 import memguard as MG
 import slotstats
+import train as TR
 from checks import fixture
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -108,9 +114,10 @@ def check_collapse_metrics():
     assert abs(m["top_share"] - 0.25) < 1e-6 and m["distinct"] == k and abs(m["slot_cos"]) < 1e-6 and m["spread_slot"] > 1, m
 
 
-def check_loop_resume(tmp):
+def check_loop_resume(tmp, device="cpu"):
     guard = MG.MemoryGuard(1e15, lambda m: None, "cpu").start()
     ctx = fixture.TinyCtx(tmp, guard)
+    ctx.device = device
     try:
         rules = ladder.Rules(warmup=2, eval_every=3, w_s=6, w_p=6, half_life=6, g1_every=6)
         out = os.path.join(tmp, "lad")
@@ -145,10 +152,24 @@ def check_loop_resume(tmp):
         # Resume with 4 s of cap left: R0 continues from step 4, the ladder ends by timeout.
         used = json.load(open(os.path.join(out, ladder_run.STATE), encoding="utf-8"))["used_s"]
         assert used > 0
+        # The resume must load the checkpoint onto the CPU: recorded here, since on the CPU a
+        # map_location of the ladder's device would pass too; on an accelerator the resume itself fails.
+        seen = []
+        load = torch.load
+
+        def recording_load(*a, **k):
+            seen.append(k.get("map_location"))
+            return load(*a, **k)
+
+        ladder_run.torch.load = recording_load
         lad2 = ladder_run.Ladder(ctx, rungs, ctx.model_cfg({}), rules, used + 4.0, out, stop_margin_s=0, ckpt_every_s=1e9, log_every=1000)
         t = time.time()
-        state = lad2.run()
+        try:
+            state = lad2.run()
+        finally:
+            ladder_run.torch.load = load
         assert time.time() - t < 60
+        assert seen and all(m == "cpu" for m in seen), seen
         r0 = state["records"]["R0"]
         assert r0["step"] > 4 and r0["outcome"] in (ladder.TIMEOUT_SHARE, ladder.TIMEOUT_CAP, ladder.STUCK, ladder.CONVERGED_FAIL), r0["outcome"]
         assert state["done"] and state["used_s"] >= used + 4.0 - 1e-6
@@ -159,6 +180,28 @@ def check_loop_resume(tmp):
         ctx.close()
 
 
+def accelerator():
+    if torch.cuda.is_available():
+        return "cuda"
+    if getattr(torch.backends, "mps", None) is not None and torch.backends.mps.is_available():
+        return "mps"
+    return None
+
+
+def check_rng_state_cross_device():
+    dev = accelerator()
+    if dev is None:
+        return "skipped (no accelerator)"
+    st = TR.rng_state()
+    moved = dict(st, torch=st["torch"].to(dev))
+    if "cuda" in st:
+        moved["cuda"] = [t.to(dev) for t in st["cuda"]]
+    want = torch.rand(4)
+    TR.set_rng_state(moved)
+    assert torch.equal(torch.rand(4), want)
+    return dev
+
+
 def run():
     check_known_answer()
     check_flat_collapsed()
@@ -167,4 +210,8 @@ def run():
     check_collapse_metrics()
     with tempfile.TemporaryDirectory() as tmp:
         check_loop_resume(tmp)
-    return "ok"
+    dev = accelerator()
+    if dev is not None:
+        with tempfile.TemporaryDirectory() as tmp:
+            check_loop_resume(tmp, dev)
+    return "ok (resume on %s; rng cross-device: %s)" % (", ".join(["cpu"] + ([dev] if dev else [])), check_rng_state_cross_device())

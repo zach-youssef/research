@@ -105,7 +105,10 @@ class Ladder:
         ck = self.ckpt_path(name)
         trainer = None
         if os.path.exists(ck):
-            d = torch.load(ck, weights_only=False, map_location=ctx.device)
+            # On the CPU: the RNG states must stay CPU ByteTensors (torch.set_rng_state rejects a
+            # cuda one, which broke X4b's first resume at f34dc9e); the trainer's load_state_dict
+            # moves the model and optimizer state to their device.
+            d = torch.load(ck, weights_only=False, map_location="cpu")
             setting = dict(setting, **d.get("setting_over", {}))
             trainer = ctx.make_trainer(setting)
             trainer.load_state_dict(d["trainer"])

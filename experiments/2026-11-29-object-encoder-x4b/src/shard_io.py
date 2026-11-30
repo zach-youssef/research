@@ -14,6 +14,9 @@ episode_frame[s], so its list index is episode_frame[s] - 1.
 import hashlib
 import io
 import json
+import os
+import sys
+import time
 import zipfile
 from functools import lru_cache
 
@@ -53,6 +56,31 @@ def sha256_file(path, bufsize=1 << 22):
     return h.hexdigest()
 
 
+# One retry of a member whose CRC check fails. A transient bad read (X4b phase 2 at f34dc9e: a
+# DataLoader worker got "Bad CRC-32 for file 'frames_00029.zst'" while the shard on disk passed
+# zipfile.testzip afterwards) must not end a 12 h run. A second failure in a row raises. Each retry
+# is printed to stderr and, when RETRY_LOG_ENV names a file, appended to it as one JSON line, so
+# the main process can count the retries of its spawned workers (read_retries).
+RETRY_LOG_ENV = "X4_READ_RETRY_LOG"
+
+
+def _note_retry(path, name, err):
+    rec = {"t": round(time.time(), 3), "pid": os.getpid(), "shard": os.path.basename(path), "member": name, "error": str(err)}
+    print("shard_io: retrying %s in %s after: %s" % (name, rec["shard"], err), file=sys.stderr, flush=True)
+    log = os.environ.get(RETRY_LOG_ENV)
+    if log:
+        with open(log, "a", encoding="utf-8", newline="\n") as f:
+            f.write(json.dumps(rec) + "\n")
+
+
+def read_retries(log):
+    """The retries logged to `log` (one dict per retry), or [] when there were none."""
+    if not log or not os.path.exists(log):
+        return []
+    with open(log, encoding="utf-8") as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+
 def _decompress(data, size=None):
     """One zstd chunk in a single call into a buffer of the expected size.
 
@@ -88,7 +116,7 @@ class Shard:
     def __init__(self, path):
         self.path = str(path)
         self._zip = zipfile.ZipFile(self.path)
-        self.meta = json.loads(self._zip.read("meta.json"))
+        self.meta = json.loads(self._read("meta.json"))
         self.source_id = self.meta["source_id"]
         self.game_id = self.meta["game_id"]
         self.player = (self.meta.get("recording") or {}).get("player", "")
@@ -110,8 +138,18 @@ class Shard:
     def capture_kind(self):
         return "attract" if self.player.startswith("attract") else "random-play"
 
+    def _read(self, name):
+        """A member's bytes. On a failed CRC check the zip is reopened and the read tried once more."""
+        try:
+            return self._zip.read(name)
+        except zipfile.BadZipFile as e:
+            _note_retry(self.path, name, e)
+        self._zip.close()
+        self._zip = zipfile.ZipFile(self.path)
+        return self._zip.read(name)
+
     def _npy(self, name):
-        return np.load(io.BytesIO(self._zip.read(name)), allow_pickle=False)
+        return np.load(io.BytesIO(self._read(name)), allow_pickle=False)
 
     def member_names(self):
         return self._zip.namelist()
@@ -120,7 +158,7 @@ class Shard:
         if c not in self._sprite_cache:
             f0 = c * self.sprite_chunk_frames
             f1 = min(f0 + self.sprite_chunk_frames, self.n_lists)
-            raw = _decompress(self._zip.read("sprites_%05d.zst" % c), int(self.sprite_offsets[f1] - self.sprite_offsets[f0]) * SPRITE_DTYPE.itemsize)
+            raw = _decompress(self._read("sprites_%05d.zst" % c), int(self.sprite_offsets[f1] - self.sprite_offsets[f0]) * SPRITE_DTYPE.itemsize)
             if len(raw) % SPRITE_DTYPE.itemsize:
                 raise ValueError("sprite chunk %d: %d bytes is not a multiple of 18" % (c, len(raw)))
             self._sprite_cache[c] = np.frombuffer(raw, dtype=SPRITE_DTYPE)
@@ -142,7 +180,7 @@ class Shard:
     def frame_chunk(self, c):
         if c not in self._frame_cache:
             h, w = self.meta["obs_size"]
-            raw = _decompress(self._zip.read("frames_%05d.zst" % c), self._chunk_len(c) * h * w * 3)
+            raw = _decompress(self._read("frames_%05d.zst" % c), self._chunk_len(c) * h * w * 3)
             arr = np.frombuffer(raw, dtype=np.uint8)
             self._frame_cache[c] = arr.reshape(-1, h, w, 3)
             if len(self._frame_cache) > FRAME_CACHE_CHUNKS:
@@ -154,7 +192,7 @@ class Shard:
             raise ValueError("shard %s has no sprite masks" % self.path)
         if c not in self._mask_cache:
             h, w = self.meta["obs_size"]
-            raw = _decompress(self._zip.read("spritemask_%05d.zst" % c), self._chunk_len(c) * h * w * 2)
+            raw = _decompress(self._read("spritemask_%05d.zst" % c), self._chunk_len(c) * h * w * 2)
             self._mask_cache[c] = np.frombuffer(raw, dtype="<u2").reshape(-1, h, w)
             if len(self._mask_cache) > MASK_CACHE_CHUNKS:
                 self._mask_cache.pop(next(iter(self._mask_cache)))

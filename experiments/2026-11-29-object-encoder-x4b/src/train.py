@@ -124,11 +124,13 @@ def rng_state():
 
 
 def set_rng_state(st):
-    torch.set_rng_state(st["torch"])
+    """Restores rng_state(). The tensors go back to the CPU first: torch.load with a map_location
+    may have moved them, and torch's setters take only CPU ByteTensors."""
+    torch.set_rng_state(st["torch"].cpu())
     np.random.set_state(st["numpy"])
     random.setstate(st["python"])
     if "cuda" in st and torch.cuda.is_available():
-        torch.cuda.set_rng_state_all(st["cuda"])
+        torch.cuda.set_rng_state_all([t.cpu() for t in st["cuda"]])
 
 
 def balance_motion(model, x, w_pix=0.1):
