@@ -176,6 +176,12 @@ def check_loop_resume(tmp, device="cpu"):
             order.append(("free", d))
             return free(d)
 
+        reset = ladder_run.stagep.reset_peaks
+
+        def recording_reset(d):
+            order.append(("reset", d))
+            return reset(d)
+
         def recording_run_rung(self, name, *a, **k):
             if depth[0] == 0:
                 order.append(("rung", name, k.get("continuing", a[2] if len(a) > 2 else False)))
@@ -195,6 +201,7 @@ def check_loop_resume(tmp, device="cpu"):
             return wrapped
 
         ladder_run.stagep.free_device = recording_free
+        ladder_run.stagep.reset_peaks = recording_reset
         ladder_run.Ladder.run_rung = recording_run_rung
         ladder_run.Ladder._evaluate = recording(ev, "eval")
         ladder_run.Ladder._final_eval = recording(fev, "final_eval")
@@ -206,6 +213,12 @@ def check_loop_resume(tmp, device="cpu"):
             ladder_run.torch.load = load
             ladder_run.stagep.free_device, ladder_run.Ladder.run_rung = free, run_rung
             ladder_run.Ladder._evaluate, ladder_run.Ladder._final_eval = ev, fev
+            ladder_run.stagep.reset_peaks = reset
+        # Review 6 nit 2: each rung resets the device peak stats before anything else, so its
+        # rec["peak_vram"] is its own.
+        rungs_at = [i for i, o in enumerate(order) if o[0] == "rung"]
+        assert all(order[i + 1] == ("reset", device) for i in rungs_at), order
+        order = [o for o in order if o[0] != "reset"]
         rungs_at = [i for i, o in enumerate(order) if o[0] == "rung"]
         evals_at = [i for i, o in enumerate(order) if o[0] in ("eval", "final_eval")]
         assert rungs_at and all(i > 0 and order[i - 1] == ("free", device) for i in rungs_at), order

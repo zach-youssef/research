@@ -99,6 +99,9 @@ class Ladder:
 
     def run_rung(self, name, setting, share, continuing=False):
         ctx = self.ctx
+        # This rung's own device peaks (rec["peak_vram"], the step-3 fallback test), not an
+        # earlier rung's; after a resume or for a continuation, the peak since that start.
+        stagep.reset_peaks(ctx.device)
         rec = self.state["records"].setdefault(name, {"rung": name, "setting": stagep.setting_fields(setting), "share_s": share, "used_s": 0.0, "outcome": None, "events": [], "trace": [], "g1": [], "fallback": None})
         if continuing:
             rec["continued_share_s"] = share
