@@ -163,20 +163,41 @@ def check_loop_resume(tmp, device="cpu"):
             return load(*a, **k)
 
         ladder_run.torch.load = recording_load
-        # R4-M1: every rung (and a continuation) starts right after the device is freed.
+        # R4-M1: every rung run from Ladder.run (a continuation included) starts right after
+        # the device is freed, and every evaluation is followed by freeing it. Only top-level
+        # run_rung calls are recorded (a recompute fallback calls itself), so a missing free
+        # before a continuation of the rung just run shows up (Review 5 nit 2).
         order = []
+        depth = [0]
         free, run_rung = ladder_run.stagep.free_device, ladder_run.Ladder.run_rung
+        ev, fev = ladder_run.Ladder._evaluate, ladder_run.Ladder._final_eval
 
         def recording_free(d):
             order.append(("free", d))
             return free(d)
 
         def recording_run_rung(self, name, *a, **k):
-            order.append(("rung", name))
-            return run_rung(self, name, *a, **k)
+            if depth[0] == 0:
+                order.append(("rung", name, k.get("continuing", a[2] if len(a) > 2 else False)))
+            depth[0] += 1
+            try:
+                return run_rung(self, name, *a, **k)
+            finally:
+                depth[0] -= 1
+
+        def recording(fn, tag):
+            def wrapped(self, *a, **k):
+                try:
+                    return fn(self, *a, **k)
+                finally:
+                    order.append((tag,))
+
+            return wrapped
 
         ladder_run.stagep.free_device = recording_free
         ladder_run.Ladder.run_rung = recording_run_rung
+        ladder_run.Ladder._evaluate = recording(ev, "eval")
+        ladder_run.Ladder._final_eval = recording(fev, "final_eval")
         lad2 = ladder_run.Ladder(ctx, rungs, ctx.model_cfg({}), rules, used + 4.0, out, stop_margin_s=0, ckpt_every_s=1e9, log_every=1000)
         t = time.time()
         try:
@@ -184,8 +205,11 @@ def check_loop_resume(tmp, device="cpu"):
         finally:
             ladder_run.torch.load = load
             ladder_run.stagep.free_device, ladder_run.Ladder.run_rung = free, run_rung
-        firsts = [i for i, o in enumerate(order) if o[0] == "rung" and (i == 0 or order[i - 1] != ("rung", o[1]))]
-        assert firsts and all(i > 0 and order[i - 1] == ("free", device) for i in firsts), order
+            ladder_run.Ladder._evaluate, ladder_run.Ladder._final_eval = ev, fev
+        rungs_at = [i for i, o in enumerate(order) if o[0] == "rung"]
+        evals_at = [i for i, o in enumerate(order) if o[0] in ("eval", "final_eval")]
+        assert rungs_at and all(i > 0 and order[i - 1] == ("free", device) for i in rungs_at), order
+        assert evals_at and all(i + 1 < len(order) and order[i + 1] == ("free", device) for i in evals_at), order
         assert time.time() - t < 60
         assert seen and all(m == "cpu" for m in seen), seen
         r0 = state["records"]["R0"]
@@ -193,6 +217,42 @@ def check_loop_resume(tmp, device="cpu"):
         assert state["done"] and state["used_s"] >= used + 4.0 - 1e-6
         if "R1" in state["records"]:
             assert "motion_balance" in state["records"]["R1"]
+    finally:
+        guard.stop()
+        ctx.close()
+
+
+def check_frees(tmp):
+    """R4-M1 / Review 5 nit 2: the continuation of the rung just run is preceded by freeing the
+    device (constructed state: both rungs timed out, R1 picked to continue), and Stage P's
+    rung_evals frees the device after its evaluations as the ladder does."""
+    guard = MG.MemoryGuard(1e15, lambda m: None, "cpu").start()
+    ctx = fixture.TinyCtx(tmp, guard)
+    try:
+        rules = ladder.Rules(warmup=2, eval_every=3, w_s=6, w_p=6, half_life=6, g1_every=6)
+        rungs = [("R0", {}), ("R1", {"pos": "fourier"})]
+        lad = ladder_run.Ladder(ctx, rungs, ctx.model_cfg({}), rules, 1e9, os.path.join(tmp, "fr"), stop_margin_s=0, ckpt_every_s=1e9, log_every=1000)
+        order = []
+        free, run_rung, pick = ladder_run.stagep.free_device, ladder_run.Ladder.run_rung, ladder.pick_continuation
+
+        def fake_run_rung(self, name, setting, share, continuing=False):
+            order.append(("rung", name, continuing))
+            rec = self.state["records"].setdefault(name, {"share_s": share})
+            rec.update(outcome=ladder.TIMEOUT_SHARE)
+            return rec
+
+        ladder_run.stagep.free_device = lambda d: order.append(("free", d))
+        ladder_run.Ladder.run_rung = fake_run_rung
+        ladder.pick_continuation = lambda recs: "R1"
+        try:
+            lad.run()
+            n = len(order)
+            ladder_run.rung_evals(ctx, ctx.make_trainer(ctx.model_cfg({})))
+        finally:
+            ladder_run.stagep.free_device, ladder_run.Ladder.run_rung, ladder.pick_continuation = free, run_rung, pick
+        want = [("free", "cpu"), ("rung", "R0", False), ("free", "cpu"), ("rung", "R1", False), ("free", "cpu"), ("rung", "R1", True)]
+        assert order[:n] == want, order
+        assert order[n:] == [("free", "cpu")], order[n:]
     finally:
         guard.stop()
         ctx.close()
@@ -231,6 +291,8 @@ def run():
     check_collapse_metrics()
     with tempfile.TemporaryDirectory() as tmp:
         check_loop_resume(tmp)
+    with tempfile.TemporaryDirectory() as tmp:
+        check_frees(tmp)
     dev = accelerator()
     if dev is not None:
         with tempfile.TemporaryDirectory() as tmp:

@@ -184,15 +184,21 @@ def stage(ctx, out, inputs, make_trainer=None, ram_fn=None, guard=None, log=lamb
 
 
 def check_rung_fit():
-    """R4-M1: a rung row passes only if it ran and its peak reserved VRAM is RUNG_HEADROOM
-    (1 GiB) under the run's cap; off CUDA (no cap) only the status counts."""
+    """R4-M1: a rung row passes only if it ran and its peak allocated VRAM is RUNG_HEADROOM
+    (1 GiB) under the run's cap; reserved memory is information only; off CUDA (no cap) only
+    the status counts."""
     G = stagep.GB
-    ok = {"status": "ok", "peak_reserved": int(7.5 * G)}
+    cap = int(8.5 * G)  # the 3080 run's cap
     assert stagep.RUNG_HEADROOM == 1.0 * G
-    assert stagep.rung_fit(ok, int(8.5 * G)) == (True, None)
-    f, d = stagep.rung_fit(dict(ok, peak_reserved=int(7.6 * G)), int(8.5 * G))
-    assert not f and d.startswith("headroom: peak reserved 7.60 GiB + 1.0 GiB > VRAM cap 8.50 GiB"), d
-    assert stagep.rung_fit(dict(ok, peak_reserved=int(9 * G)), None) == (True, None)
+    # d5da9b6's Stage P R0 row: 5.54 GiB allocated, 8.39 reserved (the evaluations' cache): fits.
+    assert stagep.rung_fit({"status": "ok", "peak_alloc": int(5.54 * G), "peak_reserved": int(8.39 * G)}, cap) == (True, None)
+    # A 1e82b99-style real need (86aff81's probe: R1's balance allocated 8.22 GiB): fails.
+    f, d = stagep.rung_fit({"status": "ok", "peak_alloc": int(8.22 * G), "peak_reserved": int(8.74 * G)}, cap)
+    assert not f and d == "headroom: peak allocated 8.22 GiB + 1.0 GiB > VRAM cap 8.50 GiB (reserved 8.74 GiB)", d
+    # The boundary: exactly 1 GiB under the cap fits, a little more doesn't.
+    assert stagep.rung_fit({"status": "ok", "peak_alloc": cap - int(G), "peak_reserved": cap}, cap)[0]
+    assert not stagep.rung_fit({"status": "ok", "peak_alloc": cap - int(G) + 1, "peak_reserved": 0}, cap)[0]
+    assert stagep.rung_fit({"status": "ok", "peak_alloc": int(9 * G), "peak_reserved": int(9 * G)}, None) == (True, None)
     f, d = stagep.rung_fit({"status": "oom", "error": "CUDA out of memory"}, None)
     assert not f and d == "oom (CUDA out of memory)", d
 
@@ -291,9 +297,9 @@ def check_run_stage_p(tmp):
             stage(ctx, out4, "A", guard=guard, vram_cap=int(0.5 * stagep.GB))
             raise AssertionError("a rung row without VRAM headroom didn't stop the stage")
         except RuntimeError as e:
-            assert "rung-R0 headroom: peak reserved 0.00 GiB + 1.0 GiB > VRAM cap 0.50 GiB" in str(e) and "rung-R1 headroom" in str(e), e
+            assert "rung-R0 headroom: peak allocated 0.00 GiB + 1.0 GiB > VRAM cap 0.50 GiB" in str(e) and "rung-R1 headroom" in str(e), e
         sp = json.load(open(os.path.join(out4, "stage_p.json"), encoding="utf-8"))
-        assert [r["fits_headroom"] for r in sp["rung_rows"]] == [False, False] and sp["rung_rule"] == {"vram_cap_bytes": int(0.5 * stagep.GB), "headroom_bytes": int(stagep.GB)}, sp
+        assert [r["fits_headroom"] for r in sp["rung_rows"]] == [False, False] and sp["rung_rule"] == {"measure": "peak_alloc", "vram_cap_bytes": int(0.5 * stagep.GB), "headroom_bytes": int(stagep.GB)}, sp
         b5 = stage(ctx, out4, "A", guard=guard, vram_cap=int(2 * stagep.GB))
         assert [r["fits_headroom"] for r in b5["rung_rows"]] == [True, True], b5["rung_rows"]
         # P1 failing stops the stage with its cause.

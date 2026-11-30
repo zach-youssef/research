@@ -73,16 +73,20 @@ def fits(row, total_bytes, margin=FREE_MARGIN):
 
 
 def rung_fit(row, vram_cap, headroom=RUNG_HEADROOM):
-    """(ok, detail) for one rung row: it ran, and its peak reserved VRAM (start, steps and
+    """(ok, detail) for one rung row: it ran, and its peak allocated VRAM (start, steps and
     evaluations; the peak is not reset in between) plus `headroom` is within the run's VRAM cap
-    (None off CUDA: no VRAM rule). A rung that only just fits in Stage P can still run out in
-    the ladder, whose caching allocator has carried earlier work (X4b R4-M1)."""
+    (None off CUDA: no VRAM rule). Allocated, not reserved: the evaluations leave cached blocks
+    of other shapes reserved (2.5-3.3 GiB at d5da9b6, with 5.5 GiB allocated), which the
+    allocator frees and retries with before it runs out, and the ladder frees after each
+    evaluation; what a rung really needs is what it allocates (1e82b99's crash was allocated
+    memory: the motion balance's retained graph). peak_reserved stays in the row as information.
+    X4b R4-M1."""
     if row.get("status") != "ok":
         return False, "%s (%s)" % (row.get("status"), row.get("error"))
     if vram_cap is None:
         return True, None
-    if row["peak_reserved"] + headroom > vram_cap:
-        return False, "headroom: peak reserved %.2f GiB + %.1f GiB > VRAM cap %.2f GiB" % (row["peak_reserved"] / GB, headroom / GB, vram_cap / GB)
+    if row["peak_alloc"] + headroom > vram_cap:
+        return False, "headroom: peak allocated %.2f GiB + %.1f GiB > VRAM cap %.2f GiB (reserved %.2f GiB)" % (row["peak_alloc"] / GB, headroom / GB, vram_cap / GB, row["peak_reserved"] / GB)
     return True, None
 
 
@@ -584,7 +588,7 @@ def run_stage_p(base, make_trainer, make_loader, val_batches, device, out_dir, l
     caps, which key `rows.jsonl`. rung_start(trainer, setting) and rung_after(trainer): each
     rung row runs the rung's real start (ladder_run.stage_start) and one of each evaluation
     (ladder_run.rung_evals) around its steps, at the pick, so every path the ladder reaches has
-    run on the device first; a rung row that fails (out of VRAM included), or whose peak reserved
+    run on the device first; a rung row that fails (out of VRAM included), or whose peak allocated
     VRAM isn't RUNG_HEADROOM under vram_cap (the run's cap in bytes; None off CUDA), fails the
     stage once stage_p.json is written.
     Returns the stage_p block (also written to stage_p.json)."""
@@ -822,7 +826,7 @@ def run_stage_p(base, make_trainer, make_loader, val_batches, device, out_dir, l
         "pick_reason": reason,
         "loader_rows": [r["name"] for r in loader_rows],
         "rung_rows": rung_rows,
-        "rung_rule": {"vram_cap_bytes": None if vram_cap is None else int(vram_cap), "headroom_bytes": int(RUNG_HEADROOM)},
+        "rung_rule": {"measure": "peak_alloc", "vram_cap_bytes": None if vram_cap is None else int(vram_cap), "headroom_bytes": int(RUNG_HEADROOM)},
         "val_eval_s": ve.get("val_eval_s"),
         "val_eval_at_init": ve.get("val_eval_at_init"),
         "val_eval_status": ve.get("status", "ok"),

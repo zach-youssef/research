@@ -206,7 +206,14 @@ class Ladder:
         return rec
 
     def evaluate(self, name, trainer, ctrl, rec):
-        """One evaluation; True when the rung ends."""
+        """One evaluation; True when the rung ends. The device is freed afterwards, so the
+        evaluation's cached blocks (other shapes than training's) don't stay reserved."""
+        try:
+            return self._evaluate(name, trainer, ctrl, rec)
+        finally:
+            stagep.free_device(self.ctx.device)
+
+    def _evaluate(self, name, trainer, ctrl, rec):
         ctx = self.ctx
         t = time.time()
         v = TR.val_eval(trainer, ctx.val_batches())
@@ -232,6 +239,12 @@ class Ladder:
         return ctrl.outcome is not None
 
     def final_eval(self, name, trainer, ctrl, rec):
+        try:
+            return self._final_eval(name, trainer, ctrl, rec)
+        finally:
+            stagep.free_device(self.ctx.device)
+
+    def _final_eval(self, name, trainer, ctrl, rec):
         v = TR.val_eval(trainer, self.ctx.val_batches())
         c = self.ctx.g1(trainer, "confirm")
         rec["final"] = {"step": trainer.step, **v, "confirm_recall_large": c["recall_large"], "confirm_merge_rate": c["merge_rate"], "n": c["n"]}
@@ -301,11 +314,13 @@ def stage_start(ctx, trainer, setting):
 
 def rung_evals(ctx, trainer):
     """One of each evaluation a rung can run (validation, G1 on the validation frames), for
-    Stage P's rung rows; returns their timings."""
+    Stage P's rung rows, followed by the device freeing the ladder does after an evaluation;
+    returns their timings."""
     t0 = time.time()
     v = TR.val_eval(trainer, ctx.val_batches())
     t1 = time.time()
     g = ctx.g1(trainer, "val")
+    stagep.free_device(ctx.device)  # as the ladder does after each evaluation
     return {"val_eval_s": t1 - t0, "g1_s": time.time() - t1, "slot_cos": v["slot_cos"], "g1_n": g["n"]}
 
 
