@@ -9,7 +9,8 @@ import itertools
 
 import torch
 
-from model import Decoder, SlotVideoModel, losses
+from model import Decoder, SlotVideoModel, loss_terms, losses
+import train as TR
 
 
 def check_decoder_equiv():
@@ -120,11 +121,44 @@ def check_sampled_init():
     assert ((s.std(0) / sig - 1).abs() <= 0.05).all(), s.std(0) / sig
 
 
+def balance_reference(m, x):
+    """The pre-fix balance_motion: one no-recompute pass, retain_graph between the two grads."""
+    params = list(m.sa.parameters())
+    out = m(x["rgb"], x["diff"], use_checkpoint=False, feats_in=x["feats_in"])
+    l_feat, l_mot, _ = loss_terms(out, x["rgb_t"], x["feat_t"], x["disp_t"])
+    gf = torch.autograd.grad(l_feat, params, retain_graph=True)
+    gm = torch.autograd.grad(l_mot, params)
+    nf = float(torch.sqrt(sum(g.pow(2).sum() for g in gf)))
+    nm = float(torch.sqrt(sum(g.pow(2).sum() for g in gm)))
+    return nf / nm, nf, nm
+
+
+def check_balance_motion():
+    """The two-pass, recomputed motion balance (the R1 VRAM fix) gives the weight the single
+    retain_graph pass gave, for each init and input kind, and draws a sampled init's noise
+    once (both passes see the same slots; the RNG ends where one pass leaves it)."""
+    for init, feat_in, ck in itertools.product(("learned", "sampled"), (False, True), (True, False)):
+        m = tiny(init=init, feat_in=feat_in, chunk=2).double()
+        b = batch(torch.float64)
+        x = dict(b, feats_in=b["feats"] if feat_in else None)
+        torch.manual_seed(11)
+        ref = balance_reference(m, x)
+        after_ref = torch.rand(3)
+        torch.manual_seed(11)
+        got = TR.balance_motion(m, x, use_checkpoint=ck)
+        after_got = torch.rand(3)
+        for a, g in zip(ref, got):
+            assert abs(a - g) <= 1e-9 * max(1.0, abs(a)), (init, feat_in, ck, ref, got)
+        assert torch.equal(after_ref, after_got), (init, feat_in, ck)
+        assert all(p.grad is None for p in m.parameters()), "balance_motion must not leave .grad"
+
+
 def run():
     check_switch_equiv()
     check_flag_combinations()
     check_bf16()
     check_sampled_init()
+    check_balance_motion()
     check_decoder_equiv()
     check_motion_gradcheck()
     check_full_model()

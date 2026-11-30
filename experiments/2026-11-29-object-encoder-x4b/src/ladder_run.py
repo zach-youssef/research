@@ -121,12 +121,10 @@ class Ladder:
             trainer = ctx.make_trainer(setting)
             ctrl = ladder.Controller(self.rules)
             rung_used = 0.0
-            if setting.get("balance_motion"):
-                x = TR.inputs(next(iter(ctx.val_batches())), trainer.cache, trainer.cfg, ctx.device)
-                w, nf, nm = TR.balance_motion(trainer.model, x)
-                trainer.w_motion = w
-                rec["motion_balance"] = {"w_motion": w, "grad_feat": nf, "grad_motion": nm}
-                self.log("%s: motion weight %.4g (|g_feat| %.4g, |g_motion| %.4g on slot attention)" % (name, w, nf, nm))
+            mb = stage_start(ctx, trainer, setting)
+            if mb is not None:
+                rec["motion_balance"] = mb
+                self.log("%s: motion weight %.4g (|g_feat| %.4g, |g_motion| %.4g on slot attention)" % (name, mb["w_motion"], mb["grad_feat"], mb["grad_motion"]))
         trainer.lr_scale = ctrl.lr_scale
         loader, it = ctx.make_loader(setting, trainer.batches)
         t_rung = time.time() - rung_used
@@ -285,6 +283,28 @@ class Ladder:
         st["done"] = True
         self.persist()
         return st
+
+
+def stage_start(ctx, trainer, setting):
+    """A fresh rung's once-per-rung work before its first step (today only D5 a's motion
+    balance), shared with Stage P's rung rows so that each rung's start runs on the device
+    before the ladder needs it. Sets the trainer's motion weight; returns the record or None."""
+    if not setting.get("balance_motion"):
+        return None
+    x = TR.inputs(next(iter(ctx.val_batches())), trainer.cache, trainer.cfg, ctx.device)
+    w, nf, nm = TR.balance_motion(trainer.model, x)
+    trainer.w_motion = w
+    return {"w_motion": w, "grad_feat": nf, "grad_motion": nm}
+
+
+def rung_evals(ctx, trainer):
+    """One of each evaluation a rung can run (validation, G1 on the validation frames), for
+    Stage P's rung rows; returns their timings."""
+    t0 = time.time()
+    v = TR.val_eval(trainer, ctx.val_batches())
+    t1 = time.time()
+    g = ctx.g1(trainer, "val")
+    return {"val_eval_s": t1 - t0, "g1_s": time.time() - t1, "slot_cos": v["slot_cos"], "g1_n": g["n"]}
 
 
 class _Fallback(RuntimeError):

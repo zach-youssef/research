@@ -133,16 +133,28 @@ def set_rng_state(st):
         torch.cuda.set_rng_state_all([t.cpu() for t in st["cuda"]])
 
 
-def balance_motion(model, x, w_pix=0.1):
+def balance_motion(model, x, w_pix=0.1, use_checkpoint=True):
     """D5 a: the motion weight that makes its gradient norm on slot attention equal the feature
-    term's, at init, on one fixed batch (fp32). Returns (weight, |g_feat|, |g_motion|)."""
+    term's, at init, on one fixed batch (fp32). Returns (weight, |g_feat|, |g_motion|).
+    Two forward passes, each freed by its own backward, with the decoder recomputed
+    (use_checkpoint): the single no-recompute pass with retain_graph that this replaced needs
+    more VRAM than the 3080 has (X4b phase 2 at 1e82b99 crashed at R1's start). A sampled init
+    draws its noise once, so both passes see the same slots (and the RNG advances as one pass
+    would advance it)."""
     params = [p for p in model.sa.parameters()]
-    out = model(x["rgb"], x["diff"], use_checkpoint=False, feats_in=x["feats_in"])
-    l_feat, l_mot, _ = loss_terms(out, x["rgb_t"], x["feat_t"], x["disp_t"])
-    gf = torch.autograd.grad(l_feat, params, retain_graph=True)
-    gm = torch.autograd.grad(l_mot, params)
-    nf = float(torch.sqrt(sum(g.pow(2).sum() for g in gf)))
-    nm = float(torch.sqrt(sum(g.pow(2).sum() for g in gm)))
+    noise = None
+    if model.init_kind != "learned":
+        noise = torch.randn(x["rgb"].shape[0], model.n_slots, model.mu.shape[0], device=model.mu.device, dtype=model.mu.dtype)
+
+    def grad_norm(which):
+        out = model(x["rgb"], x["diff"], use_checkpoint=use_checkpoint, feats_in=x["feats_in"], init_noise=noise)
+        l_feat, l_mot, _ = loss_terms(out, x["rgb_t"], x["feat_t"], x["disp_t"])
+        g = torch.autograd.grad(l_feat if which == "feat" else l_mot, params)
+        del out, l_feat, l_mot
+        return float(torch.sqrt(sum(t.pow(2).sum() for t in g)))
+
+    nf = grad_norm("feat")
+    nm = grad_norm("motion")
     return nf / nm, nf, nm
 
 

@@ -34,6 +34,7 @@ import time
 
 import torch
 
+import ladder_run
 import memguard as MG
 import stagep
 
@@ -176,9 +177,10 @@ def check_ram_skip():
 COUNTS = {"warm": 1, "timed": 2, "numeric": 4, "block": 2, "chunks": (4,), "probe": 1, "rung_timed": 1}
 
 
-def stage(ctx, out, inputs, make_trainer=None, ram_fn=None, guard=None, log=lambda m: None):
+def stage(ctx, out, inputs, make_trainer=None, ram_fn=None, guard=None, log=lambda m: None, rung_start=None):
     base = ctx.model_cfg({})
-    return stagep.run_stage_p(base, make_trainer or ctx.make_trainer, ctx.make_loader, ctx.val_batches, "cpu", out, log, COUNTS, rung_cfgs={"R1": {"K": 3}}, guard=guard, ram_fn=ram_fn or (lambda s: 99 * MG.GB if s["workers"] else 0), inputs=inputs)
+    start = rung_start or (lambda tr, s: ladder_run.stage_start(ctx, tr, s))
+    return stagep.run_stage_p(base, make_trainer or ctx.make_trainer, ctx.make_loader, ctx.val_batches, "cpu", out, log, COUNTS, rung_cfgs={"R0": {}, "R1": {"K": 3, "balance_motion": True}}, guard=guard, ram_fn=ram_fn or (lambda s: 99 * MG.GB if s["workers"] else 0), inputs=inputs, rung_start=start, rung_after=lambda tr: ladder_run.rung_evals(ctx, tr))
 
 
 def strip(block):
@@ -216,7 +218,12 @@ def check_run_stage_p(tmp):
         assert st["P2"].startswith("skipped") and st["P8"].startswith("skipped"), st
         lw = [r for r in b1["rows"] if r["name"].startswith("L-")]
         assert lw and all(r["status"].startswith("skipped: RAM") for r in lw), lw
-        assert b1["pick"]["workers"] == 0 and b1["rung_rows"][0]["status"] == "ok", b1["pick"]
+        assert b1["pick"]["workers"] == 0 and [r["status"] for r in b1["rung_rows"]] == ["ok", "ok"], b1["rung_rows"]
+        # Each rung row ran the rung's real start (R1: the motion balance) and its evaluations.
+        r0, r1 = b1["rung_rows"]
+        assert r0["start"] is None and r1["start"]["w_motion"] > 0, (r0.get("start"), r1.get("start"))
+        assert "start_peak_reserved" in r1 and r1["after"]["g1_n"] == 10 and r1["after"]["val_eval_s"] >= 0, r1
+        assert (ctx.g1_calls[-1][1] == "val"), ctx.g1_calls
         n_full = len(calls)
         lines = open(os.path.join(out, "rows.jsonl"), encoding="utf-8").read().splitlines()
         assert len(lines) >= 8, lines
@@ -249,6 +256,21 @@ def check_run_stage_p(tmp):
         msgs = []
         stage(ctx, out, "B", counted(fail_chunk=4), guard=guard, log=msgs.append)
         assert len(calls) >= 6 and not [m for m in msgs if "reused" in m], (len(calls), [m for m in msgs if "reused" in m])
+        # A rung whose start runs out of VRAM fails the stage, naming it, after stage_p.json is
+        # written; the reused rows don't change.
+        def start_oom(tr, setting):
+            if setting.get("balance_motion"):
+                raise torch.OutOfMemoryError("CUDA out of memory. Tried to allocate 560.00 MiB")
+            return ladder_run.stage_start(ctx, tr, setting)
+
+        out4 = os.path.join(tmp, "sp4")
+        try:
+            stage(ctx, out4, "A", guard=guard, rung_start=start_oom)
+            raise AssertionError("a rung's failed start didn't stop the stage")
+        except RuntimeError as e:
+            assert "rung rows failed" in str(e) and "rung-R1 oom" in str(e) and "rung-R0" not in str(e), e
+        sp = json.load(open(os.path.join(out4, "stage_p.json"), encoding="utf-8"))
+        assert [r["status"] for r in sp["rung_rows"]] == ["ok", "oom"], sp["rung_rows"]
         # P1 failing stops the stage with its cause.
         try:
             stage(ctx, os.path.join(tmp, "sp3"), "A", counted(fail_chunk=ctx.model_cfg({})["dec_chunk"]), guard=guard)

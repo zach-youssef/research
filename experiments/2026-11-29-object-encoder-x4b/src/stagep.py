@@ -302,7 +302,7 @@ def attempt(what, fn, guard=None, log=None):
     return {"status": status, "error": msg}
 
 
-def measure(name, setting, make_trainer, make_loader, device, n_warm, n_timed, smi_path=None, keep=None, vram_est=None, guard=None, log=None, test_cap=None, ram_est=None):
+def measure(name, setting, make_trainer, make_loader, device, n_warm, n_timed, smi_path=None, keep=None, vram_est=None, guard=None, log=None, test_cap=None, ram_est=None, start_fn=None, after_fn=None):
     """Warm-up then timed steps of one setting. keep: a dict that receives the per-step losses
     (for the numeric check), the trainer and the iterator when the caller continues the run.
     Returns the row; a failure gives the row a status from `failure` and ends only this
@@ -310,7 +310,11 @@ def measure(name, setting, make_trainer, make_loader, device, n_warm, n_timed, s
     the run go on or raises if memory is still over the cap). test_cap: bytes; the guard's cap
     is lowered to it once the loader's workers are starting, so the guard trips while the main
     thread waits on them, as a real trip would (the smoke's guard-trip row). ram_est: the
-preflight's expected host bytes, recorded beside the measured peak private memory."""
+preflight's expected host bytes, recorded beside the measured peak private memory.
+    start_fn(trainer, setting): run after the trainer is built and before its loader, as the
+    ladder runs a rung's start (row "start", with the device peaks it reached); after_fn(trainer):
+    run after the timed steps (row "after", with the peaks so far). A failure in either fails the
+    row like a failed step."""
     reset_peaks(device)
     row = {"name": name, **setting_fields(setting), "ram_est": ram_est}
     if guard is not None:
@@ -323,6 +327,9 @@ preflight's expected host bytes, recorded beside the measured peak private memor
     it = None
     try:
         trainer = make_trainer(setting)
+        if start_fn is not None:
+            row["start"] = start_fn(trainer, setting)
+            row["start_peak_alloc"], row["start_peak_reserved"] = TR.device_peaks(device)
         loader, it = make_loader(setting)
         if guard is not None:
             guard.on_trip = lambda: kill_workers(it)
@@ -337,6 +344,10 @@ preflight's expected host bytes, recorded beside the measured peak private memor
             guard.check()
         gpu = smi.stop() if smi else None
         smi = None
+        if after_fn is not None:
+            row["after"] = after_fn(trainer)
+            if guard is not None:
+                guard.check()
         row.update(summarise_steps(timed or warm))
         row["first_step_s"] = warm[0][0] if warm else None
         row["wall_s"] = time.time() - t0
@@ -539,7 +550,7 @@ def card_total(device):
     return torch.cuda.get_device_properties(0).total_memory if device == "cuda" else float("inf")
 
 
-def run_stage_p(base, make_trainer, make_loader, val_batches, device, out_dir, log, counts, est_fn=None, rung_cfgs=None, guard=None, ram_fn=None, inputs=None):
+def run_stage_p(base, make_trainer, make_loader, val_batches, device, out_dir, log, counts, est_fn=None, rung_cfgs=None, guard=None, ram_fn=None, inputs=None, rung_start=None, rung_after=None):
     """Runs P1-P8, the loader settings, the numeric check, the pick, the informational sa_detach
     and per-rung rows, the profiles and the memory snapshot. base: the R0 setting dict (workers
     3, no pinned memory). rung_cfgs: {rung name: setting overrides} for the per-rung rows.
@@ -547,7 +558,11 @@ def run_stage_p(base, make_trainer, make_loader, val_batches, device, out_dir, l
     from the preflight: a loader row whose estimate is above the guard's hard ceiling is
     recorded as "skipped: RAM" without starting its workers (below it, the guard decides), and
     every loader row records the estimate as ram_est. inputs: the code's fingerprint and the
-    caps, which key `rows.jsonl`.
+    caps, which key `rows.jsonl`. rung_start(trainer, setting) and rung_after(trainer): each
+    rung row runs the rung's real start (ladder_run.stage_start) and one of each evaluation
+    (ladder_run.rung_evals) around its steps, at the pick, so every path the ladder reaches has
+    run on the device first; a rung row that fails (out of VRAM included) fails the stage once
+    stage_p.json is written.
     Returns the stage_p block (also written to stage_p.json)."""
     cuda = device == "cuda"
     total = card_total(device)
@@ -726,16 +741,19 @@ def run_stage_p(base, make_trainer, make_loader, val_batches, device, out_dir, l
     log_row("I-sa-detach", rd)
     rows.append(rd)
 
-    # Per-rung step time and VRAM at the pick (informational; each rung logs its own too).
+    # Per rung at the pick: its real start, its steps and one of each evaluation, with the
+    # VRAM each reached. A rung that fails here would fail in the ladder, so the stage fails.
     rung_rows = []
     for rname, over in (rung_cfgs or {}).items():
         s = dict(pick, **over)
-        rp = {"warm": n["warm"], "timed": n["rung_timed"], "setting": setting_fields(s), "over": over}
+        rp = {"warm": n["warm"], "timed": n["rung_timed"], "setting": setting_fields(s), "over": over, "start": rung_start is not None, "after": rung_after is not None}
         r = store.get("rung", rname, rp)
         if r is None:
-            r = store.put("rung", rname, rp, measure("rung-" + rname, s, make_trainer, make_loader, device, n["warm"], n["rung_timed"], None, vram_est=est(s), guard=guard, log=log))
+            r = store.put("rung", rname, rp, measure("rung-" + rname, s, make_trainer, make_loader, device, n["warm"], n["rung_timed"], None, vram_est=est(s), guard=guard, log=log, start_fn=rung_start, after_fn=rung_after))
         rung_rows.append(r)
-        log("stage P: rung %s at the pick: %s" % (rname, "%.3f s/step, data wait %.1f%%, peak reserved %.2f GB" % (r["step_s"], 100 * r["data_share"], r["peak_reserved"] / GB) if r["status"] == "ok" else "%s (%s)" % (r["status"], r.get("error"))))
+        f = lambda b: "-" if b is None else "%.2f GB" % (b / GB)
+        log("stage P: rung %s at the pick: %s" % (rname, "start peak reserved %s, %.3f s/step, data wait %.1f%%, peak reserved %s%s" % (f(r.get("start_peak_reserved")), r["step_s"], 100 * r["data_share"], f(r["peak_reserved"]), "" if not r.get("after") else ", evals %s" % json.dumps(r["after"])) if r["status"] == "ok" else "%s (%s)" % (r["status"], r.get("error"))))
+    failed_rungs = [(r["name"], r["status"], r.get("error")) for r in rung_rows if r["status"] != "ok"]
 
     # Validation evaluation cost at the pick.
     vp = {"setting": setting_fields(pick)}
@@ -783,4 +801,6 @@ def run_stage_p(base, make_trainer, make_loader, val_batches, device, out_dir, l
         "rows_file": os.path.basename(store.path),
     }
     dump(os.path.join(out_dir, "stage_p.json"), block)
+    if failed_rungs:
+        raise RuntimeError("stage P: rung rows failed at the pick %s: %s; the ladder would fail the same way, so the stage stops (stage_p.json has the rows). Fix the cause and rerun." % (setting_fields(pick), "; ".join("%s %s (%s)" % x for x in failed_rungs)))
     return block
