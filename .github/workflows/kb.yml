@@ -1,5 +1,6 @@
 # Checks the knowledge base: the kb tool's unit tests, `kb.py check` and `kb.py index --check`
-# (docs/knowledge-base.md, "Tools").
+# (docs/knowledge-base.md, "Tools"). The launcher job runs tools/pc/launcher.ps1's lifecycle
+# tests under Windows PowerShell 5.1 (docs/pc-launcher.md).
 name: kb
 
 on:
@@ -23,6 +24,8 @@ jobs:
           python-version: "3.9"
       - name: Unit tests
         run: python -m unittest discover -s tools/kb/tests -t tools
+      - name: TheaterPC launcher helper tests
+        run: python -m unittest discover -s tools/pc/tests -t tools
       - name: Choose the stability base
         id: base
         env:
@@ -50,3 +53,13 @@ jobs:
         run: python kb.py check --base "${{ steps.base.outputs.base }}"
       - name: kb.py index --check
         run: python kb.py index --check
+
+  launcher:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - name: launcher.ps1 lifecycle tests
+        run: python -m unittest discover -s tools/pc/tests -t tools -p test_launcher.py -v

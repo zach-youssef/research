@@ -462,6 +462,10 @@ experiments and caches under `D:\research\`. `2026-11-25-adaworld-shmup-latents`
   Copy `results.json`, `results.md`, `figures/` and `eval/` back to the worktree and check
   `inputs` against HEAD before committing. The reproduction clones the same bundle into a fresh
   `repro-<sha7>` with an empty `runs/`.
+- **Long runs go through the launcher.** A run started over ssh dies when the connection drops
+  or Windows reboots for an update. Queue anything longer than a few minutes with
+  `tools/pc/launch.py submit` (docs/pc-launcher.md), and give a run that checkpoints a resume
+  command so it restarts after a reboot.
 - **Commands, exit codes and waiting.** cmd.exe splits the arguments of an `ssh theaterpc`
   command on `,` and `;`: quote them, or put the command in a script file. Into Git Bash,
   `echo RUN_EXIT=\$?` inside the cmd-quoted command string printed a literal `$?`: don't rely

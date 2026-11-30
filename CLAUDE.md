@@ -16,6 +16,9 @@ Read the docs for the area you touch:
   experiment. Layout, `plan.md`, `results.json` (and its `eval` block), comparisons with
   published numbers, reproducibility, running on TheaterPC (Windows, CUDA), budgets, the GPU
   slot.
+- [docs/pc-launcher.md](docs/pc-launcher.md): before starting a long run on TheaterPC, or
+  changing `tools/pc`. The scheduled-task launcher that keeps runs alive through ssh drops and
+  reboots: queueing a job, resumable jobs, status and logs, the user's one-time setup.
 - [docs/data-sources.md](docs/data-sources.md): before downloading or using third-party data
   (replays, videos, datasets). Each source's licence and terms, and its verdict.
 - [lib/gthbaselines/README.md](lib/gthbaselines/README.md): before changing the baseline
