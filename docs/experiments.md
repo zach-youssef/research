@@ -469,6 +469,49 @@ experiments and caches under `D:\research\`. `2026-11-25-adaworld-shmup-latents`
 - **Leftovers.** A killed `gth` run leaves `gth-save-*` directories in
   `C:\Users\claude\AppData\Local\Temp`; remove them after killing one.
 
+### Feeding the GPU
+
+Measured on TheaterPC (RTX 3080, Windows) in `2026-11-29-object-encoder-x4b` (results.md
+"Stage P"), a slot-attention model fed from zstd-compressed frame shards plus an 18 GB
+memory-mapped feature cache. The lessons apply to any GPU job fed by worker processes: training
+runs, harness rollouts and offline renders.
+
+- **Profile the loader on its own first.** Time each part of one batch in one worker (read,
+  decompress, convert, collate, pin, host-to-device copy) with a standalone script, before
+  tuning worker counts. Here one worker spent 8.46 s per batch of 16, 99.9% of it in zstd
+  decoding. No worker count or pinning setting could have fixed that.
+- **Windows can be far slower than macOS for the same library call.** `zstandard`'s
+  `decompressobj()` took 2.6 s per 55 MB chunk on Windows against 0.012 s on the Mac. A single
+  call with the size known in advance (`ZstdDecompressor().decompress(data, max_output_size=n)`,
+  or `stream_reader().readinto`) took 0.060 s. Time hot I/O and codec calls on the machine
+  that runs the job.
+- **Report throughput (mean step time), not the median, while the loader may be the
+  bottleneck.** With 3 workers at 8.46 s per batch, most steps found a batch waiting. The
+  median step was 0.793 s, but the mean was about 3.2 s (data wait 80% of the total), and
+  nvidia-smi showed 20% GPU utilisation. The median hid a 4.9x starvation. After the fix: a
+  0.661 s median, 0.5% data wait and 98% utilisation. The same setting therefore goes about
+  4.9x faster, not the 17% the medians suggest.
+- **Move all per-sample work into the workers, and cache what is deterministic.** Feature-row
+  reads (33 ms per batch) moved from the main thread into the workers. A block-matching motion
+  target (0.15 s per batch on the GPU, in the main process) became a 0.46 GB int8 cache. The
+  cache is built once on the GPU with the same functions and checked to equal the on-the-fly
+  values on real batches before use. The main process should only copy and compute.
+- **Host-to-device copies weren't the problem.** 11.7 GB/s pageable and 12.6 GB/s pinned, or
+  1-2 ms per batch, under 0.3% of a step. Measure the copy before adding pinning or prefetch
+  streams.
+- **On Windows, guard commit charge, and expect it to be about 3x resident.** Spawned workers
+  each re-import torch and commit about 2 GB (resident about 0.7 GB). In this run, 3 workers
+  meant a 19.4 GB commit charge for 6.8 GB resident, and 6 pinned workers meant 25.2 GB for
+  9.1 GB. A preflight sum of per-worker estimates came out 25-40% low (18.1 GB estimated, 25.2 GB
+  measured). Guard the commit charge, since that is what runs out (RAM plus pagefile), and set
+  its cap from the machine's RAM, not from the resident size.
+- **Once the GPU is busy, look at the kernels.** At the chosen setting (bf16) the casts
+  (`aten::copy_`/`to`) were about 19% of GPU time, ahead of ReLU (15% forward, 12% backward)
+  and the matmuls (about 10% each). That is the next lever. Compute the GPU idle share from the
+  trace's kernel intervals (their union over the active steps; 7% here). Don't sum
+  `self_device_time` over `key_averages()`: the `ProfilerStep*` annotation rows carry the whole
+  step's device time, so the sum counts it twice and gives a negative idle share.
+
 ## Budgets and the GPU
 
 - The run is held to the plan's budget. At **2×** the wall clock or the downloads, stop and
