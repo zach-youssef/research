@@ -1,5 +1,5 @@
 """Upstream JOWA (github.com/CJReinforce/JOWA at JOWA_COMMIT, GPL-3.0) loaded for inference,
-and the pieces fine-tuning it needs (the tokenizer's LPIPS loss).
+and the pieces fine-tuning it needs (the tokenizer's LPIPS loss, the task-row registry).
 
 The clone is never edited and never vendored: `check.sh` fetches it under ``runs/`` and
 `install` patches it at import time (and `build`, patch 6, while building). The patches, each with its reason (the first four come
@@ -40,6 +40,16 @@ The LPIPS loss has a similar switch (`set_lpips_dropout`): its ``lin`` layers st
 ``LPIPS().eval()`` it built back in training mode, so upstream trained the tokenizer with
 that dropout live on the feature differences.
 
+Task rows (`TaskRows`): the model's two task-embedding tables have ``max_tasks`` rows (60 in
+every released config), named by upstream's ``GAME_NAMES``, but only the 15 games of
+`PRETRAINED_GAMES` were trained (their rows' norms stand far above the untouched rest in both
+released checkpoints: tested on JOWA-40M's, checked by hand on 150M's); the other rows are
+free for new games. `TaskRows` reads the row count from the model, never a constant, and
+records which game owns which row, so a trainer can give new games rows and store the
+assignment with its checkpoints. Upstream plays and fine-tunes its four held-out games
+(`HELD_OUT_GAMES`) with a similar pretrained game's row, not their own; `TaskRows.add` makes
+that a required choice (``row="upstream"`` or ``"fresh"``).
+
 The upstream modules have generic top-level names (``models``, ``utils``, ``agent``,
 ``envs``), so `install` puts the clone first on ``sys.path`` and a process that imports this
 module can't also import other packages with those names.
@@ -50,12 +60,23 @@ from __future__ import annotations
 import subprocess
 import sys
 import types
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 from unittest import mock
 
 JOWA_COMMIT = "8cb02c5e6768a948c566a9012ac8a4fc420c6970"
 """The upstream commit the adapter is written and tested against (2024-12-02)."""
+
+PRETRAINED_GAMES = (
+    "Phoenix", "Centipede", "SpaceInvaders", "Carnival", "NameThisGame", "Assault", "Atlantis",
+    "BeamRider", "Seaquest", "TimePilot", "Berzerk", "Zaxxon", "DemonAttack", "ChopperCommand",
+    "StarGunner",
+)
+"""JOWA's 15 pretraining games (upstream ``config/train_150M.yaml``'s ``common.envs``, the
+first six live and the rest commented out; paper Sec. 5.5), whose task rows were trained."""
 
 _installed: Path | None = None
 
@@ -256,3 +277,158 @@ def set_lpips_dropout(tokenizer: Any, mode: str) -> None:
     else:
         raise ValueError(f"lpips dropout mode {mode!r}: expected 'upstream' or 'off'")
 
+
+HELD_OUT_GAMES = MappingProxyType({
+    "Robotank": "Phoenix", "YarsRevenge": "ChopperCommand", "Gravitar": "TimePilot",
+    "MsPacman": "Berzerk",
+})
+"""Upstream's held-out games and the pretrained game whose task row upstream gives each:
+``batch_tokenize_envs``'s ``map_test_env_to_similar_train_env`` (``src/action_tokenizer.py``,
+lines 294-312 at JOWA_COMMIT), which upstream's batches and fine-tuning use."""
+
+
+@dataclass(frozen=True)
+class TaskRows:
+    """Which game owns which row of a JOWA model's task-embedding tables.
+
+    ``games`` maps every game given a row to it: `from_model` starts with the pretrained
+    games at their ``GAME_NAMES`` rows, and `add` gives new games rows. Serialise it with
+    `to_json` next to a checkpoint and restore it with `from_json`, checked against the
+    model's row count.
+
+    Every registry (the constructor checks it, so `from_json` does too) puts each name in
+    upstream's ``GAME_NAMES`` at its ``GAME_NAMES`` row, except that a `HELD_OUT_GAMES` game
+    may instead share its similar game's row, as upstream's ``batch_tokenize_envs`` does; no
+    other two games share a row. Needs `install` (it reads ``GAME_NAMES`` from the clone).
+    """
+
+    num_rows: int
+    games: Mapping[str, int] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        from action_tokenizer import GAME_NAMES  # type: ignore[import-not-found]
+
+        if self.num_rows <= 0:
+            raise ValueError(f"num_rows {self.num_rows}: must be positive")
+        owners: dict[int, list[str]] = {}
+        for name, row in self.games.items():
+            if isinstance(row, bool) or not isinstance(row, int) or not 0 <= row < self.num_rows:
+                raise ValueError(f"{name}: row {row!r} isn't in 0..{self.num_rows - 1}")
+            owners.setdefault(row, []).append(name)
+        shares = {}  # held-out game -> the similar game whose row it shares
+        for name, row in self.games.items():
+            if name not in GAME_NAMES or row == GAME_NAMES.index(name):
+                continue
+            similar = HELD_OUT_GAMES.get(name)
+            if similar is None or row != GAME_NAMES.index(similar):
+                allowed = f"row {GAME_NAMES.index(name)}"
+                if similar is not None:
+                    allowed += f" or {similar}'s row {GAME_NAMES.index(similar)}"
+                raise ValueError(f"{name} is at row {row}: upstream's is {allowed}")
+            shares[name] = similar
+        for row, names in owners.items():
+            # A row's owners, besides held-out games at their similar game's row, are at most
+            # that similar game.
+            rest = [n for n in names if n not in shares]
+            if len(rest) > 1 or (rest and any(shares[n] != rest[0] for n in names if n in shares)):
+                raise ValueError(f"games share task row {row}: {sorted(names)}")
+        object.__setattr__(self, "games", MappingProxyType(dict(self.games)))
+
+    def __hash__(self) -> int:
+        return hash((self.num_rows, tuple(sorted(self.games.items()))))
+
+    @staticmethod
+    def model_rows(model: Any) -> int:
+        """The model's task-embedding row count (both tables', checked to agree)."""
+        counts = {table.num_embeddings for table in model.task_emb.embedding_tables}
+        if len(counts) != 1:
+            raise ValueError(f"the task-embedding tables disagree on their rows: {counts}")
+        return counts.pop()
+
+    @classmethod
+    def from_model(cls, model: Any) -> TaskRows:
+        """The model's rows with the pretrained games at their ``GAME_NAMES`` rows."""
+        from action_tokenizer import GAME_NAMES  # type: ignore[import-not-found]
+
+        return cls(cls.model_rows(model), {g: GAME_NAMES.index(g) for g in PRETRAINED_GAMES})
+
+    def free_rows(self) -> list[int]:
+        """The rows no game owns, ascending."""
+        taken = set(self.games.values())
+        return [row for row in range(self.num_rows) if row not in taken]
+
+    def add(self, names: Iterable[str], *, row: str) -> TaskRows:
+        """A registry with ``names`` given rows, in order.
+
+        ``row`` places upstream's `HELD_OUT_GAMES` (a required choice, since it decides which
+        embedding they train and play with): ``"upstream"`` gives each the trained row of its
+        similar pretrained game, as upstream's ``batch_tokenize_envs`` does (shared with that
+        game; the similar game, if registered, must own it), and ``"fresh"`` gives each its
+        own, untrained ``GAME_NAMES`` row. Any other name in ``GAME_NAMES`` gets its
+        ``GAME_NAMES`` row, and any other name the lowest free row (an untrained Atari row,
+        which that Atari game then can't have). Refuses a taken row, a name that already has a
+        row, and a full table (growing the tables is a model change, not the registry's).
+        """
+        from action_tokenizer import GAME_NAMES  # type: ignore[import-not-found]
+
+        if row not in ("upstream", "fresh"):
+            raise ValueError(f"row {row!r}: expected 'upstream' or 'fresh'")
+        games = dict(self.games)
+        for name in names:
+            if name in games:
+                raise ValueError(f"{name} already has task row {games[name]}")
+            owner = {r: g for g, r in games.items() if g not in HELD_OUT_GAMES}
+            if name in HELD_OUT_GAMES and row == "upstream":
+                similar = HELD_OUT_GAMES[name]
+                place = GAME_NAMES.index(similar)
+                if owner.get(place, similar) != similar:
+                    raise ValueError(
+                        f"{name}'s upstream row {place} ({similar}'s) is taken by {owner[place]}"
+                    )
+            elif name in GAME_NAMES:
+                place = GAME_NAMES.index(name)
+                # Held-out games sharing this row as their similar game's don't count, so
+                # the order of `names` doesn't matter.
+                taken_by = sorted(
+                    g for g, r in games.items() if r == place and HELD_OUT_GAMES.get(g) != name
+                )
+                if taken_by:
+                    raise ValueError(f"{name}'s upstream row {place} is taken by {', '.join(taken_by)}")
+            else:
+                free = [r for r in range(self.num_rows) if r not in games.values()]
+                if not free:
+                    raise ValueError(
+                        f"no free task row for {name}: all {self.num_rows} are taken"
+                    )
+                place = free[0]
+            games[name] = place
+        return TaskRows(self.num_rows, games)
+
+    def row(self, name: str) -> int:
+        """``name``'s row; KeyError naming the registered games if it has none."""
+        try:
+            return self.games[name]
+        except KeyError:
+            raise KeyError(f"{name} has no task row (registered: {sorted(self.games)})") from None
+
+    def check_model(self, model: Any) -> None:
+        """Raises ValueError unless the model has ``num_rows`` task rows."""
+        rows = self.model_rows(model)
+        if rows != self.num_rows:
+            raise ValueError(f"the registry has {self.num_rows} task rows, the model {rows}")
+
+    def to_json(self) -> dict[str, Any]:
+        """``{"num_rows": N, "games": {name: row}}``, the games in row order."""
+        games = sorted(self.games.items(), key=lambda item: item[1])
+        return {"num_rows": self.num_rows, "games": dict(games)}
+
+    @classmethod
+    def from_json(cls, data: Mapping[str, Any], model: Any) -> TaskRows:
+        """The registry `to_json` wrote, checked against ``model``'s row count (and, by the
+        constructor, every upstream name's row)."""
+        num_rows = data["num_rows"]
+        if isinstance(num_rows, bool) or not isinstance(num_rows, int):
+            raise ValueError(f"num_rows {num_rows!r}: expected an integer")
+        rows = cls(num_rows, dict(data["games"]))
+        rows.check_model(model)
+        return rows

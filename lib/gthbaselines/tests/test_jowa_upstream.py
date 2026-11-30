@@ -204,3 +204,154 @@ def test_lpips_dropout_off_stays_with_its_instance(tokenizer) -> None:
     assert tokenizer.lpips.training
     tokenizer.eval()
 
+
+# The task-row registry.
+
+
+@pytest.fixture(scope="module")
+def model_40m():
+    """JOWA-40M built (no weights; the registry reads only its tables' shapes)."""
+    jowa = Path(env("GTHB_JOWA_DIR"))
+    _jowa_upstream.install(jowa)
+    return _jowa_upstream.build(jowa, "JOWA_40M")[1]
+
+
+def test_pretrained_rows_are_the_trained_ones() -> None:
+    """The 15 rows whose norms stand out in JOWA-40M's task tables are PRETRAINED_GAMES."""
+    import torch
+
+    _jowa_upstream.install(Path(env("GTHB_JOWA_DIR")))
+    from action_tokenizer import GAME_NAMES
+
+    saved = torch.load(
+        jowa_weights.verified(Path(env("GTHB_JOWA_WEIGHTS")), "JOWA_40M.pt")[0],
+        map_location="cpu",
+        weights_only=True,
+    )
+    for table in (0, 1):
+        norms = saved[f"_orig_mod.module.task_emb.embedding_tables.{table}.weight"].norm(dim=1)
+        trained = {GAME_NAMES[row] for row in range(len(norms)) if norms[row] > 1.0}
+        assert trained == set(_jowa_upstream.PRETRAINED_GAMES)
+        assert float(norms[[GAME_NAMES.index(g) for g in _jowa_upstream.PRETRAINED_GAMES]].min()) > 2 * float(
+            norms[[r for r in range(len(norms)) if GAME_NAMES[r] not in trained]].max()
+        )
+
+
+def test_task_rows_from_the_model(model_40m) -> None:
+    from action_tokenizer import GAME_NAMES
+
+    rows = _jowa_upstream.TaskRows.from_model(model_40m)
+    assert rows.num_rows == model_40m.task_emb.embedding_tables[0].num_embeddings == 60
+    assert rows.row("Assault") == GAME_NAMES.index("Assault")
+    assert len(rows.free_rows()) == rows.num_rows - 15
+    with pytest.raises(KeyError, match="Zanac has no task row"):
+        rows.row("Zanac")
+
+
+def test_task_rows_add(model_40m) -> None:
+    from action_tokenizer import GAME_NAMES
+
+    rows = _jowa_upstream.TaskRows.from_model(model_40m)
+    grown = rows.add(["Zanac", "MsPacman", "Gunhed"], row="fresh")
+    assert rows.free_rows() != grown.free_rows()  # rows itself is unchanged
+    assert "Zanac" not in rows.games
+    free = rows.free_rows()
+    assert grown.row("Zanac") == free[0]
+    assert grown.row("MsPacman") == GAME_NAMES.index("MsPacman")  # fresh: its own row
+    assert grown.row("Gunhed") == free[1]
+    with pytest.raises(ValueError, match="already has task row"):
+        grown.add(["Zanac"], row="fresh")
+    with pytest.raises(ValueError, match="AirRaid's upstream row 0 is taken by Zanac"):
+        grown.add(["AirRaid"], row="upstream")
+    with pytest.raises(ValueError, match="Assault already has"):
+        rows.add(["Assault"], row="fresh")
+    with pytest.raises(ValueError, match="'upstream' or 'fresh'"):
+        rows.add(["Zanac"], row="similar")
+
+    # Upstream's placement shares the similar game's trained row, and only with that game.
+    shared = rows.add(["MsPacman"], row="upstream")
+    assert shared.row("MsPacman") == shared.row("Berzerk") == GAME_NAMES.index("Berzerk")
+    assert shared.free_rows() == rows.free_rows()
+    # ... in either order, and likewise for "fresh" after the held-out game is registered.
+    both = _jowa_upstream.TaskRows(60, {}).add(["Berzerk", "MsPacman"], row="upstream")
+    assert both.games == _jowa_upstream.TaskRows(60, {}).add(["MsPacman", "Berzerk"], row="upstream").games
+    assert both.row("MsPacman") == both.row("Berzerk")
+    late = _jowa_upstream.TaskRows(60, {"MsPacman": GAME_NAMES.index("Berzerk")})
+    assert late.add(["Berzerk"], row="fresh").row("Berzerk") == GAME_NAMES.index("Berzerk")
+    squatted = _jowa_upstream.TaskRows(60, {"Zanac": GAME_NAMES.index("Berzerk")})
+    with pytest.raises(ValueError, match=r"MsPacman's upstream row 10 \(Berzerk's\) is taken by Zanac"):
+        squatted.add(["MsPacman"], row="upstream")
+
+
+def test_task_rows_upstream_agrees_with_batch_tokenize_envs(model_40m) -> None:
+    """row="upstream" places every GAME_NAMES game where upstream's batches put it, and
+    row="fresh" differs exactly for the four held-out games."""
+    from action_tokenizer import GAME_NAMES, batch_tokenize_envs
+
+    upstream = {name: int(r) for name, r in zip(GAME_NAMES, batch_tokenize_envs(GAME_NAMES))}
+    moved = {name for name, r in upstream.items() if r != GAME_NAMES.index(name)}
+    assert moved == {"MsPacman", "Gravitar", "Robotank", "YarsRevenge"}
+    assert {g: GAME_NAMES[upstream[g]] for g in moved} == dict(_jowa_upstream.HELD_OUT_GAMES)
+
+    rows = _jowa_upstream.TaskRows.from_model(model_40m)
+    new = [g for g in GAME_NAMES if g not in rows.games]
+    assert len(GAME_NAMES) <= rows.num_rows
+    by_upstream = rows.add(new, row="upstream")
+    assert dict(by_upstream.games) == upstream
+    by_fresh = rows.add(new, row="fresh")
+    assert {g for g in GAME_NAMES if by_fresh.row(g) != upstream[g]} == moved
+    assert all(by_fresh.row(g) == GAME_NAMES.index(g) for g in GAME_NAMES)
+
+
+def test_task_rows_full_and_invalid(model_40m) -> None:
+    from action_tokenizer import GAME_NAMES
+
+    rows = _jowa_upstream.TaskRows(2, {"A": 0})
+    full = rows.add(["B"], row="fresh")
+    assert full.free_rows() == []
+    with pytest.raises(ValueError, match="no free task row for C: all 2 are taken"):
+        full.add(["C"], row="fresh")
+    with pytest.raises(ValueError, match="share task row 1"):
+        _jowa_upstream.TaskRows(3, {"A": 1, "B": 1})
+    with pytest.raises(ValueError, match="isn't in 0..2"):
+        _jowa_upstream.TaskRows(3, {"A": 3})
+    with pytest.raises(ValueError, match="isn't in 0..2"):
+        _jowa_upstream.TaskRows(3, {"A": True})
+    with pytest.raises(ValueError, match="must be positive"):
+        _jowa_upstream.TaskRows(0)
+
+    # Upstream names sit at their GAME_NAMES rows, held-out games also at their similar's.
+    berzerk, phoenix = GAME_NAMES.index("Berzerk"), GAME_NAMES.index("Phoenix")
+    with pytest.raises(ValueError, match="Assault is at row 0: upstream's is row 3"):
+        _jowa_upstream.TaskRows(60, {"Assault": 0})
+    with pytest.raises(ValueError, match="MsPacman is at row 37: upstream's is row 35 or Berzerk's row 10"):
+        _jowa_upstream.TaskRows(60, {"MsPacman": phoenix})
+    assert _jowa_upstream.TaskRows(60, {"MsPacman": berzerk, "Berzerk": berzerk}).row("MsPacman") == berzerk
+    assert _jowa_upstream.TaskRows(60, {"MsPacman": berzerk}).free_rows() == [
+        r for r in range(60) if r != berzerk
+    ]
+    with pytest.raises(ValueError, match="share task row 10"):
+        _jowa_upstream.TaskRows(60, {"MsPacman": berzerk, "Zanac": berzerk})
+    with pytest.raises(ValueError, match="share task row 10"):
+        _jowa_upstream.TaskRows(60, {"MsPacman": berzerk, "Berzerk": berzerk, "Zanac": berzerk})
+
+    # Hashable and equal by content.
+    assert hash(_jowa_upstream.TaskRows(3, {"A": 1})) == hash(_jowa_upstream.TaskRows(3, {"A": 1}))
+    assert len({_jowa_upstream.TaskRows(3, {"A": 1}), _jowa_upstream.TaskRows(3, {"A": 1})}) == 1
+
+
+def test_task_rows_json_round_trip(model_40m) -> None:
+    import json
+
+    rows = _jowa_upstream.TaskRows.from_model(model_40m).add(["Zanac"], row="fresh")
+    rows = rows.add(["MsPacman"], row="upstream")
+    data = json.loads(json.dumps(rows.to_json()))
+    assert list(data["games"].values()) == sorted(data["games"].values())
+    assert _jowa_upstream.TaskRows.from_json(data, model_40m) == rows
+    with pytest.raises(ValueError, match="the registry has 61 task rows, the model 60"):
+        _jowa_upstream.TaskRows.from_json({**data, "num_rows": 61}, model_40m)
+    stale = {**data, "games": {**data["games"], "Assault": data["games"]["Zanac"] + 1}}
+    with pytest.raises(ValueError, match="Assault is at row"):
+        _jowa_upstream.TaskRows.from_json(stale, model_40m)
+    with pytest.raises(ValueError, match="expected an integer"):
+        _jowa_upstream.TaskRows.from_json({**data, "num_rows": 60.5}, model_40m)

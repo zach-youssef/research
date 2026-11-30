@@ -110,10 +110,25 @@ For the JOWA-8bit fine-tunes (they import upstream's GPL code too, so they live 
   it). The LPIPS weights stay frozen, gradients reach the reconstructions. Its `lin` layers
   have dropout (p = 0.5) that upstream's `tokenizer.train()` turns on, so
   `set_lpips_dropout(tokenizer, mode)` is a choice the trainer makes: `upstream` (follows the
-  tokenizer's mode, as upstream trained) or `off` (eval mode always, a deterministic loss; a deepcopy or pickle of the tokenizer
-  keeps `off` for itself and leaves the original alone, tested).
+  tokenizer's mode, as upstream trained) or `off` (eval mode always, a deterministic loss; a
+  deepcopy or pickle of the tokenizer keeps `off` for itself and leaves the original alone,
+  tested).
   The tests compare it on fixed frames with a functional reimplementation from the raw keys,
   with every socket refused.
+- **Task rows (`TaskRows`).** The task-embedding tables have `max_tasks` rows (60 in every
+  released config), named by upstream's `GAME_NAMES`; only the 15 `PRETRAINED_GAMES` rows
+  were trained (their norms stand out in both checkpoints: tested on JOWA-40M's).
+  `TaskRows.from_model` reads the row count from the model and places the pretrained games. `add(names, row=...)`
+  gives an Atari name its `GAME_NAMES` row and any other name the lowest free row, refusing
+  taken rows, repeats and a full table. `row` (required) places upstream's four held-out
+  games (`HELD_OUT_GAMES`): `"upstream"` shares their similar pretrained game's trained row
+  (MsPacman→Berzerk, Gravitar→TimePilot, Robotank→Phoenix, YarsRevenge→ChopperCommand), as
+  upstream's `batch_tokenize_envs` does (tested for every `GAME_NAMES` game), and `"fresh"`
+  their own untrained rows. The constructor, so `from_json` too, refuses an Atari name off
+  those rows and any other shared row. New names take the untrained Atari rows from the
+  bottom (AirRaid, Alien, Amidar, ...), so a later arm that adds those Atari games is
+  refused. `to_json`/`from_json` store the assignment with a checkpoint, checked against the
+  model's row count.
 
 ## BC-CNN (`bc_cnn.BcCnnPolicy`)
 
@@ -261,8 +276,8 @@ steps (CPU float rounding), so the clone test trains until the loss has settled 
 checks every loss logged in the second half, not just the last: at 300 steps it still spiked,
 and passed or failed by the platform's luck. `--mps` also runs the BC-CNN smoke on MPS.
 
-The JOWA tests (`tests/`) check the weights' hashes, loading upstream JOWA, the LPIPS loss
-(above), the argument refusals,
+The JOWA tests (`tests/`) check the weights' hashes, loading upstream JOWA, the LPIPS loss and
+the task-row registry (above), the argument refusals,
 and the real JOWA-40M on the CPU: the same actions as upstream's own `Agent.act` loop,
 determinism, the seeded epsilon and dropout draws, the action mask, the sliding
 context, beam search, bfloat16 autocast, and the testcore smoke through `gth evaluate`
