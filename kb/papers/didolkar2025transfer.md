@@ -114,5 +114,5 @@ benchmark plus PASCAL VOC, and Scratch-DINOSAUR and learnable-slot variants.)
 ## Experiments
 
 <!-- kb:begin experiments -->
-- none
+- [2026-11-30-object-encoder-x4c](../../experiments/2026-11-30-object-encoder-x4c/plan.md) (proposed): tests C16
 <!-- kb:end experiments -->
