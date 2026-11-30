@@ -3,12 +3,12 @@ id: 2026-11-30-jowa-8bit-tokenizer-fit
 title: JOWA's frozen VQ-VAE on harness frames - the Assault anomaly settled, 12 Atari calibration games, and NES, PCE and Genesis shooters under variants A, B-squash, B-letterbox and C (Stage 0, gate G0)
 claims: []
 assumptions: [cheng2025jointly#A1, cheng2025jointly#A5]
-status: proposed
+status: approved
 gpu: no
 budget_wall_min: 120
 budget_downloads_mb: 0
 ci_smoke: true
-approved:
+approved: zach-youssef 2026-11-30
 ---
 
 # JOWA's frozen VQ-VAE on harness frames - the Assault anomaly settled, 12 Atari calibration games, and NES, PCE and Genesis shooters under variants A, B-squash, B-letterbox and C (Stage 0, gate G0)
