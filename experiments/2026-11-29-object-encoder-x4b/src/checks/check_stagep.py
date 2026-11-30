@@ -177,10 +177,24 @@ def check_ram_skip():
 COUNTS = {"warm": 1, "timed": 2, "numeric": 4, "block": 2, "chunks": (4,), "probe": 1, "rung_timed": 1}
 
 
-def stage(ctx, out, inputs, make_trainer=None, ram_fn=None, guard=None, log=lambda m: None, rung_start=None):
+def stage(ctx, out, inputs, make_trainer=None, ram_fn=None, guard=None, log=lambda m: None, rung_start=None, vram_cap=None):
     base = ctx.model_cfg({})
     start = rung_start or (lambda tr, s: ladder_run.stage_start(ctx, tr, s))
-    return stagep.run_stage_p(base, make_trainer or ctx.make_trainer, ctx.make_loader, ctx.val_batches, "cpu", out, log, COUNTS, rung_cfgs={"R0": {}, "R1": {"K": 3, "balance_motion": True}}, guard=guard, ram_fn=ram_fn or (lambda s: 99 * MG.GB if s["workers"] else 0), inputs=inputs, rung_start=start, rung_after=lambda tr: ladder_run.rung_evals(ctx, tr))
+    return stagep.run_stage_p(base, make_trainer or ctx.make_trainer, ctx.make_loader, ctx.val_batches, "cpu", out, log, COUNTS, rung_cfgs={"R0": {}, "R1": {"K": 3, "balance_motion": True}}, guard=guard, ram_fn=ram_fn or (lambda s: 99 * MG.GB if s["workers"] else 0), inputs=inputs, rung_start=start, rung_after=lambda tr: ladder_run.rung_evals(ctx, tr), vram_cap=vram_cap)
+
+
+def check_rung_fit():
+    """R4-M1: a rung row passes only if it ran and its peak reserved VRAM is RUNG_HEADROOM
+    (1 GiB) under the run's cap; off CUDA (no cap) only the status counts."""
+    G = stagep.GB
+    ok = {"status": "ok", "peak_reserved": int(7.5 * G)}
+    assert stagep.RUNG_HEADROOM == 1.0 * G
+    assert stagep.rung_fit(ok, int(8.5 * G)) == (True, None)
+    f, d = stagep.rung_fit(dict(ok, peak_reserved=int(7.6 * G)), int(8.5 * G))
+    assert not f and d.startswith("headroom: peak reserved 7.60 GiB + 1.0 GiB > VRAM cap 8.50 GiB"), d
+    assert stagep.rung_fit(dict(ok, peak_reserved=int(9 * G)), None) == (True, None)
+    f, d = stagep.rung_fit({"status": "oom", "error": "CUDA out of memory"}, None)
+    assert not f and d == "oom (CUDA out of memory)", d
 
 
 def strip(block):
@@ -271,6 +285,17 @@ def check_run_stage_p(tmp):
             assert "rung rows failed" in str(e) and "rung-R1 oom" in str(e) and "rung-R0" not in str(e), e
         sp = json.load(open(os.path.join(out4, "stage_p.json"), encoding="utf-8"))
         assert [r["status"] for r in sp["rung_rows"]] == ["ok", "oom"], sp["rung_rows"]
+        # A rung row that ran but leaves less than RUNG_HEADROOM under the VRAM cap fails the
+        # stage the same way (CPU peaks are 0, so a cap under 1 GiB trips it); with room it passes.
+        try:
+            stage(ctx, out4, "A", guard=guard, vram_cap=int(0.5 * stagep.GB))
+            raise AssertionError("a rung row without VRAM headroom didn't stop the stage")
+        except RuntimeError as e:
+            assert "rung-R0 headroom: peak reserved 0.00 GiB + 1.0 GiB > VRAM cap 0.50 GiB" in str(e) and "rung-R1 headroom" in str(e), e
+        sp = json.load(open(os.path.join(out4, "stage_p.json"), encoding="utf-8"))
+        assert [r["fits_headroom"] for r in sp["rung_rows"]] == [False, False] and sp["rung_rule"] == {"vram_cap_bytes": int(0.5 * stagep.GB), "headroom_bytes": int(stagep.GB)}, sp
+        b5 = stage(ctx, out4, "A", guard=guard, vram_cap=int(2 * stagep.GB))
+        assert [r["fits_headroom"] for r in b5["rung_rows"]] == [True, True], b5["rung_rows"]
         # P1 failing stops the stage with its cause.
         try:
             stage(ctx, os.path.join(tmp, "sp3"), "A", counted(fail_chunk=ctx.model_cfg({})["dec_chunk"]), guard=guard)
@@ -288,6 +313,7 @@ def run():
     check_want_w8()
     check_measure_failures()
     check_ram_skip()
+    check_rung_fit()
     with tempfile.TemporaryDirectory() as tmp:
         check_run_stage_p(tmp)
     return "ok"

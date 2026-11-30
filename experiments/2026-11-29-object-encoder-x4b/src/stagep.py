@@ -38,6 +38,7 @@ import train as TR
 
 GB = 1024 ** 3
 FREE_MARGIN = 1.5 * GB  # the pick leaves 1.5 GB of the card free
+RUNG_HEADROOM = 1.0 * GB  # each rung row's peak stays this far under the run's VRAM cap
 PROBE_RESERVED_MAX = 8.5 * GB  # recompute-off settings run only if a 3-step probe stays under it
 BLOCK = 50  # numeric check: 50-step blocks
 NUM_REL = 0.02
@@ -69,6 +70,20 @@ def numeric_check(ref, cand, block=BLOCK, rel=NUM_REL, factor=SPREAD_FACTOR):
 
 def fits(row, total_bytes, margin=FREE_MARGIN):
     return row.get("status") == "ok" and row["peak_reserved"] + margin <= total_bytes
+
+
+def rung_fit(row, vram_cap, headroom=RUNG_HEADROOM):
+    """(ok, detail) for one rung row: it ran, and its peak reserved VRAM (start, steps and
+    evaluations; the peak is not reset in between) plus `headroom` is within the run's VRAM cap
+    (None off CUDA: no VRAM rule). A rung that only just fits in Stage P can still run out in
+    the ladder, whose caching allocator has carried earlier work (X4b R4-M1)."""
+    if row.get("status") != "ok":
+        return False, "%s (%s)" % (row.get("status"), row.get("error"))
+    if vram_cap is None:
+        return True, None
+    if row["peak_reserved"] + headroom > vram_cap:
+        return False, "headroom: peak reserved %.2f GiB + %.1f GiB > VRAM cap %.2f GiB" % (row["peak_reserved"] / GB, headroom / GB, vram_cap / GB)
+    return True, None
 
 
 def choose(rows, total_bytes, check, baseline, margin=FREE_MARGIN, max_replacements=MAX_REPLACEMENTS):
@@ -381,13 +396,21 @@ preflight's expected host bytes, recorded beside the measured peak private memor
         if loader is not None:
             shutdown(loader)
         del trainer, loader, it
-        gc.collect()
+        free_device(device)
         reset_peaks(device)
         if guard is not None:
             row["peak_private_bytes"], row["peak_rss_bytes"] = guard.window_peak()
     if tripped:
         row["recovered"] = guard.recover("setting %s" % name) is not None
     return row
+
+
+def free_device(device):
+    """Collect garbage and, on CUDA, return the caching allocator's free blocks, so the next
+    setting (or ladder rung) starts from what is really live."""
+    gc.collect()
+    if device == "cuda":
+        torch.cuda.empty_cache()
 
 
 def shutdown(loader):
@@ -550,7 +573,7 @@ def card_total(device):
     return torch.cuda.get_device_properties(0).total_memory if device == "cuda" else float("inf")
 
 
-def run_stage_p(base, make_trainer, make_loader, val_batches, device, out_dir, log, counts, est_fn=None, rung_cfgs=None, guard=None, ram_fn=None, inputs=None, rung_start=None, rung_after=None):
+def run_stage_p(base, make_trainer, make_loader, val_batches, device, out_dir, log, counts, est_fn=None, rung_cfgs=None, guard=None, ram_fn=None, inputs=None, rung_start=None, rung_after=None, vram_cap=None):
     """Runs P1-P8, the loader settings, the numeric check, the pick, the informational sa_detach
     and per-rung rows, the profiles and the memory snapshot. base: the R0 setting dict (workers
     3, no pinned memory). rung_cfgs: {rung name: setting overrides} for the per-rung rows.
@@ -561,8 +584,9 @@ def run_stage_p(base, make_trainer, make_loader, val_batches, device, out_dir, l
     caps, which key `rows.jsonl`. rung_start(trainer, setting) and rung_after(trainer): each
     rung row runs the rung's real start (ladder_run.stage_start) and one of each evaluation
     (ladder_run.rung_evals) around its steps, at the pick, so every path the ladder reaches has
-    run on the device first; a rung row that fails (out of VRAM included) fails the stage once
-    stage_p.json is written.
+    run on the device first; a rung row that fails (out of VRAM included), or whose peak reserved
+    VRAM isn't RUNG_HEADROOM under vram_cap (the run's cap in bytes; None off CUDA), fails the
+    stage once stage_p.json is written.
     Returns the stage_p block (also written to stage_p.json)."""
     cuda = device == "cuda"
     total = card_total(device)
@@ -753,7 +777,13 @@ def run_stage_p(base, make_trainer, make_loader, val_batches, device, out_dir, l
         rung_rows.append(r)
         f = lambda b: "-" if b is None else "%.2f GB" % (b / GB)
         log("stage P: rung %s at the pick: %s" % (rname, "start peak reserved %s, %.3f s/step, data wait %.1f%%, peak reserved %s%s" % (f(r.get("start_peak_reserved")), r["step_s"], 100 * r["data_share"], f(r["peak_reserved"]), "" if not r.get("after") else ", evals %s" % json.dumps(r["after"])) if r["status"] == "ok" else "%s (%s)" % (r["status"], r.get("error"))))
-    failed_rungs = [(r["name"], r["status"], r.get("error")) for r in rung_rows if r["status"] != "ok"]
+    failed_rungs = []
+    for r in rung_rows:
+        ok, detail = rung_fit(r, vram_cap)
+        r["fits_headroom"] = ok
+        if not ok:
+            failed_rungs.append((r["name"], detail))
+            log("stage P: %s fails the rung rule: %s" % (r["name"], detail))
 
     # Validation evaluation cost at the pick.
     vp = {"setting": setting_fields(pick)}
@@ -792,6 +822,7 @@ def run_stage_p(base, make_trainer, make_loader, val_batches, device, out_dir, l
         "pick_reason": reason,
         "loader_rows": [r["name"] for r in loader_rows],
         "rung_rows": rung_rows,
+        "rung_rule": {"vram_cap_bytes": None if vram_cap is None else int(vram_cap), "headroom_bytes": int(RUNG_HEADROOM)},
         "val_eval_s": ve.get("val_eval_s"),
         "val_eval_at_init": ve.get("val_eval_at_init"),
         "val_eval_status": ve.get("status", "ok"),
@@ -802,5 +833,5 @@ def run_stage_p(base, make_trainer, make_loader, val_batches, device, out_dir, l
     }
     dump(os.path.join(out_dir, "stage_p.json"), block)
     if failed_rungs:
-        raise RuntimeError("stage P: rung rows failed at the pick %s: %s; the ladder would fail the same way, so the stage stops (stage_p.json has the rows). Fix the cause and rerun." % (setting_fields(pick), "; ".join("%s %s (%s)" % x for x in failed_rungs)))
+        raise RuntimeError("stage P: rung rows failed at the pick %s: %s; the ladder would fail the same way, so the stage stops (stage_p.json has the rows). Fix the cause and rerun." % (setting_fields(pick), "; ".join("%s %s" % x for x in failed_rungs)))
     return block

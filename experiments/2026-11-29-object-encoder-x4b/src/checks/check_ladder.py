@@ -163,12 +163,29 @@ def check_loop_resume(tmp, device="cpu"):
             return load(*a, **k)
 
         ladder_run.torch.load = recording_load
+        # R4-M1: every rung (and a continuation) starts right after the device is freed.
+        order = []
+        free, run_rung = ladder_run.stagep.free_device, ladder_run.Ladder.run_rung
+
+        def recording_free(d):
+            order.append(("free", d))
+            return free(d)
+
+        def recording_run_rung(self, name, *a, **k):
+            order.append(("rung", name))
+            return run_rung(self, name, *a, **k)
+
+        ladder_run.stagep.free_device = recording_free
+        ladder_run.Ladder.run_rung = recording_run_rung
         lad2 = ladder_run.Ladder(ctx, rungs, ctx.model_cfg({}), rules, used + 4.0, out, stop_margin_s=0, ckpt_every_s=1e9, log_every=1000)
         t = time.time()
         try:
             state = lad2.run()
         finally:
             ladder_run.torch.load = load
+            ladder_run.stagep.free_device, ladder_run.Ladder.run_rung = free, run_rung
+        firsts = [i for i, o in enumerate(order) if o[0] == "rung" and (i == 0 or order[i - 1] != ("rung", o[1]))]
+        assert firsts and all(i > 0 and order[i - 1] == ("free", device) for i in firsts), order
         assert time.time() - t < 60
         assert seen and all(m == "cpu" for m in seen), seen
         r0 = state["records"]["R0"]

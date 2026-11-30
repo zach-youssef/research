@@ -255,6 +255,7 @@ class Ladder:
                 break
             share = rec["share_s"] if rec else ladder.share_s(self.cap_s, self.clock.used(), len(order) - i)
             self.log("%s: share %.0f s (cap used %.0f of %.0f s)" % (name, share, self.clock.used(), self.cap_s))
+            stagep.free_device(self.ctx.device)  # each rung starts from what is live, as Stage P's rung rows do
             rec = self.run_rung(name, settings[name], share)
             self.persist()
             if rec["outcome"] == ladder.PASS:
@@ -278,6 +279,7 @@ class Ladder:
                 if left > 0:
                     self.log("continuing %s for the remaining %.0f s" % (name, left))
                     rec["outcome"] = None
+                    stagep.free_device(self.ctx.device)
                     self.run_rung(name, settings[name], left + self.stop_margin_s, continuing=True)
                     rec["continuing"] = False
         st["done"] = True
