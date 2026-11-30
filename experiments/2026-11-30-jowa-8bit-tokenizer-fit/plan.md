@@ -142,12 +142,38 @@ scope study's descriptive bands per game and variant (below 0.1 compatible, 0.1-
 Every outcome holds only for this setting: the released `tokenizer.pt`, CPU float32, the
 frame sources and seeds below. `results.md` says so next to the tables.
 
+**Amendment (pre-registered before the full run; Supervisor, 2026-11-30, from code review
+round 1, finding 1).** The real smoke showed the harness's `area` resize is fast_image_resize's
+Box convolution, not OpenCV INTER_AREA (`pixel_maxdiff_seaquest_attract` = 55 at the best
+offset), so R1 as written would read the resizer, not the emulation. R1 is split by cause:
+- **R1-native** decides "the paths agree" or "the paths differ" with R1's threshold (<= 2).
+  It reads the new metric `pixel_maxdiff_<game>_attract_native`: the largest absolute
+  gray-level difference between the harness's native-size attract frames (max-pooled and
+  gray, before any resize) and upstream's native NOOP screens pooled the same way (`np.maximum`
+  of the step's last 2 gray frames), over the same 64 steps, at the offset in {-3..3} that
+  minimises it (`pixel_offset_<game>_attract_native`). R2 and R3 read R1-native wherever they
+  read R1.
+- **R1-resize** is the original 84x84 comparison, `pixel_maxdiff_<game>_attract`, unchanged.
+  It is its own named result: <= 2 → "preprocessing agrees"; otherwise "preprocess differs:
+  Box vs INTER_AREA". If it differs for any game in P, `results.md` gives a separate verdict
+  line, **"preprocessing mismatch: harness follow-up required before J8-2"**. That is not "port
+  suspect", and R3 doesn't read it.
+- `results.md` shows both comparisons per game, and the table of `recon_ratio_<game>_a`
+  against `recon_ratio_<game>_a_cv2` (cv2 INTER_AREA of the harness's native export: a
+  diagnostic, in no rule).
+
 - tolerance pixel_maxdiff_assault_attract: 1
 - tolerance pixel_maxdiff_demon_attack_attract: 1
 - tolerance pixel_maxdiff_phoenix_attract: 1
 - tolerance pixel_maxdiff_seaquest_attract: 1
 - tolerance pixel_maxdiff_space_invaders_attract: 1
 - tolerance pixel_maxdiff_star_gunner_attract: 1
+- tolerance pixel_maxdiff_assault_attract_native: 1
+- tolerance pixel_maxdiff_demon_attack_attract_native: 1
+- tolerance pixel_maxdiff_phoenix_attract_native: 1
+- tolerance pixel_maxdiff_seaquest_attract_native: 1
+- tolerance pixel_maxdiff_space_invaders_attract_native: 1
+- tolerance pixel_maxdiff_star_gunner_attract_native: 1
 - tolerance recon_ratio_assault_a: 5%
 - tolerance recon_ratio_demon_attack_a: 5%
 - tolerance recon_ratio_phoenix_a: 5%
