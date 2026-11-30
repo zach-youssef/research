@@ -61,10 +61,10 @@ def tiny(pos="table", init="learned", feat_in=False, chunk=2, k=5, sa_detach=Fal
     return m
 
 
-def batch(dtype=torch.float32):
+def batch(dtype=torch.float32, b=2):
     g = torch.Generator().manual_seed(4)
     r = lambda *s: torch.rand(*s, generator=g, dtype=dtype)
-    return {"rgb": r(2, 3, 3, 16, 24), "diff": r(2, 3, 3, 16, 24) - 0.5, "feats": r(2, 3, 24, 3), "rgb_t": r(2, 3, 24, 3), "feat_t": r(2, 24, 3), "disp_t": r(2, 2, 24, 2)}
+    return {"rgb": r(b, 3, 3, 16, 24), "diff": r(b, 3, 3, 16, 24) - 0.5, "feats": r(b, 3, 24, 3), "rgb_t": r(b, 3, 24, 3), "feat_t": r(b, 24, 3), "disp_t": r(b, 2, 24, 2)}
 
 
 def loss_of(m, x, use_checkpoint, noise=None):
@@ -134,22 +134,24 @@ def balance_reference(m, x):
 
 
 def check_balance_motion():
-    """The two-pass, recomputed motion balance (the R1 VRAM fix) gives the weight the single
-    retain_graph pass gave, for each init and input kind, and draws a sampled init's noise
-    once (both passes see the same slots; the RNG ends where one pass leaves it)."""
-    for init, feat_in, ck in itertools.product(("learned", "sampled"), (False, True), (True, False)):
+    """The micro-batched, two-pass, recomputed motion balance (the R1 VRAM fix) gives the weight
+    the single full-batch retain_graph pass gave, for each init and input kind and 1, 2 or 4
+    parts, and draws a sampled init's noise once for the whole batch (every pass sees the same
+    slots; the RNG ends where one pass leaves it)."""
+    assert [TR.balance_parts(b) for b in (16, 8, 6, 5, 2, 1)] == [4, 4, 3, 1, 2, 1]
+    for init, feat_in, ck, parts in itertools.product(("learned", "sampled"), (False, True), (True, False), (1, 2, 4)):
         m = tiny(init=init, feat_in=feat_in, chunk=2).double()
-        b = batch(torch.float64)
+        b = batch(torch.float64, b=8)
         x = dict(b, feats_in=b["feats"] if feat_in else None)
         torch.manual_seed(11)
         ref = balance_reference(m, x)
         after_ref = torch.rand(3)
         torch.manual_seed(11)
-        got = TR.balance_motion(m, x, use_checkpoint=ck)
+        got = TR.balance_motion(m, x, use_checkpoint=ck, parts=parts)
         after_got = torch.rand(3)
         for a, g in zip(ref, got):
-            assert abs(a - g) <= 1e-9 * max(1.0, abs(a)), (init, feat_in, ck, ref, got)
-        assert torch.equal(after_ref, after_got), (init, feat_in, ck)
+            assert abs(a - g) <= 1e-9 * max(1.0, abs(a)), (init, feat_in, ck, parts, ref, got)
+        assert torch.equal(after_ref, after_got), (init, feat_in, ck, parts)
         assert all(p.grad is None for p in m.parameters()), "balance_motion must not leave .grad"
 
 

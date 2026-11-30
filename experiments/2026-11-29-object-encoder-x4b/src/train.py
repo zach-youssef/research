@@ -133,28 +133,44 @@ def set_rng_state(st):
         torch.cuda.set_rng_state_all([t.cpu() for t in st["cuda"]])
 
 
-def balance_motion(model, x, w_pix=0.1, use_checkpoint=True):
+def balance_parts(b, want=4):
+    """The number of equal micro-batches the motion balance splits a batch of b into: the
+    largest divisor of b that is at most `want`."""
+    return max(d for d in range(1, min(b, want) + 1) if b % d == 0)
+
+
+def balance_motion(model, x, w_pix=0.1, use_checkpoint=True, parts=4):
     """D5 a: the motion weight that makes its gradient norm on slot attention equal the feature
     term's, at init, on one fixed batch (fp32). Returns (weight, |g_feat|, |g_motion|).
-    Two forward passes, each freed by its own backward, with the decoder recomputed
-    (use_checkpoint): the single no-recompute pass with retain_graph that this replaced needs
-    more VRAM than the 3080 has (X4b phase 2 at 1e82b99 crashed at R1's start). A sampled init
-    draws its noise once, so both passes see the same slots (and the RNG advances as one pass
-    would advance it)."""
+    The batch is split into equal micro-batches (balance_parts) and each term's gradient is
+    averaged over them: every loss term is a mean over equal-size parts of the batch, so this is
+    the full batch's gradient up to rounding. Per part, two forward passes with the decoder
+    recomputed (use_checkpoint), each freed by its own backward. The single no-recompute pass
+    with retain_graph that this replaced needed more VRAM than the 3080 has (X4b phase 2 at
+    1e82b99 crashed at R1's start), and a full-batch fp32 pass at dec_chunk 32 still reserved
+    8.74 GiB, over the 8.50 GiB cap (86aff81 probe). A sampled init draws its noise once for the
+    whole batch, so every pass sees the same slots (and the RNG advances as one pass would)."""
     params = [p for p in model.sa.parameters()]
+    b = x["rgb"].shape[0]
+    n = balance_parts(b, parts)
+    m = b // n
     noise = None
     if model.init_kind != "learned":
-        noise = torch.randn(x["rgb"].shape[0], model.n_slots, model.mu.shape[0], device=model.mu.device, dtype=model.mu.dtype)
-
-    def grad_norm(which):
-        out = model(x["rgb"], x["diff"], use_checkpoint=use_checkpoint, feats_in=x["feats_in"], init_noise=noise)
-        l_feat, l_mot, _ = loss_terms(out, x["rgb_t"], x["feat_t"], x["disp_t"])
-        g = torch.autograd.grad(l_feat if which == "feat" else l_mot, params)
-        del out, l_feat, l_mot
-        return float(torch.sqrt(sum(t.pow(2).sum() for t in g)))
-
-    nf = grad_norm("feat")
-    nm = grad_norm("motion")
+        noise = torch.randn(b, model.n_slots, model.mu.shape[0], device=model.mu.device, dtype=model.mu.dtype)
+    sums = {"feat": [torch.zeros_like(p) for p in params], "motion": [torch.zeros_like(p) for p in params]}
+    part = lambda v, i: None if v is None else v[i * m : (i + 1) * m]
+    for i in range(n):
+        xi = {k: part(v, i) for k, v in x.items()}
+        for which in ("feat", "motion"):
+            out = model(xi["rgb"], xi["diff"], use_checkpoint=use_checkpoint, feats_in=xi["feats_in"], init_noise=part(noise, i))
+            l_feat, l_mot, _ = loss_terms(out, xi["rgb_t"], xi["feat_t"], xi["disp_t"])
+            g = torch.autograd.grad(l_feat if which == "feat" else l_mot, params)
+            del out, l_feat, l_mot
+            for acc, t in zip(sums[which], g):
+                acc.add_(t, alpha=1.0 / n)
+            del g
+    nf = float(torch.sqrt(sum(t.pow(2).sum() for t in sums["feat"])))
+    nm = float(torch.sqrt(sum(t.pow(2).sum() for t in sums["motion"])))
     return nf / nm, nf, nm
 
 
