@@ -16,6 +16,8 @@ Read the docs for the area you touch:
   experiment. Layout, `plan.md`, `results.json` (and its `eval` block), comparisons with
   published numbers, reproducibility, running on TheaterPC (Windows, CUDA), budgets, the GPU
   slot.
+- [docs/data-sources.md](docs/data-sources.md): before downloading or using third-party data
+  (replays, videos, datasets). Each source's licence and terms, and its verdict.
 - [lib/gthbaselines/README.md](lib/gthbaselines/README.md): before changing the baseline
   policies for the harness's evaluation runner (GPL adapters such as JOWA), their pinned venv or
   `check.sh`, the check every commit touching them runs.
