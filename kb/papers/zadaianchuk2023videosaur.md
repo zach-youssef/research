@@ -114,5 +114,5 @@ flow signal and degrade under camera motion (Sec. 3.2, p. 5).
 ## Experiments
 
 <!-- kb:begin experiments -->
-- [2026-11-30-object-encoder-x4c](../../experiments/2026-11-30-object-encoder-x4c/plan.md) (proposed): tests C12
+- [2026-11-30-object-encoder-x4c](../../experiments/2026-11-30-object-encoder-x4c/plan.md) (approved): tests C12
 <!-- kb:end experiments -->

@@ -3,12 +3,12 @@ id: 2026-11-30-object-encoder-x4c
 title: X4c - score X4b's separated slots (R3 recipe) on the confirmation frames, then at most one pre-committed remedy round
 claims: [locatello2020slot#C10, seitzer2023bridging#C1, didolkar2025transfer#C16, jia2023improving#C12, zadaianchuk2023videosaur#C12]
 assumptions: [locatello2020slot#A1, locatello2020slot#A2, locatello2020slot#A4, seitzer2023bridging#A1, seitzer2023bridging#A2, seitzer2023bridging#A4, seitzer2023bridging#A5, didolkar2025transfer#A1, didolkar2025transfer#A2, didolkar2025transfer#A5, didolkar2025transfer#A7, jia2023improving#A1, jia2023improving#A2, jia2023improving#A3, zadaianchuk2023videosaur#A1, zadaianchuk2023videosaur#A2, zadaianchuk2023videosaur#A4]
-status: proposed
+status: approved
 gpu: yes
 budget_wall_min: 885
 budget_downloads_mb: 0
 ci_smoke: true
-approved:
+approved: Zoey 2026-11-30
 ---
 
 # X4c - score X4b's separated slots (R3 recipe) on the confirmation frames, then at most one pre-committed remedy round
