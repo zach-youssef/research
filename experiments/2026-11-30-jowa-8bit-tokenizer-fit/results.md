@@ -20,7 +20,7 @@ games and the shooters, which are poorly reconstructed either way, the ratio is 
 Per the plan's amendment (17ef6bf), R1 is reported split by cause: R1-native compares the
 frames at native size before any resize, and R1-resize is the original 84x84 comparison. The
 user's sign-off on that split is pending, so both readings are given below, and the headline
-verdict that depends on R1 is left to the Supervisor.
+verdict that depends on R1 is left to the user (J8-R1 sign-off).
 
 ## Verdicts
 
@@ -34,6 +34,8 @@ the frames table.
   agree" (<= 2) for Seaquest and Space Invaders only; **the paths differ** for Assault, Demon
   Attack, Phoenix and Star Gunner, all at offset 0. So the gap isn't the resizer alone for
   those four: the two paths' no-input native frames themselves differ.
+  The six held-out Atari games (not part of R1) give alien 16, gravitar 21, ms_pacman 37,
+  yars_revenge 18, pong 0, robotank 0, so 8 of 12 Atari games differ at native size.
 - R1-resize: "preprocess differs: Box vs INTER_AREA" for all 6 games, so the separate verdict
   line is **"preprocessing mismatch: harness follow-up required before J8-2"**.
 
@@ -186,7 +188,9 @@ A is the harness's 84x84 export (Box convolution); a_cv2 is cv2 INTER_AREA of th
 
 Peak RSS (process tree, sampled every 2 s): 3.62 GiB
 
-All 223 metrics, with n and CIs, are in [results.json](results.json).
+All 223 metrics, with n and CIs, are in [results.json](results.json). The ratios exclude flat
+frames, so `n` in results.json can be below the N of 256 here (gunhed 238, gradius 252, and fewer
+than 256 for thunder_force_iii); the CIs are over those `n` frames.
 
 ## Checks
 
@@ -310,15 +314,23 @@ are from plan.md's success criteria, unchanged:
 - tolerance platform_ratio_genesis: 5%
 
 A rerun reproduces when every rule's outcome is unchanged (R1-native, R1-resize, R2, R3, R4,
-and the original-R1 reading) and each toleranced metric is within its tolerance.
+and the original-R1 reading) and each toleranced metric is within its tolerance. The
+original-R1 reading isn't computed by committed code: derive it by applying plan.md's R1-R3
+text (lines 108-124) to the toleranced `pixel_maxdiff_<game>_attract`, `recon_ratio_<game>_a`
+and `recon_ratio_<game>_upstream` values in results.json. Every input is 53+ gray levels
+from its threshold, so no rerun within the tolerances can flip it.
 
 ## Notes
 
 - **Harness follow-up (not changed here):** make `area` match cv2 INTER_AREA, or add an
   `inter_area` filter (`crates/gth-frame/src/pipeline.rs:132`, `python/gtharness/shards.py:89`),
   before J8-2 trains on harness frames.
-- **R1-native differs for 4 of 6 pretraining games at offset 0.** Seaquest and Space Invaders
-  match exactly, so the pipeline and the phase are right in general. Worth a diagnosis next:
-  colour palette or gray conversion, the reset or NOOP start, or flicker handling in those games.
+- **R1-native differs for 8 of 12 Atari games, all at offset 0.** Pretraining: assault 25,
+  demon_attack 37, phoenix 9, star_gunner 22. Held-out: alien 16, gravitar 21, ms_pacman 37,
+  yars_revenge 18. It matches exactly (0) for seaquest, space_invaders, pong and robotank, so
+  the pipeline and the phase can be right, but 4 of 12 matching doesn't show that they are right
+  in general. This matters for J8-2, which trains on held-out-style frames. Worth a diagnosis
+  next: colour palette or gray conversion, the reset or NOOP start, or flicker handling in
+  those games.
 - **The tokenizer is blind on every held-out Atari game and every shooter** (> 1 at best),
   well beyond the pretraining games. That points to S2 for every platform tested.
