@@ -19,8 +19,10 @@ games and the shooters, which are poorly reconstructed either way, the ratio is 
 
 Per the plan's amendment (17ef6bf), R1 is reported split by cause: R1-native compares the
 frames at native size before any resize, and R1-resize is the original 84x84 comparison. The
-user's sign-off on that split is pending, so both readings are given below, and the headline
-verdict that depends on R1 is left to the user (J8-R1 sign-off).
+user approved that split on 2026-12-01 (J8-R1 a): R1-native decides. Headline verdict: **port
+suspect, stop and fix** (R1-native: 4 of 6 games differ; R2: Assault fails). R1-resize keeps
+its separate line, "preprocessing mismatch: harness follow-up required before J8-2". The
+original 84x84 reading is kept below for reference.
 
 ## Verdicts
 
@@ -50,7 +52,7 @@ the frames table.
 | space_invaders | 65 | the paths differ | passes |
 | star_gunner | 116 | the paths differ | passes |
 
-**R3 as originally approved: port suspect, stop and fix**
+**R3 as originally approved (reference only; superseded by the approved split): port suspect, stop and fix**
 
 **R2** (from the port-check table): Assault **fails, port suspect** (`recon_ratio_assault_a`
 1.2587 >= 0.1; its upstream ratio 1.2176 also fails, but
@@ -59,7 +61,8 @@ both R1 readings.
 
 **R3: port suspect, stop and fix, under both readings.** As amended: R1-native differs for 4
 games and Assault is "fails, port suspect". As originally approved: R1 differs for all 6. The
-reasons differ between the readings, and the user's sign-off decides which is on record.
+reasons differ between the readings; the approved split (2026-12-01) makes the R1-native
+reading the one on record.
 
 **R4** (computed whatever R3 says; it counts towards G0 only under "port confirmed"): NES
 `platform_ratio_nes` 1.3991, PCE `platform_ratio_pce` 2.3732, and Genesis
@@ -90,7 +93,7 @@ so they understate the uncertainty.
 | space_invaders | 0.0452 [0.0437, 0.0467] | 0.0207 [0.0192, 0.0222] | 0 (+0) | the paths agree | 65 (+0) | preprocess differs: Box vs INTER_AREA | passes |
 | star_gunner | 0.0239 [0.0229, 0.0249] | 0.0117 [0.0109, 0.0125] | 22 (+0) | the paths differ | 116 (+0) | preprocess differs: Box vs INTER_AREA | passes |
 
-**R3 (reads R1-native): port suspect, stop and fix**
+**R3 (reads R1-native; headline verdict, user-approved 2026-12-01): port suspect, stop and fix**
 
 **Preprocessing (R1-resize): preprocessing mismatch: harness follow-up required before J8-2**
 
@@ -209,7 +212,7 @@ than 256 for thunder_force_iii); the CIs are over those `n` frames.
 
 ## Deviations from the plan
 
-- **R1 split 17ef6bf: Supervisor decision 2026-11-30, user sign-off pending.** R1-native and
+- **R1 split 17ef6bf: Supervisor decision 2026-11-30, user approved 2026-12-01 (J8-R1 a).** R1-native and
   R1-resize, pre-registered before the full run (code review round 1, finding 1). Both readings
   are reported above.
 - **Variant B through the harness's resize, and the resize guard redefined** (Supervisor
