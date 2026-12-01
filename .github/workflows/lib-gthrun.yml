@@ -1,0 +1,41 @@
+# Runs lib/gthrun's tests (lib/gthrun/check.sh) when a push or pull request changes the library
+# or this workflow. check.sh builds the pinned venv and the harness reader at its pinned commit
+# (Rust, through maturin) under runs/gthrun, which is cached between runs.
+name: lib-gthrun
+
+on:
+  push:
+    paths:
+      - "lib/gthrun/**"
+      - ".github/workflows/lib-gthrun.yml"
+  pull_request:
+    paths:
+      - "lib/gthrun/**"
+      - ".github/workflows/lib-gthrun.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lib-gthrun-${{ github.event_name }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  test:
+    # macOS arm64: requirements.txt is resolved for aarch64-apple-darwin, the machine the library
+    # is developed on; check.sh refuses other hosts.
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache key
+        id: key
+        run: |
+          harness="$(sed -n 's/^HARNESS_COMMIT=\([0-9a-f]*\).*/\1/p' lib/gthrun/check.sh)"
+          echo "key=gthrun-${{ runner.os }}-${{ runner.arch }}-$harness-${{ hashFiles('lib/gthrun/requirements.txt', 'lib/gthrun/check.sh') }}" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: runs/gthrun
+          key: ${{ steps.key.outputs.key }}
+      - name: Tests
+        run: lib/gthrun/check.sh
