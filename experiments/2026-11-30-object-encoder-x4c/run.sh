@@ -1,29 +1,30 @@
 #!/usr/bin/env bash
-# X4b: Stage B (Mac CPU), then on TheaterPC the feature-cache rebuild, B3, the checks and the
-# oracle on real frames, Stage P, and the gated ladder (Stage L).
-# Usage:
-#   run.sh --smoke        synthetic frames, CPU, no downloads besides the venv; writes only
-#                         runs/<id>/smoke/. plan.md has ci_smoke: true, but the repo's CI doesn't run
-#                         experiment smokes yet (docs/experiments.md promises it), so run it by hand.
-#   run.sh --stage-b      Stage B's B1 and B2 on the CPU (about 40 min); writes runs/<id>/stage_b.json,
-#                         bound to this commit's inputs. Must pass before any GPU step.
-#   run.sh [--stop-after stage_p] [--keep-cache]
-#                         the full run on CUDA. --stop-after stage_p ends after Stage P (phase 1, the
-#                         user's approval: the 12 h ladder starts only on the supervisor's go).
-#                         Without it, Stage L runs, resuming from its latest checkpoint.
-# Environment (full run):
-#   X4B_SHARDS    directory of X4a's four masked shards (read-only, outside the clone), checked
-#                 against src/data/shards.sha256; otherwise re-exported as X4a did (X4a's run.sh).
-#   X4B_STAGE_B   the stage_b.json of a passing Stage B at this commit's inputs (default
-#                 runs/<id>/stage_b.json).
-#   X4B_DINOV2    a directory with zip/dinov2.zip and torch/hub/checkpoints/<weights> (X4a's
-#                 runs/<X4a id>/dinov2), each sha256-checked; otherwise downloaded into runs/<id>/.
+# X4c stage 1 (plan.md): on TheaterPC, three phases, each its own (detached) invocation:
+#   run.sh --phase prep    the checks, the device checks on the GPU, the PCA fit and the feature and
+#                          displacement caches (kept), the oracle and B3; writes runs/<id>/prep.json.
+#   run.sh --phase train   X4b's rung R3 under its 90 min cap, never resumed mid-rung: an interrupted
+#                          attempt is set aside and the rung restarts from step 0 (at most twice).
+#   run.sh --phase score   R3, per-frame K-Means and X4b's checkpoints on the 500 confirmation
+#                          frames; writes results.json and results.md next to plan.md.
+#   (--phase all, the default, runs the three in one process.)
+#   run.sh --smoke         the same three phases on synthetic frames, CPU, no downloads besides the
+#                          venv, with a simulated interruption; writes only runs/<id>/smoke/.
+#                          plan.md has ci_smoke: true; the repo's CI doesn't run experiment smokes
+#                          yet (docs/experiments.md), so run it by hand.
+# Environment (full run; nothing is downloaded, the plan budgets 0 MB):
+#   X4C_SHARDS     directory of X4a's four masked shards (read only), checked against
+#                  src/data/shards.sha256.
+#   X4C_DINOV2     X4a's runs/<X4a id>/dinov2: zip/dinov2.zip and torch/hub/checkpoints/<weights>,
+#                  each sha256-checked; the code is unpacked into runs/<id>/.
+#   X4C_X4B_LADDER (optional) X4b's ladder dir with ckpt_R3.pt and ckpt_R2.pt (sha256-pinned in
+#                  src/main.py; scored for information, skipped when missing).
+#   X4C_X4B_RUN    (optional) X4b's runs/<id> dir, for comparing its cache/pca.npz with the refit.
 #   UV, PYTHON_BASE, UV_CACHE_DIR as X4a's run.sh.
 #   --ram-cap-gb / --vram-frac override the memory caps (src/memguard.py).
 # Works under macOS bash 3.2 and Git Bash on Windows.
 set -euo pipefail
 
-EXP_ID=2026-11-29-object-encoder-x4b
+EXP_ID=2026-11-30-object-encoder-x4c
 UV_VERSION=0.13.10
 HERE="$(cd "$(dirname "$0")" && pwd -P)"
 REPO="$(cd "$HERE/../.." && pwd -P)"
@@ -41,11 +42,16 @@ reqs_hash() { git hash-object "$1" | cut -c1-12; }
 sha256() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi; }
 sha_ok() { [ -f "$1" ] && [ "$(sha256 "$1")" = "$2" ]; }
 
-MODE=full
-case "${1:-}" in
-  --smoke) MODE=smoke ;;
-  --stage-b) MODE=stage_b ;;
-esac
+MODE=all
+prev=
+for a in "$@"; do
+  case "$a" in
+    --smoke) MODE=smoke ;;
+    --stage-b|--stop-after) echo "run.sh: $a is X4b's; X4c has --phase prep|train|score|all" >&2; exit 2 ;;
+  esac
+  if [ "$prev" = --phase ] && [ "$MODE" != smoke ]; then MODE="$a"; fi
+  prev="$a"
+done
 
 # 1. uv.
 if [ -n "${UV:-}" ]; then
@@ -81,49 +87,35 @@ export HYPOTHESIS_STORAGE_DIRECTORY="$(native "$RUNS/.hypothesis")"
 export X4_RUNS="$(native "$RUNS")"
 export X4_PIP_FREEZE="$(native "$RUNS/pip-freeze.txt")"
 
-if [ "$MODE" = full ]; then
-  # DINOv2 hub code at the pinned commit and the weights, each checked against its sha256: from
-  # X4B_DINOV2 (read only) when it holds them, else downloaded. The code is unpacked into runs/.
-  SRCD="${X4B_DINOV2:-$RUNS/dinov2}"
-  DZ="$SRCD/zip/dinov2.zip"
-  if ! sha_ok "$DZ" "$DINOV2_ZIP_SHA256"; then
-    DZ="$RUNS/dinov2/zip/dinov2.zip"
-    if ! sha_ok "$DZ" "$DINOV2_ZIP_SHA256"; then
-      mkdir -p "$RUNS/dinov2/zip"
-      curl -sSL -o "$DZ" "https://github.com/facebookresearch/dinov2/archive/$DINOV2_COMMIT.zip"
-      sha_ok "$DZ" "$DINOV2_ZIP_SHA256" || { echo "dinov2 code zip: sha256 mismatch" >&2; exit 1; }
-    fi
-  fi
+if [ "$MODE" != smoke ]; then
+  # DINOv2 hub code at the pinned commit and the weights from X4C_DINOV2, each checked against its
+  # sha256. No download fallback: the approved budget is 0 MB.
+  : "${X4C_DINOV2:?set X4C_DINOV2 to the X4a runs/<X4a id>/dinov2 directory}"
+  DZ="$X4C_DINOV2/zip/dinov2.zip"
+  sha_ok "$DZ" "$DINOV2_ZIP_SHA256" || { echo "dinov2 code zip: $DZ missing or sha256 mismatch" >&2; exit 1; }
   if [ ! -d "$RUNS/dinov2/code/dinov2-$DINOV2_COMMIT" ]; then
     "$PY" -I -B -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$(native "$DZ")" "$(native "$RUNS/dinov2/code")"
   fi
   export DINOV2_CODE="$(native "$RUNS/dinov2/code/dinov2-$DINOV2_COMMIT")"
-  TH="$SRCD/torch"
-  if ! sha_ok "$TH/hub/checkpoints/$DINOV2_WEIGHTS" "$DINOV2_WEIGHTS_SHA256"; then
-    TH="$RUNS/dinov2/torch"
-    W="$TH/hub/checkpoints/$DINOV2_WEIGHTS"
-    if ! sha_ok "$W" "$DINOV2_WEIGHTS_SHA256"; then
-      mkdir -p "$(dirname "$W")"
-      curl -sSL -o "$W" "https://dl.fbaipublicfiles.com/dinov2/dinov2_vits14/$DINOV2_WEIGHTS"
-      sha_ok "$W" "$DINOV2_WEIGHTS_SHA256" || { echo "dinov2 weights: sha256 mismatch" >&2; exit 1; }
-    fi
-  fi
+  TH="$X4C_DINOV2/torch"
+  sha_ok "$TH/hub/checkpoints/$DINOV2_WEIGHTS" "$DINOV2_WEIGHTS_SHA256" || { echo "dinov2 weights: missing or sha256 mismatch under $TH" >&2; exit 1; }
   export TORCH_HOME="$(native "$TH")"
 
   # X4a's four masked shards, checked file by file against the committed manifest (hashes only).
-  : "${X4B_SHARDS:?set X4B_SHARDS to X4a's masked shards directory (or re-export them with X4a's run.sh)}"
+  : "${X4C_SHARDS:?set X4C_SHARDS to the X4a masked shards directory}"
   MAN="$HERE/src/data/shards.sha256"
   n=0
   while read -r h f; do
     [ -n "$h" ] || continue
-    sha_ok "$X4B_SHARDS/$f" "$h" || { echo "shard manifest: $f missing or sha256 mismatch in $X4B_SHARDS" >&2; exit 1; }
+    sha_ok "$X4C_SHARDS/$f" "$h" || { echo "shard manifest: $f missing or sha256 mismatch in $X4C_SHARDS" >&2; exit 1; }
     n=$((n + 1))
   done < "$MAN"
-  [ "$(ls "$X4B_SHARDS"/*.npz | wc -l | tr -d ' ')" = "$n" ] || { echo "shard manifest: $X4B_SHARDS holds files the manifest doesn't list" >&2; exit 1; }
+  [ "$(ls "$X4C_SHARDS"/*.npz | wc -l | tr -d ' ')" = "$n" ] || { echo "shard manifest: $X4C_SHARDS holds files the manifest doesn't list" >&2; exit 1; }
   echo "shard manifest: $n files match"
-  export X4_SHARD_DIR="$(native "$X4B_SHARDS")"
+  export X4_SHARD_DIR="$(native "$X4C_SHARDS")"
   export X4_SHARDS_MANIFEST_SHA256="$(sha256 "$MAN")"
-  export X4_STAGE_B="$(native "${X4B_STAGE_B:-$RUNS/stage_b.json}")"
+  if [ -n "${X4C_X4B_LADDER:-}" ]; then export X4C_X4B_LADDER="$(native "$X4C_X4B_LADDER")"; fi
+  if [ -n "${X4C_X4B_RUN:-}" ]; then export X4C_X4B_RUN="$(native "$X4C_X4B_RUN")"; fi
 fi
 
 # 3. Run. -I keeps the cwd, user site and PYTHON* variables out; -B writes no bytecode into src/;

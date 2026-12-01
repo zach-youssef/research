@@ -1,17 +1,24 @@
-"""Entry point behind run.sh (plan.md, scope D1 a: Stage B, Stage P and the ladder).
+"""Entry point behind run.sh: X4c stage 1 (plan.md, Method, "Stage 1").
 
-Modes:
-- `--smoke`: synthetic frames and owner planes, a tiny random conv net for DINOv2, CPU; the
-  checks, the oracle, Stage P (CUDA-only settings skipped), the ladder scaled down over every
-  rung, results under runs/<id>/smoke/.
-- `--stage-b`: Stage B (B1, B2) on the CPU, writing runs/<id>/stage_b.json (stageb.py).
-- full (CUDA): the Stage B gate; the checks; scroll shifts; the splits (training, validation
-  with its coverage check, G1, confirmation); the oracle on the evaluation frames; the PCA fit;
-  the feature cache of every clip frame (kept across runs with a done-marker); B3; Stage P;
-  then, unless `--stop-after stage_p`, Stage L and results.json / results.md. Phase 1 (stopped
-  after Stage P) writes runs/<id>/phase1.json, not results.
+Phases (`--phase`, default `all`; on TheaterPC each phase is its own detached invocation, plan.md
+"How it runs on TheaterPC"):
+- `prep`: the checks (X4b's and check_x4c), the device checks on the run's device, scroll
+  shifts, the splits, the oracle on the confirmation frames, the PCA fit and the feature and
+  displacement caches (kept, with done-markers), B3 and the displacement-cache check; writes
+  runs/<id>/prep.json.
+- `train`: X4b's rung R3 under one 90 min cap with X4b's Stage P pick and Stage L rules, the
+  G1 check logged only. Never resumed mid-rung: a ladder dir left by an interrupted attempt is
+  renamed `ladder.attempt<k>` and the rung restarts from step 0, at most twice (MAX_RESTARTS);
+  writes runs/<id>/train_done.json.
+- `score`: R3, the per-frame K-Means baseline and X4b's two pinned checkpoints on the 500
+  confirmation frames; the breakdown table, the paired gains, the remedy trigger, Gate S1, the
+  verdicts, the overlays (runs/<id>/overlays/, never committed); results.json and results.md.
 
-Memory guard, exit codes and the preflight are X4a's (memguard.py) with X4b's stage names.
+`--smoke`: the same three phases on synthetic frames and owner planes with a tiny random conv
+net for DINOv2, on the CPU, with a simulated interruption of the first training attempt and a
+stand-in for X4b's checkpoints; writes only runs/<id>/smoke/.
+
+Memory guard, exit codes and the preflight are X4a's (memguard.py).
 """
 
 import argparse
@@ -41,57 +48,75 @@ import memguard as MG  # noqa: E402
 import motion  # noqa: E402
 import oracle  # noqa: E402
 import recog  # noqa: E402
+import score as SC  # noqa: E402
 import shard_io  # noqa: E402
-import stageb  # noqa: E402
 import stagep  # noqa: E402
+import stats  # noqa: E402
 import train as TR  # noqa: E402
 from featcache import FeatureCache, FeatureCacheWriter, NonFiniteFeatures  # noqa: E402
-from checks import check_bootstrap, check_ladder, check_memguard, check_metrics, check_model, check_motion, check_oracle, check_shard_io, check_stagep  # noqa: E402
+from checks import check_bootstrap, check_ladder, check_memguard, check_metrics, check_model, check_motion, check_oracle, check_shard_io, check_stagep, check_x4c  # noqa: E402
 
-CLAIMS = ["locatello2020slot#C10", "seitzer2023bridging#C4", "seitzer2023bridging#C9", "delfosse2023continuity#C2", "cheng2022masked#C12", "fan2024adaptive#C6", "fan2024adaptive#C11", "fan2024adaptive#C15"]
+CLAIMS = ["locatello2020slot#C10", "seitzer2023bridging#C1", "didolkar2025transfer#C16", "jia2023improving#C12", "zadaianchuk2023videosaur#C12"]
+STAGE2_CLAIMS = CLAIMS[2:]
 SEED = 0
 ORACLE_MIN = 0.9
 B3_STD_MIN = 1e-3
+MAX_RESTARTS = 2  # plan.md, Stage 1 step 3
+G1_LOG_ONLY = 2.0  # ladder.Rules.g1_min above any recall: the G1 check is logged and never confirms
+
+# X4b's surviving checkpoints (plan.md, "What survives on TheaterPC"): informational scoring only.
+X4B_CKPTS = {
+    "R3": {"bytes": 5421580, "sha256": "46a9350ee1fd55a08d0ef6d736ed86c30c95836f600cafa457138fc480e163d0"},
+    "R2": {"bytes": 5569420, "sha256": "fde362ce64f161db83a7879b1d9f5bb6546ebf82dc1ff2c137ded60c2e768be9"},
+}
 
 FULL = {
     "n_train": 3000,  # clip ends per recording (X4a's 12,000 training clips)
     "n_eval": 500,  # X4a's evaluation clips per recording
-    "n_confirm": 125,  # of those, evenly spaced: the confirming G1 evaluation
+    "n_confirm": 125,  # of those, evenly spaced: the 500 confirmation frames
     "n_val": 16,  # validation clips per recording (loss and collapse metrics)
     "n_g1": 50,  # validation G1 frames per recording
     "n_probe": 250,  # PCA-fit frames per recording, evenly from the training clip ends
     "probe_patches": 64,
     "pca_dim": 64,
-    "K": 128,
-    "K_r3": 32,
+    "K": 32,  # R3
+    "K_r2": 128,  # X4b's R2 checkpoint
     "dec_hidden": 64,
-    "dec_chunk": 16,
+    "dec_chunk": 32,  # X4b's Stage P pick for R3
     "batch": 16,
     "group": 4,
     "lr": 4e-4,
     "workers": 3,
+    "precision": "bf16",
     "eval_batch": 8,
     "feat_batch": 8,
-    "disp_batch": 32,  # frame pairs per block-match batch when building the displacement cache
-    "disp_check_batches": 8,  # training batches compared with on-the-fly block matching
+    "disp_batch": 32,
+    "disp_check_batches": 8,
     "b3_rows": 1000,
-    "cap_s": 12 * 3600.0,
+    "cap_s": 90 * 60.0,  # the rung's cap
     "stop_margin_s": 6 * 60.0,
     "ckpt_every_s": 15 * 60.0,
     "log_every": 50,
-    "rules": {},  # ladder.Rules defaults: the plan's numbers
+    "rules": {},  # ladder.Rules defaults: X4b's numbers
+    "kmeans_k": SC.KMEANS_K,
+    "overlays_per_source": 6,
+    "device_check_frames": 4,
 }
-SMOKE = dict(FULL, n_train=40, n_eval=6, n_confirm=4, n_val=2, n_g1=3, n_probe=6, probe_patches=16, pca_dim=8, K=8, K_r3=4, dec_chunk=4, batch=2, group=2, workers=0, eval_batch=2, feat_batch=4, disp_batch=8, disp_check_batches=2, b3_rows=50, cap_s=28.0, stop_margin_s=2.0, ckpt_every_s=10.0, log_every=5, rules={"warmup": 4, "eval_every": 5, "w_s": 10, "w_p": 10, "half_life": 10, "g1_every": 20})
+SMOKE = dict(FULL, n_train=40, n_eval=6, n_confirm=4, n_val=2, n_g1=3, n_probe=6, probe_patches=16, pca_dim=8, K=4, K_r2=8, dec_chunk=4, batch=2, group=2, workers=0, eval_batch=2, feat_batch=4, disp_batch=8, disp_check_batches=2, b3_rows=50, cap_s=14.0, stop_margin_s=2.0, ckpt_every_s=4.0, log_every=5, rules={"warmup": 4, "eval_every": 5, "w_s": 10, "w_p": 10, "half_life": 10, "g1_every": 10}, kmeans_k=4, overlays_per_source=2, device_check_frames=2)
+SMOKE_INTERRUPT_STEP = 6  # the smoke's first training attempt is stopped here
 
 
-def rungs(cfg):
-    """Cumulative overrides (plan.md, Stage L table; D2 a: the learned init kept)."""
-    return [
-        ("R0", {"pos": "table", "init": "learned", "feat_in": False, "balance_motion": False, "K": cfg["K"]}),
-        ("R1", {"pos": "fourier", "balance_motion": True}),
-        ("R2", {"feat_in": True}),
-        ("R3", {"K": cfg["K_r3"]}),
-    ]
+def r3_setting(cfg):
+    """X4b's rung R3 (its cumulative R0-R3 overrides) on X4b's Stage P pick for R3."""
+    return {"pos": "fourier", "init": "learned", "feat_in": True, "balance_motion": True, "K": cfg["K"], "precision": cfg["precision"], "recompute": True, "dec_chunk": cfg["dec_chunk"], "compile": False, "workers": cfg["workers"], "pin_memory": False, "sa_detach": False}
+
+
+def r2_setting(cfg):
+    return dict(r3_setting(cfg), K=cfg["K_r2"])
+
+
+def rules(cfg):
+    return ladder.Rules(**dict(cfg["rules"], g1_min=G1_LOG_ONLY))
 
 
 def log(msg):
@@ -143,6 +168,7 @@ def run_checks(smoke):
         ("check_stagep", check_stagep, "the numeric check, the fit rule, the pick and the 8-worker gate on constructed tables; error, timeout (our watchdog, torch's timeout unused), oom (incl. cuBLAS ALLOC_FAILED) and memory-guard-trip rows (real spawned workers, the guard killing them and the wait ending within the production grace time, on Windows too) each end only their setting, with their peak private memory; Stage P's extras fail the same way; a loader row is pre-skipped only above the guard's hard ceiling; on a fixture, a failing setting is recorded and the stage goes on, a P1 failure stops the stage, and rows.jsonl makes a rerun re-measure only failed rows and an interrupted run resume; every rung row runs the rung's real start (the motion balance) and one of each evaluation, and a rung that runs out of VRAM there, or whose peak allocated VRAM isn't 1 GiB under the run's cap, fails the stage after stage_p.json is written"),
         ("check_oracle", check_oracle, "the one-label prediction scores recall 0.000 and merge_rate 1.0, the majority oracle 1.0 on cell-aligned sprites, on a fixture"),
     ]
+    checks.append(("check_x4c", check_x4c, "K-Means recall 1 on a constructed map; the paired bootstrap deterministic and recovering a constructed difference; the remedy trigger, Gate S1/S2 and the verdict rules on every branch and tie; overlay export (file count, size, colour table); the checkpoint loader (sha, missing, mismatched, keys); batches carry no owner plane; the restart path (step 0, cache kept, attempts stop past 2); the cap ends the rung and the model is still scored"))
     if not os.environ.get("X4_GUARD_CHILD"):
         checks.append(("check_memguard", check_memguard, "a smoke run with a 0.05 GB RAM cap is refused by the preflight (exit 4) and, with the preflight skipped, stopped by the runtime guard (exit 3); a simulated trip in the ladder raises at the next step and writes the checkpoint; 3 sampling failures stop the run; the private-memory measure ignores a touched 256 MB file map and counts a 256 MB array; recover clears a trip only once back under the cap; a trip with no clean stop hard-exits (exit 3); the feature cache round-trips and refuses non-finite rows; the PCA refuses non-finite input"))
     for name, mod, what in checks:
@@ -157,7 +183,7 @@ def device_choice(smoke):
     if smoke:
         return "cpu"
     if not torch.cuda.is_available():
-        raise SystemExit("CUDA is not available; the full run needs TheaterPC's GPU. On the Mac run only --smoke and --stage-b (CPU, no MPS).")
+        raise SystemExit("CUDA is not available; the full run needs TheaterPC's GPU. On the Mac run only --smoke (CPU, no MPS).")
     return "cuda"
 
 
@@ -384,35 +410,6 @@ class Ctx:
         return {"recall_large": float(m["obj_recall_large"]["value"]), "merge_rate": float(m["merge_rate"]["value"]), "n": int(m["obj_recall_large"]["n"]), "metrics": keep, "ms_per_frame": ms}
 
 
-def vram_estimate(cfg, sources, device):
-    """The preflight's training-stage device estimate for a setting (Stage P logs it beside the
-    measured peak)."""
-    h, w = sources[0].frame(0).shape[:2]
-
-    def est(setting):
-        c = dict(cfg, K=setting.get("K", cfg["K"]), dec_chunk=setting["dec_chunk"])
-        n_params = sum(p.numel() for p in TR.build_model(dict(c, grid=(56, 80), feat_dim=cfg["pca_dim"], pos=setting.get("pos", "table"), feat_in=setting.get("feat_in", False))).parameters())
-        _, _, dev = MG.preflight(c, n_sources=len(sources), frame_hw=(h, w), chunk=16, cache_limits=(1, 1), recog_tokens=1, recog_dim=recog.DIM, n_params=n_params, device=device, n_eval=1, n_probe_total=1, feat_row_bytes=1, disp_row_bytes=1)
-        return sum(b for _, b in dev["train"]) if dev else None
-
-    return est
-
-
-def projection(block, cfg, n_rungs=4):
-    """Steps per rung if each got an equal share of the cap: training at the measured per-rung
-    step time plus a validation evaluation every eval_every steps (G1 checks not counted)."""
-    rules = ladder.Rules(**cfg["rules"])
-    share = (cfg["cap_s"] - cfg["stop_margin_s"]) / n_rungs
-    out = {}
-    for r in block["rung_rows"]:
-        if r.get("status") != "ok":
-            out[r["name"]] = None
-            continue
-        per = r["step_s"] + block["val_eval_s"] / rules.eval_every
-        out[r["name"][len("rung-") :]] = {"step_s": r["step_s"], "share_s": share, "steps_in_share": int(share / per), "steps_if_whole_cap": int((cfg["cap_s"] - cfg["stop_margin_s"]) / per)}
-    return out
-
-
 # --- results ------------------------------------------------------------------------------------
 
 
@@ -434,108 +431,8 @@ def metric(v, unit, n):
     return {"value": float(v), "unit": unit, "n": int(n)}
 
 
-def ladder_metrics(state, oracle_m):
-    m = {}
-    for k in ("obj_recall_large", "obj_recall_all", "merge_rate"):
-        if ("oracle_" + k) in oracle_m:
-            e = oracle_m["oracle_" + k]
-            m["oracle_" + k] = metric(e["value"], "1", e["n"])
-    m["ladder_cap_used_s"] = metric(state["used_s"], "s", 1)
-    for name, r in state["records"].items():
-        p = name.lower() + "_"
-        m[p + "steps"] = metric(r.get("step", 0), "steps", 1)
-        m[p + "used_s"] = metric(r["used_s"], "s", 1)
-        sep = [ev for ev in r["events"] if ev[1] == "separated"]
-        if sep:
-            m[p + "steps_to_separation"] = metric(sep[0][0], "steps", 1)
-        if r["outcome"] == ladder.PASS:
-            m[p + "steps_to_pass"] = metric(r.get("step", 0), "steps", 1)
-        if r["trace"]:
-            t = r["trace"][-1]
-            for k in ("slot_cos", "spread_slot", "top_share", "val_loss"):
-                m[p + "final_" + k] = metric(t[k], "1", 1)
-        fin = r.get("confirm_metrics") or r.get("final_metrics") or {}
-        for k, e in fin.items():
-            m[p + "confirm_" + k] = metric(e["value"], "1", e["n"])
-    return m
-
-
-def write_results(out_dir, state, phase1, check_lines, wall, device, memory, extra):
-    sha, dirty, inputs, dirty_lines = provenance()
-    commits = [{"repo": "research", "sha": sha, "dirty": dirty}]
-    passed = [n for n, r in state["records"].items() if r["outcome"] == ladder.PASS]
-    retries = {k: dict(shard_io.retry_summary(RETRY_LOGS.get(k)), file=os.path.basename(RETRY_LOGS[k]) if RETRY_LOGS.get(k) else None) for k in ("ladder", "before_ladder")}
-    why = "scope D1 a: Stage B, Stage P and the ladder only; every criterion needs Stages 2-3, which were not run"
-    ev = "%s; ladder outcome: %s" % (why, ", ".join("%s %s at step %s" % (n, r["outcome"], r.get("step")) for n, r in state["records"].items()))
-    res = {
-        "schema": 1,
-        "experiment": EXP_ID,
-        "date": datetime.date.today().isoformat(),
-        "commits": commits,
-        "inputs": inputs,
-        "exploratory": True,
-        "tests": CLAIMS,
-        "verdicts": {c: {"verdict": "inconclusive", "evidence": ev} for c in CLAIMS},
-        "metrics": ladder_metrics(state, phase1.get("oracle", {})),
-        "seeds": [SEED],
-        "wall_clock_s": round(wall, 1),
-        "env": env_block(device, memory),
-        "ladder": {"passed": passed, "continued": state.get("continued"), "records": state["records"]},
-        "stage_p": {k: phase1["stage_p"][k] for k in ("pick", "compute_pick", "pick_reason")},
-        "val_window": phase1["splits"]["val_window"],
-        "val_fallback": phase1["splits"]["val_fallback"],
-        "shards_manifest_sha256": os.environ.get("X4_SHARDS_MANIFEST_SHA256"),
-        "read_retries": retries,
-    }
-    dump(os.path.join(out_dir, "results.json"), res)
-    L = ["# Results: %s (scope D1 a, exploratory)" % EXP_ID, "", "## Verdicts", ""]
-    L.append("Every claim is `inconclusive` (%s)." % why)
-    L.append("")
-    for c in CLAIMS:
-        L.append("- %s: inconclusive" % c)
-    L += ["", "## Ladder", "", "| rung | outcome | steps | cap time (s) | separated | confirm obj_recall_large | confirm merge_rate |", "|---|---|---|---|---|---|---|"]
-    for n, r in state["records"].items():
-        fin = r.get("confirm_metrics") or r.get("final_metrics") or {}
-        L.append("| %s | %s | %s | %.0f | %s | %s | %s |" % (n, r["outcome"], r.get("step"), r["used_s"], r.get("separated"), "%.3f" % fin["obj_recall_large"]["value"] if "obj_recall_large" in fin else "-", "%.3f" % fin["merge_rate"]["value"] if "merge_rate" in fin else "-"))
-    L += ["", "## Shard read retries", "", "Shard member reads retried once after a failed CRC check (shard_io), by outcome of the retry:", ""]
-    for k, what in (("ladder", "the ladder, all its invocations (resumes included)"), ("before_ladder", "before the ladder, in the invocation that wrote these results")):
-        r = retries[k]
-        L.append("- %s: %d retries, %d ok, %d failed%s" % (what, r["count"], r["ok"], r["failed"], " (%s)" % r["file"] if r["file"] else ""))
-        L += ["  - %s %s in %s (pid %s): %s -> %s%s" % (datetime.datetime.fromtimestamp(e["t"]).isoformat(timespec="seconds"), e["member"], e["shard"], e["pid"], e["error"], e["outcome"], " (%s)" % e["retry_error"] if "retry_error" in e else "") for e in r["log"]]
-    L += ["", "## Checks", ""] + check_lines + ["", "## Deviations", ""] + ["- " + d for d in extra["deviations"]]
-    L += ["", "## Reproduce", ""] + extra["reproduce"] + [""]
-    with open(os.path.join(out_dir, "results.md"), "w", encoding="utf-8", newline="\n") as f:
-        f.write("\n".join(L))
-    return res
-
-
 def tolerances():
     return [l[len("- tolerance ") :].strip() for l in open(os.path.join(EXP, "plan.md"), encoding="utf-8") if l.startswith("- tolerance ")]
-
-
-DEVIATIONS = [
-    "Scope D1 a: Stage B, Stage P and the ladder; Stages 2-3 not run; every claim `inconclusive`, `exploratory: true`.",
-    "The feature cache holds every frame of every clip the run reads (training, validation, G1 and confirmation clips; about 48k rows on X4a's 44x64 stride-5 grid, about 17 GB fp16), not the plan's estimate of 14k frames and 5 GB: R2 feeds all T frames' features to slot attention. It is kept between phase 1 and phase 2 (done-marker) and resampled to 56x80 per batch.",
-    "The PCA is refit with X4a's probe recipe (250 frames per recording evenly from the training clip ends, 64 random stride-5 patches per frame); the probe classifier is not rerun (X4a's AUC is cited).",
-    "The motion weight (R1+, D5 a) is balanced on the first validation batch at init.",
-    "A step with a non-finite loss or gradient norm skips the optimizer step and is counted.",
-]
-
-
-# --- main ---------------------------------------------------------------------------------------
-
-
-def parse_args(argv=None):
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--smoke", action="store_true")
-    ap.add_argument("--stage-b", action="store_true")
-    ap.add_argument("--stop-after", choices=["stage_p"], default=None)
-    ap.add_argument("--keep-cache", action="store_true", help="keep the feature cache after the ladder (phase 1 always keeps it)")
-    ap.add_argument("--b2-minutes", type=float, default=stageb.B2_MINUTES)
-    ap.add_argument("--ram-cap-gb", type=float, default=None)
-    ap.add_argument("--vram-frac", type=float, default=None)
-    ap.add_argument("--no-preflight", action="store_true", help="skip the preflight refusal (the runtime guard still runs); used by check_memguard")
-    return ap.parse_args(argv)
 
 
 def preflight_items(cfg, sources, device):
@@ -553,49 +450,565 @@ def run_preflight(cfg, sources, c, device):
     return ok, summary
 
 
-def ram_fit(cfg, sources, c, device):
-    """ram_fn for Stage P: the expected host peak bytes of a loader setting during training,
-    from the same preflight as the run's with that setting's worker count. Stage P skips a row
-    only above the guard's hard ceiling and logs this beside the measured peak."""
 
-    def fn(setting):
-        host_fixed, stages_host, _ = preflight_items(dict(cfg, workers=setting["workers"]), sources, device)
-        hp, _ = MG.peak(host_fixed, {"train": stages_host["train"]})
-        return hp
+# --- X4c's context, restarts, device checks ------------------------------------------------------
 
-    return fn
+
+class SimulatedInterrupt(RuntimeError):
+    """The smoke's stand-in for a reboot or a killed process during training."""
+
+
+class Ctx3(Ctx):
+    """main.Ctx with X4c's model config (R3's numbers) and the smoke's simulated interruption:
+    with `interrupt_at` set, a trainer's step raises SimulatedInterrupt once it reaches it."""
+
+    interrupt_at = None
+
+    def make_trainer(self, setting):
+        tr = TR.Trainer(self.model_cfg(setting), self.device, self.cache)
+        if self.interrupt_at is not None:
+            step, at = tr.train_step, self.interrupt_at
+
+            def train_step(batch, **kw):
+                if tr.step >= at:
+                    raise SimulatedInterrupt("simulated interruption at step %d" % tr.step)
+                return step(batch, **kw)
+
+            tr.train_step = train_step
+        return tr
+
+
+class TooManyRestarts(SystemExit):
+    pass
+
+
+def ladder_finished(lad_dir, rung="R3"):
+    """True when a ladder dir holds a finished rung (its state done, an outcome and the
+    checkpoint): a crash after the rung ended, which needs no retraining."""
+    p = os.path.join(lad_dir, ladder_run.STATE)
+    if not os.path.exists(p) or not os.path.exists(os.path.join(lad_dir, "ckpt_%s.pt" % rung)):
+        return False
+    st = json.load(open(p, encoding="utf-8"))
+    return bool(st.get("done")) and bool(st.get("records", {}).get(rung, {}).get("outcome"))
+
+
+def interrupted_used_s(lad_dir, started):
+    """Wall time an interrupted attempt spent: from its start to the newest file it wrote (or
+    the ladder state's used seconds when the start isn't known)."""
+    newest = max([os.path.getmtime(os.path.join(r, f)) for r, _, fs in os.walk(lad_dir) for f in fs] or [os.path.getmtime(lad_dir)])
+    if started:
+        return max(0.0, newest - started)
+    p = os.path.join(lad_dir, ladder_run.STATE)
+    return float(json.load(open(p, encoding="utf-8"))["used_s"]) if os.path.exists(p) else 0.0
+
+
+def begin_attempt(work, max_restarts=MAX_RESTARTS, now=time.time):
+    """Starts a training attempt (plan.md, Stage 1 step 3: no mid-rung resume). A ladder dir
+    left by an interrupted attempt is renamed `ladder.attempt<k>` (kept, its time recorded), so
+    the rung restarts from step 0; the feature cache is untouched (its done-marker). Refuses
+    (TooManyRestarts) once more than `max_restarts` attempts were interrupted. A finished
+    ladder dir is kept as it is. Returns (attempts, reuse_finished)."""
+    path = os.path.join(work, "attempts.json")
+    att = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else []
+    lad = os.path.join(work, "ladder")
+    if os.path.exists(lad) and ladder_finished(lad):
+        if att and "ended" not in att[-1]:
+            att[-1]["ended"] = os.path.getmtime(os.path.join(lad, ladder_run.STATE))
+        dump(path, att)
+        return att, True
+    if att and "ended" not in att[-1]:
+        last = att[-1]
+        last["interrupted"] = os.path.exists(lad)
+        last["used_s"] = interrupted_used_s(lad, last.get("started")) if os.path.exists(lad) else max(0.0, now() - last["started"]) if last.get("started") else 0.0
+        last["ended"] = None
+    elif os.path.exists(lad):
+        att.append({"attempt": len(att) + 1, "started": None, "interrupted": True, "used_s": interrupted_used_s(lad, None), "ended": None})
+    if os.path.exists(lad):
+        aside = lad + ".attempt%d" % att[-1]["attempt"]
+        if os.path.exists(aside):
+            raise SystemExit("restart: %s exists already" % aside)
+        os.rename(lad, aside)
+        att[-1]["dir"] = os.path.basename(aside)
+    restarts = sum(1 for a in att if a.get("interrupted"))
+    if restarts > max_restarts:
+        dump(path, att)
+        raise TooManyRestarts("restart: %d interrupted attempts, more than the plan's %d restarts; stopping (report blocked)" % (restarts, max_restarts))
+    att.append({"attempt": len(att) + 1, "started": now()})
+    dump(path, att)
+    return att, False
+
+
+def end_attempt(work, att, rec):
+    att[-1].update(ended=time.time(), used_s=time.time() - att[-1]["started"], outcome=rec["outcome"], step=rec.get("step"))
+    dump(os.path.join(work, "attempts.json"), att)
+
+
+def x4b_ckpt_paths(smoke, work):
+    """{name: (path, expected sha256)} of X4b's checkpoints: on the PC from X4C_X4B_LADDER
+    with the pinned hashes; in the smoke, stand-ins prep writes (their hashes read back)."""
+    if smoke:
+        d = os.path.join(work, "x4b_standin")
+        out = {}
+        for n in X4B_CKPTS:
+            p = os.path.join(d, "ckpt_%s.pt" % n)
+            out[n] = (p, SC.sha256_file(p) if os.path.exists(p) else None)
+        return out
+    d = os.environ.get("X4C_X4B_LADDER", "")
+    return {n: (os.path.join(d, "ckpt_%s.pt" % n) if d else "", v["sha256"]) for n, v in X4B_CKPTS.items()}
+
+
+def write_standins(ctx, cfg, work):
+    """The smoke's stand-ins for X4b's checkpoints, in X4b's format (ladder_run.save_ckpt)."""
+    d = os.path.join(work, "x4b_standin")
+    os.makedirs(d, exist_ok=True)
+    for n, s in (("R3", r3_setting(cfg)), ("R2", r2_setting(cfg))):
+        tr = TR.Trainer(ctx.model_cfg(s), ctx.device, ctx.cache)
+        ladder_run.save_ckpt(os.path.join(d, "ckpt_%s.pt" % n), tr, ladder.Controller(rules(cfg)), {"rung_used_s": 0.0, "setting_over": {}})
+
+
+def subset_gt(ctx, n_frames):
+    """A GroundTruth over n_frames confirmation frames (evenly over the recordings) and its
+    batches."""
+    per = max(1, n_frames // len(ctx.sources))
+    ends = [D.even(e, per) for e in ctx.sp["confirm"]]
+    _, gen = D.fixed_batches(ctx.sources, ends, ctx.shifts, ctx.rowmaps, ctx.cfg["eval_batch"])
+    return E.GroundTruth(ctx.sources, ends, ctx.shifts, D.T), gen
+
+
+def device_checks(ctx, cfg, work, setting):
+    """The device-dependent paths on the run's device (plan.md, Correctness checks, "On the PC's
+    GPU"): data loading into the device with the run's workers, bf16 autocast against fp32 on a
+    batch, checkpoint save / load (map_location) / resume with the RNG, and X4b's R3 checkpoint
+    loaded on the device and scored on a few confirmation frames. Raises SystemExit on a
+    failure; returns the record."""
+    from model import losses
+
+    dev = ctx.device
+    out = {"device": dev}
+    mcfg = ctx.model_cfg(setting)
+    loader, it = ctx.make_loader(setting)
+    try:
+        batches = [next(it) for _ in range(3)]
+    finally:
+        stagep.shutdown(loader)
+    for i, b in enumerate(batches):
+        if not np.array_equal(b[3].numpy().astype(np.float32), ctx.cache.rows(b[2].numpy().reshape(-1)).astype(np.float32).reshape(b[3].shape)):
+            raise SystemExit("device check: loader batch %d's features differ from the cache rows" % i)
+        x = TR.inputs(b, ctx.cache, mcfg, dev)
+        bad = [k for k, v in x.items() if v is not None and (v.device.type != torch.device(dev).type or not torch.isfinite(v).all())]
+        if bad:
+            raise SystemExit("device check: inputs %s not finite or not on %s" % (bad, dev))
+    out["loader"] = {"workers": setting["workers"], "batches": len(batches), "ok": True}
+    tr = ctx.make_trainer(setting)
+    x = TR.inputs(batches[0], ctx.cache, mcfg, dev)
+    with torch.no_grad():
+        o32 = tr.model(x["rgb"], x["diff"], use_checkpoint=False, feats_in=x["feats_in"])
+        l32 = float(losses(o32, x["rgb_t"], x["feat_t"], x["disp_t"], 1.0, tr.w_motion, mcfg["w_pix"])[0])
+        with TR.autocast("bf16", dev):
+            o16 = tr.model(x["rgb"], x["diff"], use_checkpoint=False, feats_in=x["feats_in"])
+        l16 = float(losses(o16, x["rgb_t"], x["feat_t"], x["disp_t"], 1.0, tr.w_motion, mcfg["w_pix"])[0])
+    rel = abs(l16 - l32) / abs(l32)
+    out["bf16"] = {"loss_fp32": l32, "loss_bf16": l16, "rel": rel, "ok": rel < 5e-2}
+    if not rel < 5e-2:
+        raise SystemExit("device check: bf16 loss %.6g vs fp32 %.6g (rel %.3g >= 5e-2)" % (l16, l32, rel))
+    for b in batches[:2]:
+        tr.train_step(b)
+    ck = os.path.join(work, "device_check_ckpt.pt")
+    ladder_run.save_ckpt(ck, tr, ladder.Controller(rules(cfg)), {"rung_used_s": 1.0, "setting_over": {}})
+    saved = torch.load(ck, weights_only=False, map_location="cpu")
+    tr2 = ctx.make_trainer(setting)
+    tr2.load_state_dict(saved["trainer"])
+    same = all(torch.equal(a, b) for a, b in zip(tr.model.state_dict().values(), tr2.model.state_dict().values()))
+    opt_same = all(torch.equal(sa[k], sb[k]) for sa, sb in zip(tr.opt.state_dict()["state"].values(), tr2.opt.state_dict()["state"].values()) for k in sa if torch.is_tensor(sa[k]))
+    rng_same = torch.equal(torch.get_rng_state(), saved["trainer"]["rng"]["torch"].cpu())
+    if dev == "cuda":
+        rng_same = rng_same and all(torch.equal(a, b.cpu()) for a, b in zip(torch.cuda.get_rng_state_all(), saved["trainer"]["rng"]["cuda"]))
+    TR.set_rng_state(saved["trainer"]["rng"])
+    ra = tr.train_step(batches[2])
+    TR.set_rng_state(saved["trainer"]["rng"])
+    rb = tr2.train_step(batches[2])
+    step_rel = abs(ra["loss"] - rb["loss"]) / abs(ra["loss"])
+    os.remove(ck)
+    out["checkpoint"] = {"params_equal": same, "opt_equal": opt_same, "rng_restored": rng_same, "step": tr2.step - 1, "resumed_step_loss_rel": step_rel}
+    if not (same and opt_same and rng_same and step_rel < 1e-2 and tr2.step == tr.step):
+        raise SystemExit("device check: checkpoint round trip failed (%s)" % json.dumps(out["checkpoint"]))
+    del tr, tr2, saved
+    stagep.free_device(dev)
+    path, sha = x4b_ckpt_paths(ctx.smoke, work)["R3"]
+    model, rec = SC.load_ckpt_model(path, sha, mcfg, dev)
+    out["x4b_r3"] = rec
+    if model is not None:
+        gt, gen = subset_gt(ctx, cfg["device_check_frames"])
+        g, a, ms = SC.model_grids(model, gen(), ctx.cache, mcfg, dev, ctx.guard)
+        rows, frames, _ = SC.score_grids(gt, g, a)
+        m, _ = E.summarise(rows, frames, "")
+        rec.update(frames=len(gt.items), obj_recall_all=float(m["obj_recall_all"]["value"]), ms_per_frame=ms)
+        del model
+    stagep.free_device(dev)
+    return out
+
+
+# --- phases ---------------------------------------------------------------------------------------
+
+
+def phase_file(work, name):
+    return os.path.join(work, "%s.json" % name)
+
+
+def require(work, name, smoke):
+    """A previous phase's record, at this code's inputs (a dirty tree or the smoke: any)."""
+    p = phase_file(work, name)
+    if not os.path.exists(p):
+        raise SystemExit("%s missing: run --phase %s first" % (p, {"prep": "prep", "train_done": "train"}[name]))
+    rec = json.load(open(p, encoding="utf-8"))
+    _, dirty, inputs, _ = provenance()
+    if not smoke and not dirty and (rec.get("inputs") != inputs or rec.get("dirty")):
+        raise SystemExit("%s was written by other code (inputs %s, now %s); rerun from --phase prep" % (p, rec.get("inputs"), inputs))
+    return rec
+
+
+def setup_data(cfg, smoke, work, sources, device, guard, building):
+    """Shifts, splits, both caches (built only when `building`, the prep phase; reused by
+    their done-markers afterwards) and the context."""
+    cache_dir = os.path.join(work, "cache")
+    os.makedirs(cache_dir, exist_ok=True)
+    with guard.stage("shifts"):
+        t = time.time()
+        shifts = [D.source_shifts(s, os.path.join(cache_dir, "shifts_%s.npy" % s.name)) for s in sources]
+        log("scroll shifts: %.0f s" % (time.time() - t))
+    sp = splits(sources, cfg)
+    log("splits: train %s (minutes 0-%.1f), validation window %s%s: %s clips, %s G1 frames; evaluation %s, confirmation %s" % ([len(x) for x in sp["train"]], sp["train_end_min"], sp["val_window"], " (fallback, cut from training)" if sp["val_fallback"] else "", [len(x) for x in sp["val"]], [len(x) for x in sp["g1"]], [len(x) for x in sp["eval"]], [len(x) for x in sp["confirm"]]))
+    rowmaps, order = D.row_index(sources, [sp["train"], sp["val"], sp["g1"], sp["confirm"]])
+    key = order_hash(order, {"pca_dim": cfg["pca_dim"], "n_probe": cfg["n_probe"], "probe_patches": cfg["probe_patches"], "smoke": smoke, "sources": [s.name for s in sources]})
+
+    def recognizer():
+        if not building:
+            raise SystemExit("feature cache: no done-marker for these rows; run --phase prep first")
+        if smoke:
+            model, name = recog.TinyRecognizer(SEED).eval(), "tiny-random (smoke)"
+        else:
+            model, name = recog.load_dinov2(os.environ["DINOV2_CODE"])
+        log("recognizer: %s" % name)
+        with guard.stage("pca_fit"):
+            t = time.time()
+            pca, n = fit_pca(sources, sp["train"], model, device, cfg, guard)
+            log("PCA-%d fit on %d patches: explained variance %.4f (%.0f s)" % (cfg["pca_dim"], n, pca.explained, time.time() - t))
+        np.savez(os.path.join(cache_dir, "pca.npz"), mean=pca.mean, components=pca.components, explained=pca.explained)
+        return model, pca, {"recognizer": name, "pca_explained_var": pca.explained, "pca_fit_patches": int(n)}
+
+    with guard.stage("feature_cache"):
+        cache, cache_info = feature_cache(cache_dir, sources, order, recognizer, device, cfg, guard, key)
+    with guard.stage("disp_cache"):
+        dkey = order_hash(order, {"shifts": hashlib.sha256(b"".join(np.ascontiguousarray(x).tobytes() for x in shifts)).hexdigest(), "motion": [motion.SEARCH, motion.CELL, motion.WIN, motion.STILL_SAD, motion.DISP_PENALTY], "motion_py": file_sha256(motion.__file__), "smoke": smoke, "sources": [s.name for s in sources]})
+        if not building and not os.path.exists(os.path.join(cache_dir, "disp_s4.npy.done.json")):
+            raise SystemExit("displacement cache: no done-marker; run --phase prep first")
+        disp_path, disp_info = disp_cache(cache_dir, sources, order, shifts, device, cfg, guard, dkey)
+    if device == "cuda":
+        torch.cuda.empty_cache()
+    ctx = Ctx3(cfg, sources, shifts, sp, rowmaps, cache, disp_path, device, guard, smoke)
+    cache_info = dict(cache_info, path=cache.path, done_marker_sha256=SC.sha256_file(cache.path + ".done.json"), disp_cache=disp_info)
+    return ctx, cache_info
+
+
+def phase_prep(args, cfg, smoke, work, device, c, guard, sources, pre, check_lines, ctx, cache_info):
+    t0 = time.time()
+    sp = ctx.sp
+    with guard.stage("eval"):
+        t = time.time()
+        gt = ctx.gts["confirm"]
+        orc = oracle.oracle_scores(gt)
+        one = oracle.one_label_scores(gt)
+        oracle_rec = {k: {"value": float(v["value"]), "n": int(v["n"])} for k, v in list(orc.items()) + list(one.items()) if k.endswith(("obj_recall_large", "obj_recall_all", "merge_rate"))}
+        log("oracle on the %d confirmation frames: obj_recall_large %.4f, obj_recall_all %.4f; one-label recall_all %.4f merge_rate %.4f (%.0f s)" % (len(gt.items), orc["oracle_obj_recall_large"]["value"], orc["oracle_obj_recall_all"]["value"], one["onelabel_obj_recall_all"]["value"], one["onelabel_merge_rate"]["value"], time.time() - t))
+        if smoke and (one["onelabel_obj_recall_all"]["value"] != 0.0 or one["onelabel_merge_rate"]["value"] != 1.0):
+            raise SystemExit("oracle check: the one-label prediction must score recall 0 and merge_rate 1 on the smoke fixture")
+        if not smoke and orc["oracle_obj_recall_large"]["value"] < ORACLE_MIN:
+            raise SystemExit("oracle check: the stride-4 majority oracle reaches obj_recall_large %.4f < %.1f on the confirmation frames" % (orc["oracle_obj_recall_large"]["value"], ORACLE_MIN))
+    b3r = b3(ctx.cache, cfg["b3_rows"])
+    b3r["pca_explained_var"] = cache_info.get("pca_explained_var")
+    log("B3: per-channel std over %d rows %.4g..%.4g, %d dead channels -> %s" % (b3r["rows"], b3r["std_min"], b3r["std_max"], b3r["dead_channels"], "pass" if b3r["pass"] else "FAIL"))
+    if not b3r["pass"]:
+        raise SystemExit("B3: dead PCA channels in the feature cache")
+    with guard.stage("disp_check"):
+        disp_check = check_disp_cache(ctx, cfg["disp_check_batches"])
+    if smoke:
+        write_standins(ctx, cfg, work)
+    with guard.stage("device_checks"):
+        t = time.time()
+        dc = device_checks(ctx, cfg, work, r3_setting(cfg))
+        log("device checks on %s: %s (%.0f s)" % (device, json.dumps(dc, default=float), time.time() - t))
+    sha, dirty, inputs, _ = provenance()
+    rec = {"commit": sha, "dirty": dirty, "inputs": inputs, "checks": check_lines, "device_checks": dc, "oracle": oracle_rec, "feature_cache": cache_info, "disp_check": disp_check, "b3": b3r, "splits": {k: sp[k] for k in ("val_window", "val_fallback", "train_end_min")} | {"counts": {k: [len(x) for x in sp[k]] for k in ("train", "eval", "confirm", "val", "g1")}}, "preflight": pre, "memory": guard.summary(), "wall_s": time.time() - t0 + args.setup_s}
+    dump(phase_file(work, "prep"), rec)
+    log("prep: wrote %s" % phase_file(work, "prep"))
+    return rec
+
+
+def phase_train(args, cfg, smoke, work, device, c, guard, ctx):
+    require(work, "prep", smoke)
+    done = phase_file(work, "train_done")
+    if os.path.exists(done):
+        d = json.load(open(done, encoding="utf-8"))
+        _, dirty, inputs, _ = provenance()
+        if smoke or (d.get("inputs") == inputs and not dirty):
+            log("train: %s exists (R3 %s at step %s); not retraining" % (done, d["record"]["outcome"], d["record"].get("step")))
+            return d
+        raise SystemExit("train: %s is from other code; move it and the ladder dir aside to retrain" % done)
+    att, finished = begin_attempt(work)
+    log("train: attempt %d%s" % (att[-1]["attempt"] if not finished else len(att), " (the finished ladder dir is reused)" if finished else ""))
+    lad_dir = os.path.join(work, "ladder")
+    lad = ladder_run.Ladder(ctx, [("R3", r3_setting(cfg))], {}, rules(cfg), cfg["cap_s"], lad_dir, stop_margin_s=cfg["stop_margin_s"], ckpt_every_s=cfg["ckpt_every_s"], log_every=cfg["log_every"])
+    RETRY_LOGS["ladder"] = os.path.join(lad_dir, "read_retries.jsonl")
+    os.environ[shard_io.RETRY_LOG_ENV] = RETRY_LOGS["ladder"]
+    with guard.stage("train"):
+        state = lad.run()
+    rec = state["records"]["R3"]
+    if not finished:
+        end_attempt(work, att, rec)
+    sha, dirty, inputs, _ = provenance()
+    out = {"commit": sha, "dirty": dirty, "inputs": inputs, "record": rec, "attempts": att, "restarts": sum(1 for a in att if a.get("interrupted")), "wall_s": float(sum(a.get("used_s") or 0.0 for a in att)), "memory": guard.summary(), "retries": shard_io.retry_summary(RETRY_LOGS["ladder"])}
+    dump(done, out)
+    log("train: R3 %s at step %s after %.0f s; wrote %s" % (rec["outcome"], rec.get("step"), rec["used_s"], done))
+    return out
+
+
+def load_r3(ctx, cfg, work):
+    d = torch.load(os.path.join(work, "ladder", "ckpt_R3.pt"), weights_only=False, map_location="cpu")
+    tr = ctx.make_trainer(dict(r3_setting(cfg), **d.get("setting_over", {})))
+    tr.load_state_dict(d["trainer"])
+    return tr
+
+
+def phase_score(args, cfg, smoke, work, device, c, guard, ctx, t_phase):
+    prep = require(work, "prep", smoke)
+    td = require(work, "train_done", smoke)
+    rec = td["record"]
+    gt = ctx.gts["confirm"]
+
+    def batches():
+        return D.fixed_batches(ctx.sources, ctx.sp["confirm"], ctx.shifts, ctx.rowmaps, cfg["eval_batch"])[1]()
+
+    segs = {}
+    with guard.stage("score"):
+        tr = load_r3(ctx, cfg, work)
+        g, a, ms = SC.model_grids(tr.model, batches(), ctx.cache, tr.cfg, device, guard)
+        segs["r3"] = {"grids": g, "active": a, "ms_per_frame": ms, "K": cfg["K"]}
+        del tr
+        stagep.free_device(device)
+        t = time.time()
+        segs["kmeans"] = {"grids": SC.kmeans_grids(batches(), ctx.cache, (56, 80), device, cfg["kmeans_k"], guard), "active": None, "K": cfg["kmeans_k"]}
+        log("K-Means (K=%d, n_init %d) on %d frames: %.0f s" % (cfg["kmeans_k"], SC.KMEANS_N_INIT, len(gt.items), time.time() - t))
+        ck_recs = {}
+        for n, (path, sha) in x4b_ckpt_paths(smoke, work).items():
+            s = r3_setting(cfg) if n == "R3" else r2_setting(cfg)
+            mcfg = ctx.model_cfg(s)
+            model, crec = SC.load_ckpt_model(path, sha, mcfg, device)
+            ck_recs[n] = crec
+            log("X4b checkpoint %s: %s" % (n, crec["status"]))
+            if model is not None:
+                g, a, ms = SC.model_grids(model, batches(), ctx.cache, mcfg, device, guard)
+                segs["x4b_" + n.lower()] = {"grids": g, "active": a, "ms_per_frame": ms, "K": mcfg["K"]}
+                del model
+                stagep.free_device(device)
+    scored = {}
+    metrics = {}
+    tables = {}
+    per_bin = {}
+    for name, s in segs.items():
+        rows, frames, n_used = SC.score_grids(gt, s["grids"], s["active"])
+        prefix = "" if name == "r3" else name + "_"
+        m, table, pb = SC.summary(rows, frames, n_used, prefix)
+        scored[name] = (rows, frames)
+        metrics.update(m)
+        tables[name] = table
+        per_bin[name] = pb
+    m = metrics
+    gain = SC.paired_gain(*scored["r3"], *scored["kmeans"], size_bin=2)
+    gain_all = SC.paired_gain(*scored["r3"], *scored["kmeans"], size_bin=None)
+    m["slot_kmeans_gain_large"] = {"value": gain[0], "unit": "1", "n": gain[3], "ci": {"low": gain[1], "high": gain[2], "level": stats.LEVEL}}
+    m["slot_kmeans_gain_all"] = {"value": gain_all[0], "unit": "1", "n": gain_all[3], "ci": {"low": gain_all[1], "high": gain_all[2], "level": stats.LEVEL}}
+    if "x4b_r3" in scored:
+        d = SC.paired_gain(*scored["r3"], *scored["x4b_r3"], size_bin=2)
+        m["r3_vs_x4b_r3_large"] = {"value": d[0], "unit": "1", "n": d[3], "ci": {"low": d[1], "high": d[2], "level": stats.LEVEL}}
+    rlarge = float(m["obj_recall_large"]["value"])
+    stuck = rec["outcome"] == ladder.STUCK
+    gate = "stop" if stuck else SC.gate_s1(rlarge)
+    trig = SC.trigger(m, cfg["K"])
+    _, dirty, _, _ = provenance()
+    exploratory = bool(dirty or smoke)
+    v = {}
+    lo, hi, ra = m["recall_count_slope"]["ci"]["low"], m["recall_count_slope"]["ci"]["high"], m["obj_recall_all"]["value"]
+    v["locatello2020slot#C10"] = (SC.verdict_c10(lo, hi, ra), "recall_count_slope %.4f [%.4f, %.4f] per +10 sprites, obj_recall_all %.4f (n %d sprites, %d frames)" % (m["recall_count_slope"]["value"], lo, hi, ra, m["obj_recall_all"]["n"], len(gt.items)))
+    v["seitzer2023bridging#C1"] = (SC.verdict_gain(gain[0], gain[1], gain[2]), "slot_kmeans_gain_large %.4f [%.4f, %.4f] (R3 %.4f vs K-Means %.4f, n %d large sprites)" % (gain[0], gain[1], gain[2], rlarge, m["kmeans_obj_recall_large"]["value"], gain[3]))
+    why2 = "stage 2 not run: Gate S1 %s (R3 obj_recall_large %.4f%s)" % ("failed" if gate == "stop" else "passed, stage 2 waits for T4", rlarge, ", outcome stuck" if stuck else "")
+    for cl in STAGE2_CLAIMS:
+        v[cl] = ("inconclusive", why2)
+    if exploratory:
+        v = {k: ("inconclusive", "exploratory run (dirty tree or smoke); by the plan: %s; %s" % (vv[0], vv[1])) for k, vv in v.items()}
+    picks = SC.pick_overlay_frames(scored["r3"][1], cfg["overlays_per_source"])
+    with guard.stage("overlays"):
+        files = SC.write_overlays(os.path.join(work, "overlays"), gt, picks, {"r3": segs["r3"]["grids"], "kmeans": segs["kmeans"]["grids"]}, SC.colour_table(max(cfg["K"], cfg["kmeans_k"])))
+    log("overlays: %d PNGs of %d frames in %s" % (len(files), len(picks), os.path.join(work, "overlays")))
+    out_dir = work if smoke else EXP
+    wall = prep["wall_s"] + td["wall_s"] + (time.time() - t_phase) + args.setup_s
+    extra = {"prep": prep, "train": td, "trigger": trig, "gate_s1": gate, "tables": tables, "per_bin": per_bin, "ckpts": ck_recs, "n_frames": len(gt.items), "overlays": {"dir": os.path.join(work, "overlays"), "files": len(files), "frames": len(picks)}, "ms_per_frame": {k: s.get("ms_per_frame") for k, s in segs.items()}, "pca_match": pca_match(work), "memory": guard.summary()}
+    res = write_results(out_dir, m, v, exploratory, wall, device, extra)
+    log("score: R3 obj_recall_large %.4f, K-Means %.4f, gain %.4f [%.4f, %.4f]; Gate S1 %s; trigger (%s): %s" % (rlarge, m["kmeans_obj_recall_large"]["value"], gain[0], gain[1], gain[2], gate, trig[0], trig[1]))
+    log("verdicts: %s" % json.dumps({k: x["verdict"] for k, x in res["verdicts"].items()}))
+    return res
+
+
+def pca_match(work):
+    """Our refit PCA against X4b's (X4C_X4B_RUN/cache/pca.npz), when present: X4b's checkpoints
+    see our features, so their scores mean something only when the two bases agree."""
+    d = os.environ.get("X4C_X4B_RUN")
+    p = os.path.join(d, "cache", "pca.npz") if d else None
+    if not p or not os.path.exists(p):
+        return {"status": "X4b's pca.npz not given or missing"}
+    a = np.load(os.path.join(work, "cache", "pca.npz"))
+    b = np.load(p)
+    if a["components"].shape != b["components"].shape:
+        return {"status": "shape mismatch"}
+    cos = np.abs(np.sum(a["components"] * b["components"], 1) / (np.linalg.norm(a["components"], axis=1) * np.linalg.norm(b["components"], axis=1)))
+    sign = np.sign(np.sum(a["components"] * b["components"], 1))
+    return {"status": "ok", "abs_cos_min": float(cos.min()), "abs_cos_median": float(np.median(cos)), "sign_flips": int((sign < 0).sum()), "mean_max_abs_diff": float(np.abs(a["mean"] - b["mean"]).max())}
+
+
+# --- results ----------------------------------------------------------------------------------------
+
+
+KEY_METRICS = ["obj_recall_large", "obj_recall_small", "obj_recall_tiny", "obj_recall_all", "obj_recall_moving", "obj_recall_static", "merge_rate", "split_rate", "split_rate_large", "hidden_fp_rate", "recall_count_slope", "active_slots_median"]
+
+
+def fmt(e):
+    if e is None:
+        return "-"
+    s = "%.4f" % e["value"]
+    if "ci" in e:
+        s += " [%.4f, %.4f]" % (e["ci"]["low"], e["ci"]["high"])
+    return s
+
+
+def write_results(out_dir, m, v, exploratory, wall, device, extra):
+    sha, dirty, inputs, dirty_lines = provenance()
+    td, prep = extra["train"], extra["prep"]
+    rec = td["record"]
+    metrics = SC.flat_ci(m)
+    metrics["r3_steps"] = metric(rec.get("step", 0), "steps", 1)
+    metrics["r3_used_s"] = metric(rec["used_s"], "s", 1)
+    metrics["r3_restarts"] = metric(td["restarts"], "1", 1)
+    sep = [ev for ev in rec["events"] if ev[1] == "separated"]
+    if sep:
+        metrics["r3_steps_to_separation"] = metric(sep[0][0], "steps", 1)
+    for k in ("oracle_obj_recall_large", "oracle_obj_recall_all"):
+        if k in prep["oracle"]:
+            metrics[k] = metric(prep["oracle"][k]["value"], "1", prep["oracle"][k]["n"])
+    fc = prep["feature_cache"]
+    res = {
+        "schema": 1,
+        "experiment": EXP_ID,
+        "date": datetime.date.today().isoformat(),
+        "commits": [{"repo": "research", "sha": sha, "dirty": dirty}],
+        "inputs": inputs,
+        "exploratory": exploratory,
+        "tests": CLAIMS,
+        "verdicts": {c: {"verdict": v[c][0], "evidence": v[c][1]} for c in CLAIMS},
+        "metrics": metrics,
+        "seeds": [SEED, SC.KMEANS_SEED, stats.BOOT_SEED],
+        "wall_clock_s": round(wall, 1),
+        "env": env_block(device, extra["memory"]),
+        "stage1": {
+            "r3": {k: rec.get(k) for k in ("outcome", "step", "used_s", "separated", "events", "w_motion", "peak_vram", "nonfinite_steps", "final", "g1", "motion_balance", "setting")},
+            "attempts": td["attempts"],
+            "gate_s1": extra["gate_s1"],
+            "remedy_trigger": {"round": extra["trigger"][0], "reason": extra["trigger"][1]},
+            "x4b_checkpoints": extra["ckpts"],
+            "pca_match_x4b": extra["pca_match"],
+            "active_slots_per_count_bin": extra["per_bin"],
+            "breakdown": extra["tables"],
+            "overlays": {k: extra["overlays"][k] for k in ("files", "frames")},
+            "ms_per_frame": extra["ms_per_frame"],
+            "device_checks": prep["device_checks"],
+            "feature_cache": {"path": fc.get("path"), "rows": fc["rows"], "bytes": fc["bytes"], "shape": fc["shape"], "key": fc["key"], "done_marker_sha256": fc.get("done_marker_sha256"), "kept": True},
+            "phase_wall_s": {"prep": prep["wall_s"], "train": td["wall_s"]},
+        },
+        "shards_manifest_sha256": os.environ.get("X4_SHARDS_MANIFEST_SHA256"),
+    }
+    dump(os.path.join(out_dir, "results.json"), res)
+    L = ["# Results: %s, stage 1%s" % (EXP_ID, " (exploratory)" if exploratory else ""), "", "## Verdicts", "", "| claim | verdict | evidence |", "|---|---|---|"]
+    for c in CLAIMS:
+        L.append("| %s | %s | %s |" % (c, v[c][0], v[c][1]))
+    L += ["", "Gate S1: **%s** (R3 confirmation obj_recall_large %s; the gate is 0.1). Remedy trigger: round (%s), %s." % (extra["gate_s1"], fmt(m["obj_recall_large"]), extra["trigger"][0], extra["trigger"][1]), ""]
+    names = [n for n in ("r3", "kmeans", "x4b_r3", "x4b_r2") if any(k.startswith(("" if n == "r3" else n + "_") + "obj_recall_large") for k in m)]
+    heads = {"r3": "R3 (retrain)", "kmeans": "K-Means", "x4b_r3": "X4b ckpt_R3", "x4b_r2": "X4b ckpt_R2 (K=128)"}
+    L += ["## Metrics", "", "On the %d confirmation frames, with 95%% paired stratified-bootstrap intervals (2,000 resamples, seed %d)." % (extra["n_frames"], stats.BOOT_SEED), "", "| metric | " + " | ".join(heads[n] for n in names) + " |", "|---|" + "---|" * len(names)]
+    for k in KEY_METRICS:
+        L.append("| %s | " % k + " | ".join(fmt(m.get(("" if n == "r3" else n + "_") + k)) for n in names) + " |")
+    L += ["", "- slot_kmeans_gain_large: %s (n %d large sprites)" % (fmt(m["slot_kmeans_gain_large"]), m["slot_kmeans_gain_large"]["n"]), "- slot_kmeans_gain_all: %s" % fmt(m["slot_kmeans_gain_all"])]
+    if "r3_vs_x4b_r3_large" in m:
+        L.append("- R3 retrain minus X4b's ckpt_R3, obj_recall_large: %s (run-to-run spread of the recipe; informational)" % fmt(m["r3_vs_x4b_r3_large"]))
+    L += ["- R3 rung: %s at step %s after %.0f s, %s; %d restart(s); motion weight %s" % (rec["outcome"], rec.get("step"), rec["used_s"], "separated at step %d" % sep[0][0] if sep else "never separated", td["restarts"], "%.4g" % rec["w_motion"] if rec.get("w_motion") is not None else "-")]
+    for n, cr in extra["ckpts"].items():
+        L.append("- X4b ckpt_%s: %s" % (n, cr["status"]))
+    pm = extra["pca_match"]
+    L.append("- PCA refit vs X4b's: %s" % (pm["status"] if pm["status"] != "ok" else "min |cos| %.4f, median %.4f, %d sign flips" % (pm["abs_cos_min"], pm["abs_cos_median"], pm["sign_flips"])))
+    L += ["", "### Breakdown (recall by count bin x size x motion; matched / ground truth)", ""]
+    bins = ["[0,20)", "[20,40)", "[40,60)", "[60,inf)"]
+    for n in names:
+        L += ["%s:" % heads[n], "", "| count bin | size | motion | matched / sprites | recall |", "|---|---|---|---|---|"]
+        for r in extra["tables"][n]:
+            L.append("| %s | %s | %s | %d / %d | %s |" % (bins[r["count_bin"]], r["size"], r["motion"], r["matched"], r["sprites"], "%.3f" % (r["matched"] / r["sprites"]) if r["sprites"] else "-"))
+        L += ["", "Active slots per frame (labels with any argmax pixel), by count bin: " + "; ".join("%s: median %s over %d frames" % (bins[b["count_bin"]], "-" if b["active_median"] is None else "%.1f" % b["active_median"], b["frames"]) for b in extra["per_bin"][n]), ""]
+    L += ["## Checks", ""] + prep["checks"]
+    dc = prep["device_checks"]
+    L.append("- device checks on %s (run in prep): loader with %d workers, %d batches equal to the cache rows on the device; bf16 loss rel diff %.2g vs fp32 (< 5e-2); checkpoint save/load (map_location cpu) params, optimizer and RNG equal, resumed step loss rel diff %.2g; X4b ckpt_R3 on the device: %s" % (dc["device"], dc["loader"]["workers"], dc["loader"]["batches"], dc["bf16"]["rel"], dc["checkpoint"]["resumed_step_loss_rel"], dc["x4b_r3"]["status"] + (", obj_recall_all %.3f on %d frames" % (dc["x4b_r3"]["obj_recall_all"], dc["x4b_r3"]["frames"]) if "frames" in dc["x4b_r3"] else "")))
+    L.append("- oracle on the confirmation frames (stride-4 majority): obj_recall_large %.4f (floor %.1f)" % (prep["oracle"]["oracle_obj_recall_large"]["value"], ORACLE_MIN))
+    L.append("- B3: %d dead PCA channels over %d rows; displacement cache equal to on-the-fly block matching on %d batches" % (prep["b3"]["dead_channels"], prep["b3"]["rows"], prep["disp_check"]["batches"]))
+    L += ["", "## Deviations from the plan", ""] + ["- " + d for d in DEVIATIONS]
+    L += ["", "## Figures", "", "None committed. %d overlay PNGs of %d confirmation frames (R3 and K-Means) are under `%s` (game imagery, never committed)." % (extra["overlays"]["files"], extra["overlays"]["frames"], os.path.relpath(extra["overlays"]["dir"], os.path.dirname(os.path.dirname(EXP))).replace(os.sep, "/"))]
+    L += ["", "## Reproduce", "", "```", "# TheaterPC, Git Bash, in a fresh clone of this commit (three detached phases, each restartable):", "export UV=/d/research/tools/bin/uv.exe PYTHON_BASE=\"$(cat /d/research/tools/python312.txt)\" UV_CACHE_DIR=D:/research/nitrogen/cache/uv", "export X4C_SHARDS=<X4a shards dir> X4C_DINOV2=<X4a runs dir>/dinov2 X4C_X4B_LADDER=<X4b runs dir>/ladder X4C_X4B_RUN=<X4b runs dir>", "./run.sh --ram-cap-gb 24 --phase prep", "./run.sh --ram-cap-gb 24 --phase train", "./run.sh --ram-cap-gb 24 --phase score", "```", "", "Expected wall clock about %.0f min (prep %.0f, train %.0f, score %.0f). Tolerances (plan.md, unchanged):" % (wall / 60, prep["wall_s"] / 60, td["wall_s"] / 60, (wall - prep["wall_s"] - td["wall_s"]) / 60), ""] + ["- tolerance " + t for t in tolerances()]
+    L += ["", "## Notes", "", "- Stage 2 is not part of this run (the brief: stage 1 only); its claims are `inconclusive` here whatever Gate S1 says.", ""]
+    with open(os.path.join(out_dir, "results.md"), "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(L))
+    return res
+
+
+DEVIATIONS = [
+    "The oracle sanity check runs on the 500 confirmation frames (X4b ran it on the 2,000 evaluation frames); the confirmation frames are the ones scored.",
+    "X4b's Stage B and Stage P are not rerun: R3 uses X4b's Stage P pick for R3 (bf16, recompute on, dec_chunk 32, 3 workers, no pin, no compile), as the plan says.",
+]
+
+
+# --- main -------------------------------------------------------------------------------------------
+
+
+def parse_args(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--smoke", action="store_true")
+    ap.add_argument("--phase", choices=["prep", "train", "score", "all"], default="all")
+    ap.add_argument("--keep-cache", action="store_true", help="accepted for the plan's command line; X4c always keeps the caches (for X19)")
+    ap.add_argument("--ram-cap-gb", type=float, default=None)
+    ap.add_argument("--vram-frac", type=float, default=None)
+    ap.add_argument("--no-preflight", action="store_true", help="skip the preflight refusal (the runtime guard still runs); used by check_memguard")
+    return ap.parse_args(argv)
 
 
 def main(argv=None):
     args = parse_args(argv)
     runs = os.environ["X4_RUNS"]
-    if args.stage_b:
-        torch.set_num_threads(min(8, os.cpu_count() or 1))
-        rec = stageb.run(runs, provenance, log, minutes=args.b2_minutes)
-        return 0 if rec["pass"] else 1
     t_start = time.time()
     smoke = args.smoke
     cfg = SMOKE if smoke else FULL
     work = os.environ.get("X4_WORK_DIR") or (os.path.join(runs, "smoke") if smoke else runs)
-    if smoke:
+    if smoke and args.phase in ("all", "prep"):
         shutil.rmtree(work, ignore_errors=True)
     os.makedirs(work, exist_ok=True)
-    cache_dir = os.path.join(work, "cache")
-    os.makedirs(cache_dir, exist_ok=True)
-    # Shard reads retried after a failed CRC check, from every process (spawned loader workers inherit
-    # the variable as it is when they start). Until the ladder: a log of this invocation only, keyed by
-    # its start time, so an earlier run's retries (a phase-1-only run, a crashed attempt) aren't
-    # counted as this one's. The ladder switches to the log in its own dir (run_training).
     RETRY_LOGS["before_ladder"] = os.path.join(work, "read_retries-%s.jsonl" % time.strftime("%Y%m%dT%H%M%S", time.localtime(t_start)))
     os.environ[shard_io.RETRY_LOG_ENV] = RETRY_LOGS["before_ladder"]
     torch.manual_seed(SEED)
     np.random.seed(SEED)
     device = device_choice(smoke)
-    log("device %s, config %s" % (device, "smoke" if smoke else "full"))
-    stage_b = None
-    if not smoke:
-        stage_b = stageb.require(os.environ.get("X4_STAGE_B"), provenance()[2], log)
-
+    log("device %s, config %s, phase %s" % (device, "smoke" if smoke else "full", args.phase))
     c = MG.caps(device, args.ram_cap_gb, args.vram_frac)
     log("memory caps: " + MG.describe(c))
     if device == "cuda":
@@ -617,10 +1030,9 @@ def main(argv=None):
             sys.stderr.write(msg + "\n")
             return MG.PREFLIGHT_EXIT
         log("--no-preflight: " + msg.split(";")[0] + "; continuing so the runtime guard can be tested")
-
     guard = MG.MemoryGuard(c["ram_cap_bytes"], log, device).start()
     try:
-        return run(args, cfg, smoke, work, cache_dir, device, c, guard, t_start, sources, pre, stage_b)
+        return run(args, cfg, smoke, work, device, c, guard, t_start, sources, pre)
     except (MG.MemoryCapExceeded, torch.OutOfMemoryError) as e:
         msg = str(e) if isinstance(e, MG.MemoryCapExceeded) else "memory guard: CUDA allocation over the VRAM cap %.2f GB in stage %s (%s); stopping the run" % (c["vram_cap_bytes"] / MG.GB, guard.stage_name, str(e).splitlines()[0])
         if guard.checkpoint_fn is not None:
@@ -640,149 +1052,46 @@ def main(argv=None):
         guard.stop()
 
 
-def run(args, cfg, smoke, work, cache_dir, device, c, guard, t_start, sources, pre, stage_b):
-    with guard.stage("checks"):
-        check_lines = run_checks(smoke)
-
-    with guard.stage("shifts"):
-        t = time.time()
-        shifts = [D.source_shifts(s, None if smoke else os.path.join(cache_dir, "shifts_%s.npy" % s.name)) for s in sources]
-        log("scroll shifts: %.0f s" % (time.time() - t))
-    sp = splits(sources, cfg)
-    log("splits: train %s (minutes 0-%.1f), validation window %s%s: %s clips, %s G1 frames; evaluation %s, confirmation %s" % ([len(x) for x in sp["train"]], sp["train_end_min"], sp["val_window"], " (fallback, cut from training)" if sp["val_fallback"] else "", [len(x) for x in sp["val"]], [len(x) for x in sp["g1"]], [len(x) for x in sp["eval"]], [len(x) for x in sp["confirm"]]))
-
-    with guard.stage("eval"):
-        t = time.time()
-        gt = E.GroundTruth(sources, sp["eval"], shifts, D.T)
-        orc = oracle.oracle_scores(gt)
-        one = oracle.one_label_scores(gt)
-        oracle_rec = {k: {"value": float(v["value"]), "n": int(v["n"])} for k, v in list(orc.items()) + list(one.items()) if k.endswith(("obj_recall_large", "obj_recall_all", "merge_rate"))}
-        log("oracle on the %d evaluation frames: obj_recall_large %.4f, obj_recall_all %.4f; one-label recall_all %.4f merge_rate %.4f (%.0f s)" % (len(gt.items), orc["oracle_obj_recall_large"]["value"], orc["oracle_obj_recall_all"]["value"], one["onelabel_obj_recall_all"]["value"], one["onelabel_merge_rate"]["value"], time.time() - t))
-        # The exact one-label scores (recall 0, merge_rate 1) hold on the smoke fixture only (plan.md,
-        # "Oracle in src/checks/"): on real frames an object covering most of the frame can match the
-        # whole-frame label, so there they are logged, and only the oracle's floor gates the run.
-        if smoke and (one["onelabel_obj_recall_all"]["value"] != 0.0 or one["onelabel_merge_rate"]["value"] != 1.0):
-            raise SystemExit("oracle check: the one-label prediction must score recall 0 and merge_rate 1 on the smoke fixture")
-        if not smoke and orc["oracle_obj_recall_large"]["value"] < ORACLE_MIN:
-            raise SystemExit("oracle check: the stride-4 majority oracle reaches obj_recall_large %.4f < %.1f on the evaluation frames; the evaluation can't read G1 as planned" % (orc["oracle_obj_recall_large"]["value"], ORACLE_MIN))
-
-    sets = [sp["train"], sp["val"], sp["g1"], sp["confirm"]]
-    rowmaps, order = D.row_index(sources, sets)
-    key = order_hash(order, {"pca_dim": cfg["pca_dim"], "n_probe": cfg["n_probe"], "probe_patches": cfg["probe_patches"], "smoke": smoke, "sources": [s.name for s in sources]})
-
-    def recognizer():
-        if smoke:
-            model, name = recog.TinyRecognizer(SEED).eval(), "tiny-random (smoke)"
-        else:
-            model, name = recog.load_dinov2(os.environ["DINOV2_CODE"])
-        log("recognizer: %s" % name)
-        with guard.stage("pca_fit"):
-            t = time.time()
-            pca, n = fit_pca(sources, sp["train"], model, device, cfg, guard)
-            log("PCA-%d fit on %d patches: explained variance %.4f (%.0f s)" % (cfg["pca_dim"], n, pca.explained, time.time() - t))
-        np.savez(os.path.join(cache_dir, "pca.npz"), mean=pca.mean, components=pca.components, explained=pca.explained)
-        return model, pca, {"recognizer": name, "pca_explained_var": pca.explained, "pca_fit_patches": int(n)}
-
-    with guard.stage("feature_cache"):
-        cache, cache_info = feature_cache(cache_dir, sources, order, recognizer, device, cfg, guard, key)
-    with guard.stage("disp_cache"):
-        dkey = order_hash(order, {"shifts": hashlib.sha256(b"".join(np.ascontiguousarray(x).tobytes() for x in shifts)).hexdigest(), "motion": [motion.SEARCH, motion.CELL, motion.WIN, motion.STILL_SAD, motion.DISP_PENALTY], "motion_py": file_sha256(motion.__file__), "smoke": smoke, "sources": [s.name for s in sources]})
-        disp_path, disp_info = disp_cache(cache_dir, sources, order, shifts, device, cfg, guard, dkey)
-    if device == "cuda":
-        torch.cuda.empty_cache()
+def run(args, cfg, smoke, work, device, c, guard, t_start, sources, pre):
+    phases = ["prep", "train", "score"] if args.phase == "all" else [args.phase]
+    check_lines = None
+    if "prep" in phases:
+        with guard.stage("checks"):
+            check_lines = run_checks(smoke)
+    ctx, cache_info = setup_data(cfg, smoke, work, sources, device, guard, building="prep" in phases)
+    args.setup_s = time.time() - t_start
     try:
-        b3r = b3(cache, cfg["b3_rows"])
-        b3r["pca_explained_var"] = cache_info.get("pca_explained_var")
-        log("B3: per-channel std over %d rows %.4g..%.4g, %d dead channels, PCA explained variance %s -> %s" % (b3r["rows"], b3r["std_min"], b3r["std_max"], b3r["dead_channels"], b3r["pca_explained_var"], "pass" if b3r["pass"] else "FAIL"))
-        if not b3r["pass"]:
-            raise SystemExit("B3: dead PCA channels in the feature cache")
-        ctx = Ctx(cfg, sources, shifts, sp, rowmaps, cache, disp_path, device, guard, smoke)
-        with guard.stage("disp_check"):
-            disp_info["check"] = check_disp_cache(ctx, cfg["disp_check_batches"])
-        cache_info = dict(cache_info, disp_cache=disp_info)
-        return run_training(args, cfg, smoke, work, device, c, guard, t_start, sources, pre, stage_b, check_lines, sp, oracle_rec, cache_info, b3r, ctx)
+        for ph in phases:
+            t_phase = time.time()
+            if ph == "prep":
+                phase_prep(args, cfg, smoke, work, device, c, guard, sources, pre, check_lines, ctx, cache_info)
+            elif ph == "train":
+                if smoke:
+                    # The smoke's simulated interruption: the first attempt stops mid-rung (after a
+                    # checkpoint); the rerun must restart the rung from step 0 (plan.md, Smoke mode).
+                    ctx.interrupt_at = SMOKE_INTERRUPT_STEP
+                    try:
+                        phase_train(args, cfg, smoke, work, device, c, guard, ctx)
+                        raise SystemExit("smoke: the simulated interruption did not happen")
+                    except SimulatedInterrupt as e:
+                        log("smoke: %s; restarting the rung" % e)
+                    ctx.interrupt_at = None
+                    if not os.path.exists(os.path.join(work, "ladder", "ckpt_R3.pt")):
+                        raise SystemExit("smoke: the interrupted attempt wrote no checkpoint, so the restart path isn't exercised")
+                    td = phase_train(args, cfg, smoke, work, device, c, guard, ctx)
+                    if td["restarts"] != 1 or not os.path.isdir(os.path.join(work, "ladder.attempt1")):
+                        raise SystemExit("smoke: expected one restart with ladder.attempt1 kept aside, got %s" % td["attempts"])
+                    first_eval = td["record"]["trace"][0]["step"] if td["record"]["trace"] else None
+                    if first_eval is not None and first_eval != rules(cfg).eval_every:
+                        raise SystemExit("smoke: the restarted rung's first evaluation is at step %s, not %d: it resumed" % (first_eval, rules(cfg).eval_every))
+                else:
+                    phase_train(args, cfg, smoke, work, device, c, guard, ctx)
+            else:
+                phase_score(args, cfg, smoke, work, device, c, guard, ctx, t_phase)
+            args.setup_s = 0.0
     finally:
-        cache.close()
-
-
-def stagep_key(smoke, c):
-    """What Stage P's stored rows are keyed by: the code's inputs fingerprint, the config and
-    the memory caps (a row that ran out of RAM or VRAM under one cap says nothing about
-    another; review L4). A dirty tree's rows are never reused (its fingerprint doesn't describe
-    the code)."""
-    _, dirty, inputs, _ = provenance()
-    return {"inputs": inputs, "smoke": smoke, "ram_cap_bytes": c["ram_cap_bytes"], "vram_cap_bytes": c["vram_cap_bytes"], "dirty_run": time.time() if dirty else None}
-
-
-def run_training(args, cfg, smoke, work, device, c, guard, t_start, sources, pre, stage_b, check_lines, sp, oracle_rec, cache_info, b3r, ctx):
-    rs = rungs(cfg)
-    base = dict(rs[0][1], precision="fp32", recompute=True, dec_chunk=cfg["dec_chunk"], compile=False, workers=cfg["workers"], pin_memory=False, sa_detach=False)
-    phase1_path = os.path.join(work, "phase1.json")
-    inputs = provenance()[2]
-    phase1 = None
-    if not smoke and os.path.exists(phase1_path):
-        p = json.load(open(phase1_path, encoding="utf-8"))
-        if p.get("inputs") == inputs and not p.get("dirty"):
-            phase1 = p
-            log("stage P: reusing the pick in %s (%s)" % (phase1_path, json.dumps(p["stage_p"]["pick"])))
-    if phase1 is None:
-        cum = {}
-        rung_cfgs = {}
-        for name, over in rs:
-            cum = dict(cum, **over)
-            rung_cfgs[name] = dict(cum)  # nothing stripped: each rung row runs the rung's real start
-        with guard.stage("train"):
-            block = stagep.run_stage_p(base, ctx.make_trainer, ctx.make_loader, ctx.val_batches, device, os.path.join(work, "stage_p"), log, stagep.SMOKE_COUNTS if smoke else stagep.FULL_COUNTS, est_fn=vram_estimate(cfg, sources, device), rung_cfgs=rung_cfgs, rung_start=lambda tr, s: ladder_run.stage_start(ctx, tr, s), rung_after=lambda tr: ladder_run.rung_evals(ctx, tr), guard=guard, ram_fn=ram_fit(cfg, sources, c, device), inputs=stagep_key(smoke, c), vram_cap=c["vram_cap_bytes"] if device == "cuda" else None)
-        proj = projection(block, cfg, len(rs))
-        for n, p in proj.items():
-            if p:
-                log("projection: %s %.3f s/step -> %d steps in an equal share (%.1f h), %d over the whole cap" % (n, p["step_s"], p["steps_in_share"], p["share_s"] / 3600, p["steps_if_whole_cap"]))
-        sha, dirty, inputs, _ = provenance()
-        phase1 = {"commit": sha, "dirty": dirty, "inputs": inputs, "stage_b": None if stage_b is None else {k: stage_b[k] for k in ("commit", "pass", "b1", "b2")}, "splits": {k: sp[k] for k in ("val_window", "val_fallback", "train_end_min")} | {"counts": {k: [len(x) for x in sp[k]] for k in ("train", "eval", "confirm", "val", "g1")}}, "oracle": oracle_rec, "feature_cache": cache_info, "b3": b3r, "stage_p": block, "projection": proj, "preflight": pre, "memory": guard.summary(), "wall_s": time.time() - t_start}
-        dump(phase1_path, phase1)
-        log("phase 1: wrote %s" % phase1_path)
-    if args.stop_after == "stage_p":
-        log("stopping after Stage P (--stop-after stage_p); the feature cache is kept for phase 2")
-        return 0
-
-    pick = phase1["stage_p"]["pick"]
-    lad = ladder_run.Ladder(ctx, rs, dict(base, **pick), ladder.Rules(**cfg["rules"]), cfg["cap_s"], os.path.join(work, "ladder"), stop_margin_s=cfg["stop_margin_s"], ckpt_every_s=cfg["ckpt_every_s"], log_every=cfg["log_every"])
-    # The ladder's retries go to its own dir: one log for all its invocations (a resume appends), and
-    # a ladder started from scratch (its dir renamed aside) starts a fresh one.
-    RETRY_LOGS["ladder"] = os.path.join(work, "ladder", "read_retries.jsonl")
-    os.environ[shard_io.RETRY_LOG_ENV] = RETRY_LOGS["ladder"]
-    with guard.stage("train"):
-        state = lad.run()
-    memory = {"caps": c, "preflight": pre, **guard.summary()}
-    wall = time.time() - t_start
-    extra = {
-        "deviations": DEVIATIONS,
-        "reproduce": [
-            "```",
-            "# Mac CPU, at this commit: Stage B",
-            "X4B_CLIPS=<npz of 16 real clips> ./run.sh --stage-b",
-            "# TheaterPC, Git Bash, in a clone of this commit, with that stage_b.json in runs/%s/:" % EXP_ID,
-            "UV=/d/research/tools/bin/uv.exe PYTHON_BASE=\"$(cat /d/research/tools/python312.txt)\" UV_CACHE_DIR=D:/research/nitrogen/cache/uv \\",
-            "  X4B_SHARDS=<X4a's shards> X4B_DINOV2=<X4a's dinov2 dir> ./run.sh --stop-after stage_p --keep-cache",
-            "  ... ./run.sh --keep-cache   # phase 2: the ladder",
-            "```",
-            "",
-            "Expected wall clock about %.0f min for this run. Tolerances (plan.md, unchanged):" % (wall / 60),
-            "",
-        ] + ["- tolerance " + t for t in tolerances()],
-    }
-    out_dir = work if smoke else EXP
-    write_results(out_dir, state, phase1, check_lines, wall, device, memory, extra)
-    if not smoke and not args.keep_cache:
-        p = ctx.cache.path
         ctx.cache.close()
-        os.remove(p)
-        os.remove(p + ".done.json")
-        log("deleted the feature cache %s" % p)
-        os.remove(ctx.disp_path)
-        os.remove(ctx.disp_path + ".done.json")
-        log("deleted the displacement cache %s" % ctx.disp_path)
-    log("%s: done in %.1f s, peak private memory %.2f GB (%s), peak resident %.2f GB; ladder %s" % ("smoke" if smoke else "run", wall, guard.overall_peak / MG.GB, MG.PRIVATE_MEASURE, guard.overall_peak_rss / MG.GB, {n: r["outcome"] for n, r in state["records"].items()}))
+    log("%s: phase %s done in %.1f s, peak private memory %.2f GB (%s)" % ("smoke" if smoke else "run", args.phase, time.time() - t_start, guard.overall_peak / MG.GB, MG.PRIVATE_MEASURE))
     return 0
 
 

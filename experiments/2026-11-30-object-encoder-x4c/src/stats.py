@@ -3,12 +3,12 @@
 Per-frame tables hold, for each evaluation frame, its recording (stratum) and per-bin sums
 (numerators and denominators). A pooled ratio is sum(num) / sum(den) over frames; its interval
 is the percentile interval of the ratio over resamples that draw frames with replacement within
-each recording (2,000 resamples, numpy.random.default_rng(20261128) made fresh per interval).
+each recording (2,000 resamples, numpy.random.default_rng(20261130) made fresh per interval).
 """
 
 import numpy as np
 
-BOOT_SEED = 20261128
+BOOT_SEED = 20261130  # X4c (plan.md, Success criteria); X4b used 20261128
 BOOT_N = 2000
 LEVEL = 0.95
 
