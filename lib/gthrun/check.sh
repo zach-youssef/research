@@ -21,7 +21,7 @@ set -euo pipefail
 
 HARNESS_COMMIT=b2d8aa31e845b242c2f3493fe62c87abffe65eb0  # as lib/gthbaselines: v5 sprite-mask shards
 UV_VERSION=0.13.10
-HARNESS_URL="${GTH_HARNESS_URL:-https://github.com/zach-youssef/game-transformer-harness.git}"
+HARNESS_URL="${GTH_HARNESS_URL:-https://github.com/zoey-youssef/game-transformer-harness.git}"
 
 HERE="$(cd "$(dirname "$0")" && pwd -P)"
 REPO="$(cd "$HERE/../.." && pwd -P)"

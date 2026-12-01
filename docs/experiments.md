@@ -73,7 +73,7 @@ before CUDA starts. The plan declares the packages it imports from `lib/` in `us
 | `budget_downloads_mb` | Download budget in MB: datasets, models and packages all count. |
 | `ci_smoke` | `true` or `false`: whether CI runs `./run.sh --smoke` ("CI smoke" below). Set it only when the smoke needs no GPU, ROM, private data or download beyond the pinned requirements. |
 | `uses_lib` | Optional, before `approved`: an inline list of the packages under `lib/` the experiment's `src/` imports (`uses_lib: [gthrun]`). `results.json` then fingerprints them (`inputs.lib`), and the CI smoke reruns the experiment when they change. `kb.py check` requires it on a plan whose `src/` imports from `lib/`, except a `done` plan whose `run.sh` pins the package's tree (`LIB_TREE=<40 hex>`, as the JOWA experiments do), and leaves it out otherwise. |
-| `approved` | Empty until approved, then `<user> <YYYY-MM-DD>` (`zach-youssef 2026-11-03`). |
+| `approved` | Empty until approved, then `<user> <YYYY-MM-DD>` (`zoey-youssef 2026-11-03`). |
 
 `gpu`, `budget_wall_min` and `budget_downloads_mb` are the plan's budget. Sections, in this
 order:
