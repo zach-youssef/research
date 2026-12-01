@@ -48,7 +48,7 @@ present and in this order. `templates/paper-note.md` is the starting point, and
 | `## Assumptions` | The conditions the claims rest on, stated or inferred, one per line, with stable ids (below). |
 | `## Claims` | The paper's testable claims, one per line, with stable ids and the assumptions each uses (below). |
 | `## Implementation notes` | What an implementation needs that the paper doesn't state, each with its source. |
-| `## Limitations / open questions` | Limitations the paper admits, and the reader's open questions (marked as such). |
+| `## Limitations / open questions` | Limitations the paper admits, and the reader's open questions (marked as such). A paper's internal inconsistency (its numbers or claims disagree with each other) goes here; it becomes a claim only when our plan depends on the number. |
 | `## Related` | Links to other notes, each with a relation. |
 | `## Experiments` | Generated block: the experiments that test this paper's claims. |
 
@@ -223,6 +223,9 @@ single `.`. A long line may wrap at about 100 columns: an indented line that doe
   directly.
 - A claim is something the paper asserts and an experiment could check: a bound, a measured
   result, a property of the method. Background and definitions go in `Method`.
+- **A survey's claims are its own assertions.** A survey's claims are what the survey itself
+  says, cited to its own pages. The results of the papers it surveys are not its claims: they
+  go in those papers' notes, read from the papers.
 
 Reference examples (`kb.py check` rejects the right-hand column):
 
@@ -234,6 +237,8 @@ Reference examples (`kb.py check` rejects the right-hand column):
 | `(Thm. 2, Sec. 3.3, p. 7)`, `(Lemma 1, p. 4)`, `(Prop. 1, p. 4)` | `(Theorem 2, p. 7)`, `(Thm. 2)`: `Thm.` is the keyword, and a page or section is needed |
 | `(Fig. 6, p. 5)` for its caption | `(Fig. 6 caption, p. 5)` |
 | `(p. 7)` for a section the paper doesn't number | `(Sec. Related Work)` |
+| `(Table 15-18, p. 12)`, `(App. A.2, p. 9)` | `(Tables 15-18)`, `(App.)`, `(appendix)`: no plural keywords, no bare labels |
+| `(Fig. 4, p. 3)`, `(Sec. 2, Eq. 5)` | `(Def. 2)`, `(Remark 3)`, `(Assumption 1)`: these keywords aren't accepted, so cite the page or section |
 
 A range between numbered labels is one part (`Sec. 5.1.3-5.1.4`, `Eq. 16-18`); a range of
 lowercase sub-labels isn't (`Fig. 3a-b`).

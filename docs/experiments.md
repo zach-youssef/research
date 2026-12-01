@@ -315,9 +315,18 @@ from the plan), and `## Notes`
 
 ## Reproducibility
 
-- `requirements.txt` pins every dependency with `==`. `run.sh` creates
+- `requirements.txt` pins every dependency with `==`, transitive ones included: pin the full
+  resolved set, not only the direct imports. `run.sh` creates
   `runs/<experiment>/.venv` from it with the Python it was tested with, and records that
   version in `env.python`.
+- **ale-py** (the Atari emulator) is pinned in the experiment's own venv only, and never
+  installed anywhere else. Its 0.9 and later wheels bundle the Atari ROMs.
+- **A resizer named "area" isn't necessarily cv2 `INTER_AREA`.** The harness's `area` is a
+  `fast_image_resize` Box convolution, and it differs from cv2 `INTER_AREA` by up to 55 gray
+  levels on Atari frames. Compare at native size before any resize, and say which resizer a
+  comparison used.
+- **Long jobs** run with `python -u`: Python block-buffers a redirected stdout, so without it
+  the log is written in large blocks and looks empty or stale for a long time.
 - Every source of randomness is seeded from `seeds`, and the seeds are recorded.
 - The full run is from a clean, committed tree; `record_env` (in `tools/lab`, not written yet)
   captures the commits, the dirty flags, the `inputs` fingerprint and the environment. A tree
@@ -459,6 +468,15 @@ experiments and caches under `D:\research\`. `2026-11-25-adaworld-shmup-latents`
   on `$` surviving the cmd quoting. Have the remote command write its exit code to a file and wait by polling that
   file, not the log: the log is buffered, and `dir` showed it at 0 bytes while the run was
   going.
+- **Watchers are script files.** Any watcher run over ssh to the PC is a script file: inline
+  `bash -lc "grep -E \"…\""` breaks under cmd, silently, and a watcher that never fired is
+  easy to miss.
+- **Updates and resumes.** Forced Windows updates can reboot the PC mid-run. Pause updates
+  before a long run, or rely on the resume path. A resume uses new log names: a
+  `pc_phaseN.sh` script overwrites its log with `>`, so each launch gets its own name
+  (`pc_phase2e.log`, `pc_phase2f.log`) and earlier logs survive.
+- **Account limits.** The `claude` account can't run `systeminfo` or `net statistics`, so
+  boot time is read from MSYS `/proc/uptime` instead.
 - **Text and `-I`.** Windows Python defaults text IO to cp1252, and `-I` ignores `PYTHONUTF8`:
   run Python with `-X utf8` and open text files with `encoding="utf-8"` (Reproducibility,
   "Portable `run.sh`"). The default newline writes CRLF: open output files with

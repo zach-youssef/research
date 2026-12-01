@@ -63,21 +63,26 @@ long as nothing identifying is added), no identity, and 3 s between calls to arX
   http returned nothing. `-L` follows arXiv's redirects.
 - Compare the API's title with the title printed on the PDF; versions get retitled. The note's
   `title` is the printed one, and a mismatch means the metadata may describe another version.
+- **OpenReview** answers curl with 403 (a browser challenge). Take the paper from arXiv or the
+  authors' page instead; if only OpenReview has it, that's a choice for the user.
 
 ## Reading
 
 - **Read tool first.** Read the PDF with the `pages` parameter, at most 20 pages per call, so
   figures, tables and equations are seen as printed. Read renders PDFs with poppler
-  (`pdftoppm`); where poppler isn't installed it can't take PDFs at all, so use the PDFKit
-  fallback below.
-- **Page counts.** Trust the renderer's count (Read's, or PDFKit's): `file` reports wrong
-  counts, and `mdls`'s `kMDItemNumberOfPages` can be `(null)`.
-- **Big or scanned PDFs.** When Read can't take the PDF (the 117 MB 3DGS PDF was too big) or a
-  page has no text layer, `tools/pdf_pages.swift` (not written yet; it uses macOS PDFKit, so it
-  needs no install) writes `pages/pN.txt` for every page and, on request, `pages/pN.png`. Read
-  the PNGs to see the page, and Grep the text to find where something is said. PDFKit's text
-  for math and multi-column layouts is rough: check equations and numbers against the page
-  image before writing them into a note.
+  (`pdftoppm`), which is installed (2026-11-21). Read needs poppler: if `pdftoppm` is missing,
+  run `brew install poppler`.
+- **Page counts.** Trust the renderer's count (Read's, or `pdfinfo`'s): `file` reports wrong
+  counts (it said 8 pages for a 34-page PDF), and `mdls`'s `kMDItemNumberOfPages` can be `(null)`.
+- **Big, scanned or broken PDFs.** When Read can't take the PDF (the 117 MB 3DGS PDF was too
+  big), or a page has no text layer, or a page looks short (a broken xref can make Read drop a
+  page column), use poppler directly: `pdftotext -f N -l N` for a page's text and
+  `pdftoppm -r <dpi> -png` for renders. `pdftoppm` names its files `p-01.png`, so rename them
+  to `pages/pN.png`. Keep the text under `pages/pN.txt`. Read the PNGs to see the page, and
+  Grep the text to find where something is said. `pdftotext` scrambles table columns (and
+  `-layout` garbles two-column tables) and renders check and cross marks as `3` and `7`: read
+  tables from the PNGs. Check equations and numbers against the page image before writing
+  them into a note. (`tools/pdf_pages.swift` was dropped: poppler covers it.)
 - **Small labels in charts** that are drawn as graphics (no text layer) are unreadable at the
   normal render size: render the page at 4× and crop the region with
   `sips -c <height> <width> --cropOffset <y> <x> in.png --out crop.png` (macOS `sips` takes the
