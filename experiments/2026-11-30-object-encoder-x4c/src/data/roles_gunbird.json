@@ -1,0 +1,4913 @@
+{
+ "capture": "gunbird-20261127T211420Z-26003-0000.gthrec",
+ "coverage": 0.8720522064782985,
+ "entries": [
+  {
+   "code": 858,
+   "instances": 50470,
+   "palette": 1,
+   "role": "hud",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 519,
+   "instances": 34974,
+   "palette": 0,
+   "role": "hud",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 240,
+   "instances": 34248,
+   "palette": 8,
+   "role": "hud",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 517,
+   "instances": 31870,
+   "palette": 0,
+   "role": "hud",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 57,
+   "instances": 23287,
+   "palette": 0,
+   "role": "hud",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 493,
+   "instances": 18986,
+   "palette": 0,
+   "role": "hud",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 3597,
+   "instances": 18502,
+   "palette": 2,
+   "role": "enemy_bullet",
+   "source": "frames",
+   "x6_role": "enemy_bullet"
+  },
+  {
+   "code": 3598,
+   "instances": 17599,
+   "palette": 2,
+   "role": "enemy_bullet",
+   "source": "frames",
+   "x6_role": "enemy_bullet"
+  },
+  {
+   "code": 812,
+   "instances": 16974,
+   "palette": 1,
+   "role": "pickup",
+   "source": "frames",
+   "x6_role": "pickup"
+  },
+  {
+   "code": 814,
+   "instances": 16897,
+   "palette": 1,
+   "role": "pickup",
+   "source": "frames",
+   "x6_role": "pickup"
+  },
+  {
+   "code": 810,
+   "instances": 16886,
+   "palette": 1,
+   "role": "pickup",
+   "source": "frames",
+   "x6_role": "pickup"
+  },
+  {
+   "code": 816,
+   "instances": 16829,
+   "palette": 1,
+   "role": "pickup",
+   "source": "frames",
+   "x6_role": "pickup"
+  },
+  {
+   "code": 818,
+   "instances": 16771,
+   "palette": 1,
+   "role": "pickup",
+   "source": "frames",
+   "x6_role": "pickup"
+  },
+  {
+   "code": 3599,
+   "instances": 16766,
+   "palette": 2,
+   "role": "enemy_bullet",
+   "source": "frames",
+   "x6_role": "enemy_bullet"
+  },
+  {
+   "code": 820,
+   "instances": 16689,
+   "palette": 1,
+   "role": "pickup",
+   "source": "frames",
+   "x6_role": "pickup"
+  },
+  {
+   "code": 822,
+   "instances": 16635,
+   "palette": 1,
+   "role": "pickup",
+   "source": "frames",
+   "x6_role": "pickup"
+  },
+  {
+   "code": 824,
+   "instances": 16578,
+   "palette": 1,
+   "role": "pickup",
+   "source": "frames",
+   "x6_role": "pickup"
+  },
+  {
+   "code": 3600,
+   "instances": 15968,
+   "palette": 2,
+   "role": "enemy_bullet",
+   "source": "frames",
+   "x6_role": "enemy_bullet"
+  },
+  {
+   "code": 3601,
+   "instances": 15239,
+   "palette": 2,
+   "role": "enemy_bullet",
+   "source": "frames",
+   "x6_role": "enemy_bullet"
+  },
+  {
+   "code": 3602,
+   "instances": 14401,
+   "palette": 2,
+   "role": "enemy_bullet",
+   "source": "frames",
+   "x6_role": "enemy_bullet"
+  },
+  {
+   "code": 3603,
+   "instances": 13620,
+   "palette": 2,
+   "role": "enemy_bullet",
+   "source": "frames",
+   "x6_role": "enemy_bullet"
+  },
+  {
+   "code": 3604,
+   "instances": 12917,
+   "palette": 2,
+   "role": "enemy_bullet",
+   "source": "frames",
+   "x6_role": "enemy_bullet"
+  },
+  {
+   "code": 12383,
+   "instances": 11420,
+   "palette": 12,
+   "role": "other",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 498,
+   "instances": 9502,
+   "palette": 0,
+   "role": "hud",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 497,
+   "instances": 9484,
+   "palette": 0,
+   "role": "hud",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 13221,
+   "instances": 9145,
+   "palette": 6,
+   "role": "effect",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 56,
+   "instances": 8327,
+   "palette": 0,
+   "role": "hud",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 139,
+   "instances": 7990,
+   "palette": 0,
+   "role": "hud",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 32,
+   "instances": 7942,
+   "palette": 0,
+   "role": "hud",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 140,
+   "instances": 6912,
+   "palette": 0,
+   "role": "hud",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 13221,
+   "instances": 6374,
+   "palette": 15,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 3605,
+   "instances": 6179,
+   "palette": 2,
+   "role": "enemy_bullet",
+   "source": "frames",
+   "x6_role": "enemy_bullet"
+  },
+  {
+   "code": 0,
+   "instances": 6138,
+   "palette": 0,
+   "role": "other",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 3606,
+   "instances": 5782,
+   "palette": 2,
+   "role": "enemy_bullet",
+   "source": "suggested",
+   "x6_role": "enemy_bullet"
+  },
+  {
+   "code": 408,
+   "instances": 5683,
+   "palette": 0,
+   "role": "other",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 3607,
+   "instances": 5389,
+   "palette": 2,
+   "role": "enemy_bullet",
+   "source": "suggested",
+   "x6_role": "enemy_bullet"
+  },
+  {
+   "code": 27265,
+   "instances": 5382,
+   "palette": 28,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 3608,
+   "instances": 5055,
+   "palette": 2,
+   "role": "enemy_bullet",
+   "source": "suggested",
+   "x6_role": "enemy_bullet"
+  },
+  {
+   "code": 141,
+   "instances": 5031,
+   "palette": 0,
+   "role": "hud",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 13165,
+   "instances": 4680,
+   "palette": 15,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 828,
+   "instances": 4671,
+   "palette": 1,
+   "role": "pickup",
+   "source": "frames",
+   "x6_role": "pickup"
+  },
+  {
+   "code": 830,
+   "instances": 4647,
+   "palette": 1,
+   "role": "pickup",
+   "source": "frames",
+   "x6_role": "pickup"
+  },
+  {
+   "code": 826,
+   "instances": 4646,
+   "palette": 1,
+   "role": "pickup",
+   "source": "frames",
+   "x6_role": "pickup"
+  },
+  {
+   "code": 101,
+   "instances": 4628,
+   "palette": 0,
+   "role": "hud",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 832,
+   "instances": 4607,
+   "palette": 1,
+   "role": "pickup",
+   "source": "frames",
+   "x6_role": "pickup"
+  },
+  {
+   "code": 834,
+   "instances": 4599,
+   "palette": 1,
+   "role": "pickup",
+   "source": "frames",
+   "x6_role": "pickup"
+  },
+  {
+   "code": 836,
+   "instances": 4586,
+   "palette": 1,
+   "role": "pickup",
+   "source": "frames",
+   "x6_role": "pickup"
+  },
+  {
+   "code": 838,
+   "instances": 4574,
+   "palette": 1,
+   "role": "pickup",
+   "source": "suggested",
+   "x6_role": "pickup"
+  },
+  {
+   "code": 3609,
+   "instances": 4569,
+   "palette": 2,
+   "role": "enemy_bullet",
+   "source": "frames",
+   "x6_role": "enemy_bullet"
+  },
+  {
+   "code": 840,
+   "instances": 4561,
+   "palette": 1,
+   "role": "pickup",
+   "source": "frames",
+   "x6_role": "pickup"
+  },
+  {
+   "code": 128,
+   "instances": 4519,
+   "palette": 0,
+   "role": "hud",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 3610,
+   "instances": 4150,
+   "palette": 2,
+   "role": "enemy_bullet",
+   "source": "suggested",
+   "x6_role": "enemy_bullet"
+  },
+  {
+   "code": 13169,
+   "instances": 4029,
+   "palette": 15,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 13229,
+   "instances": 3993,
+   "palette": 15,
+   "role": "enemy",
+   "source": "suggested",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 13177,
+   "instances": 3986,
+   "palette": 15,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 13185,
+   "instances": 3962,
+   "palette": 15,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 13181,
+   "instances": 3892,
+   "palette": 15,
+   "role": "enemy",
+   "source": "suggested",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 20165,
+   "instances": 3822,
+   "palette": 27,
+   "role": "other",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 3611,
+   "instances": 3788,
+   "palette": 2,
+   "role": "enemy_bullet",
+   "source": "suggested",
+   "x6_role": "enemy_bullet"
+  },
+  {
+   "code": 232,
+   "instances": 3765,
+   "palette": 0,
+   "role": "hud",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 13173,
+   "instances": 3732,
+   "palette": 15,
+   "role": "enemy",
+   "source": "suggested",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 12347,
+   "instances": 3724,
+   "palette": 12,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 19168,
+   "instances": 3723,
+   "palette": 26,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 20151,
+   "instances": 3664,
+   "palette": 31,
+   "role": "other",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 4180,
+   "instances": 3579,
+   "palette": 8,
+   "role": "player",
+   "source": "frames",
+   "x6_role": "player"
+  },
+  {
+   "code": 13735,
+   "instances": 3531,
+   "palette": 17,
+   "role": "other",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 4176,
+   "instances": 3492,
+   "palette": 8,
+   "role": "player",
+   "source": "frames",
+   "x6_role": "player"
+  },
+  {
+   "code": 3612,
+   "instances": 3383,
+   "palette": 2,
+   "role": "enemy_bullet",
+   "source": "gallery",
+   "x6_role": "enemy_bullet"
+  },
+  {
+   "code": 20005,
+   "instances": 3373,
+   "palette": 25,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 408,
+   "instances": 3263,
+   "palette": 5,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 12542,
+   "instances": 3260,
+   "palette": 12,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 3632,
+   "instances": 3210,
+   "palette": 2,
+   "role": "enemy_bullet",
+   "source": "gallery",
+   "x6_role": "enemy_bullet"
+  },
+  {
+   "code": 17765,
+   "instances": 3164,
+   "palette": 31,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 480,
+   "instances": 3163,
+   "palette": 0,
+   "role": "hud",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 19360,
+   "instances": 3163,
+   "palette": 25,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 153,
+   "instances": 3103,
+   "palette": 0,
+   "role": "hud",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 13225,
+   "instances": 3087,
+   "palette": 15,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 212,
+   "instances": 3046,
+   "palette": 0,
+   "role": "hud",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 512,
+   "instances": 3041,
+   "palette": 0,
+   "role": "hud",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 545,
+   "instances": 3030,
+   "palette": 0,
+   "role": "hud",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 12560,
+   "instances": 3022,
+   "palette": 12,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 131,
+   "instances": 2965,
+   "palette": 0,
+   "role": "hud",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 111,
+   "instances": 2930,
+   "palette": 0,
+   "role": "hud",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 20757,
+   "instances": 2925,
+   "palette": 29,
+   "role": "hud",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 12341,
+   "instances": 2812,
+   "palette": 12,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 13109,
+   "instances": 2789,
+   "palette": 16,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 97,
+   "instances": 2764,
+   "palette": 0,
+   "role": "hud",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 13237,
+   "instances": 2693,
+   "palette": 15,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 3613,
+   "instances": 2684,
+   "palette": 2,
+   "role": "enemy_bullet",
+   "source": "gallery",
+   "x6_role": "enemy_bullet"
+  },
+  {
+   "code": 4952,
+   "instances": 2630,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 138,
+   "instances": 2629,
+   "palette": 0,
+   "role": "hud",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 134,
+   "instances": 2620,
+   "palette": 0,
+   "role": "hud",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 16538,
+   "instances": 2546,
+   "palette": 27,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 145,
+   "instances": 2526,
+   "palette": 0,
+   "role": "hud",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 16496,
+   "instances": 2522,
+   "palette": 27,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 16526,
+   "instances": 2522,
+   "palette": 27,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 3614,
+   "instances": 2519,
+   "palette": 2,
+   "role": "enemy_bullet",
+   "source": "gallery",
+   "x6_role": "enemy_bullet"
+  },
+  {
+   "code": 20453,
+   "instances": 2516,
+   "palette": 30,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 16508,
+   "instances": 2510,
+   "palette": 27,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 16952,
+   "instances": 2434,
+   "palette": 27,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 15568,
+   "instances": 2429,
+   "palette": 31,
+   "role": "other",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 15608,
+   "instances": 2429,
+   "palette": 31,
+   "role": "other",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 20479,
+   "instances": 2412,
+   "palette": 30,
+   "role": "other",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 132,
+   "instances": 2399,
+   "palette": 0,
+   "role": "hud",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 13233,
+   "instances": 2391,
+   "palette": 15,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 21855,
+   "instances": 2388,
+   "palette": 28,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 21861,
+   "instances": 2388,
+   "palette": 28,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 20473,
+   "instances": 2364,
+   "palette": 30,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 133,
+   "instances": 2292,
+   "palette": 0,
+   "role": "hud",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 3615,
+   "instances": 2292,
+   "palette": 2,
+   "role": "enemy_bullet",
+   "source": "suggested",
+   "x6_role": "enemy_bullet"
+  },
+  {
+   "code": 28405,
+   "instances": 2292,
+   "palette": 26,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 4954,
+   "instances": 2266,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 129,
+   "instances": 2250,
+   "palette": 0,
+   "role": "hud",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 144,
+   "instances": 2239,
+   "palette": 0,
+   "role": "hud",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 22554,
+   "instances": 2222,
+   "palette": 28,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 16804,
+   "instances": 2214,
+   "palette": 27,
+   "role": "enemy",
+   "source": "suggested",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 12275,
+   "instances": 2173,
+   "palette": 12,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 16586,
+   "instances": 2172,
+   "palette": 27,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 231,
+   "instances": 2163,
+   "palette": 0,
+   "role": "hud",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 6052,
+   "instances": 2159,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 27961,
+   "instances": 2100,
+   "palette": 27,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 4956,
+   "instances": 2083,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 12251,
+   "instances": 2067,
+   "palette": 12,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 3616,
+   "instances": 2061,
+   "palette": 2,
+   "role": "enemy_bullet",
+   "source": "suggested",
+   "x6_role": "enemy_bullet"
+  },
+  {
+   "code": 4540,
+   "instances": 2035,
+   "palette": 8,
+   "role": "player",
+   "source": "frames",
+   "x6_role": "player"
+  },
+  {
+   "code": 12243,
+   "instances": 2016,
+   "palette": 12,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 5836,
+   "instances": 1984,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 3448,
+   "instances": 1973,
+   "palette": 4,
+   "role": "effect",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 3449,
+   "instances": 1971,
+   "palette": 4,
+   "role": "effect",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 143,
+   "instances": 1941,
+   "palette": 0,
+   "role": "hud",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 3617,
+   "instances": 1940,
+   "palette": 2,
+   "role": "enemy_bullet",
+   "source": "frames",
+   "x6_role": "enemy_bullet"
+  },
+  {
+   "code": 6068,
+   "instances": 1883,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 12335,
+   "instances": 1881,
+   "palette": 12,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 235,
+   "instances": 1862,
+   "palette": 0,
+   "role": "hud",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 12247,
+   "instances": 1835,
+   "palette": 12,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 21731,
+   "instances": 1808,
+   "palette": 28,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 22797,
+   "instances": 1808,
+   "palette": 28,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 110,
+   "instances": 1793,
+   "palette": 0,
+   "role": "hud",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 28796,
+   "instances": 1761,
+   "palette": 25,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 28831,
+   "instances": 1743,
+   "palette": 25,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 5868,
+   "instances": 1736,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 117,
+   "instances": 1729,
+   "palette": 0,
+   "role": "hud",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 13165,
+   "instances": 1721,
+   "palette": 6,
+   "role": "effect",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 19424,
+   "instances": 1712,
+   "palette": 25,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 19456,
+   "instances": 1712,
+   "palette": 25,
+   "role": "enemy",
+   "source": "suggested",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 135,
+   "instances": 1707,
+   "palette": 0,
+   "role": "hud",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 12551,
+   "instances": 1702,
+   "palette": 12,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 22971,
+   "instances": 1701,
+   "palette": 28,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 22977,
+   "instances": 1701,
+   "palette": 28,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 28720,
+   "instances": 1697,
+   "palette": 25,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 3450,
+   "instances": 1692,
+   "palette": 4,
+   "role": "effect",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 12267,
+   "instances": 1691,
+   "palette": 12,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 22076,
+   "instances": 1688,
+   "palette": 28,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 18802,
+   "instances": 1657,
+   "palette": 26,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 18858,
+   "instances": 1657,
+   "palette": 26,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 1990,
+   "instances": 1644,
+   "palette": 2,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 230,
+   "instances": 1638,
+   "palette": 0,
+   "role": "hud",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 237,
+   "instances": 1636,
+   "palette": 0,
+   "role": "hud",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 3458,
+   "instances": 1634,
+   "palette": 4,
+   "role": "effect",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 3459,
+   "instances": 1624,
+   "palette": 4,
+   "role": "effect",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 189,
+   "instances": 1610,
+   "palette": 0,
+   "role": "hud",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 1999,
+   "instances": 1597,
+   "palette": 2,
+   "role": "effect",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 3633,
+   "instances": 1593,
+   "palette": 2,
+   "role": "enemy_bullet",
+   "source": "gallery",
+   "x6_role": "enemy_bullet"
+  },
+  {
+   "code": 12569,
+   "instances": 1591,
+   "palette": 12,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 13169,
+   "instances": 1590,
+   "palette": 6,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 137,
+   "instances": 1584,
+   "palette": 0,
+   "role": "hud",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 27305,
+   "instances": 1576,
+   "palette": 28,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 13185,
+   "instances": 1572,
+   "palette": 6,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 28501,
+   "instances": 1568,
+   "palette": 26,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 27313,
+   "instances": 1564,
+   "palette": 28,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 27329,
+   "instances": 1564,
+   "palette": 28,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 121,
+   "instances": 1563,
+   "palette": 0,
+   "role": "hud",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 12587,
+   "instances": 1560,
+   "palette": 12,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 2008,
+   "instances": 1559,
+   "palette": 2,
+   "role": "effect",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 28409,
+   "instances": 1558,
+   "palette": 26,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 28437,
+   "instances": 1558,
+   "palette": 26,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 28465,
+   "instances": 1558,
+   "palette": 26,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 16690,
+   "instances": 1551,
+   "palette": 27,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 22716,
+   "instances": 1551,
+   "palette": 28,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 12753,
+   "instances": 1550,
+   "palette": 14,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 22766,
+   "instances": 1549,
+   "palette": 28,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 12757,
+   "instances": 1529,
+   "palette": 14,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 12271,
+   "instances": 1528,
+   "palette": 12,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 2017,
+   "instances": 1523,
+   "palette": 2,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 114,
+   "instances": 1514,
+   "palette": 0,
+   "role": "hud",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 17753,
+   "instances": 1511,
+   "palette": 25,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 22983,
+   "instances": 1509,
+   "palette": 28,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 4240,
+   "instances": 1503,
+   "palette": 8,
+   "role": "player",
+   "source": "gallery",
+   "x6_role": "player"
+  },
+  {
+   "code": 13181,
+   "instances": 1498,
+   "palette": 6,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 2026,
+   "instances": 1497,
+   "palette": 2,
+   "role": "effect",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 234,
+   "instances": 1495,
+   "palette": 0,
+   "role": "hud",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 16592,
+   "instances": 1491,
+   "palette": 27,
+   "role": "enemy",
+   "source": "suggested",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 17749,
+   "instances": 1490,
+   "palette": 25,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 15404,
+   "instances": 1479,
+   "palette": 20,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 12749,
+   "instances": 1474,
+   "palette": 14,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 12761,
+   "instances": 1471,
+   "palette": 14,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 2035,
+   "instances": 1466,
+   "palette": 2,
+   "role": "effect",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 15294,
+   "instances": 1464,
+   "palette": 20,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 17761,
+   "instances": 1463,
+   "palette": 25,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 12765,
+   "instances": 1459,
+   "palette": 14,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 17757,
+   "instances": 1454,
+   "palette": 25,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 15470,
+   "instances": 1449,
+   "palette": 31,
+   "role": "other",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 15494,
+   "instances": 1449,
+   "palette": 31,
+   "role": "other",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 12769,
+   "instances": 1440,
+   "palette": 14,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 2044,
+   "instances": 1438,
+   "palette": 2,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 18724,
+   "instances": 1433,
+   "palette": 26,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 18788,
+   "instances": 1433,
+   "palette": 26,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 3451,
+   "instances": 1427,
+   "palette": 4,
+   "role": "effect",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 142,
+   "instances": 1415,
+   "palette": 0,
+   "role": "hud",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 12773,
+   "instances": 1413,
+   "palette": 14,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 4160,
+   "instances": 1408,
+   "palette": 8,
+   "role": "player",
+   "source": "gallery",
+   "x6_role": "player"
+  },
+  {
+   "code": 130,
+   "instances": 1405,
+   "palette": 0,
+   "role": "hud",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 6236,
+   "instances": 1402,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 4192,
+   "instances": 1400,
+   "palette": 8,
+   "role": "player",
+   "source": "frames",
+   "x6_role": "player"
+  },
+  {
+   "code": 12777,
+   "instances": 1400,
+   "palette": 14,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 13173,
+   "instances": 1399,
+   "palette": 6,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 15442,
+   "instances": 1399,
+   "palette": 31,
+   "role": "other",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 15458,
+   "instances": 1399,
+   "palette": 31,
+   "role": "other",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 2053,
+   "instances": 1398,
+   "palette": 2,
+   "role": "effect",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 13113,
+   "instances": 1398,
+   "palette": 16,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 13177,
+   "instances": 1396,
+   "palette": 6,
+   "role": "effect",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 12353,
+   "instances": 1394,
+   "palette": 12,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 169,
+   "instances": 1375,
+   "palette": 0,
+   "role": "hud",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 13105,
+   "instances": 1375,
+   "palette": 16,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 2062,
+   "instances": 1347,
+   "palette": 2,
+   "role": "effect",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 1981,
+   "instances": 1335,
+   "palette": 2,
+   "role": "effect",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 4196,
+   "instances": 1335,
+   "palette": 8,
+   "role": "player",
+   "source": "gallery",
+   "x6_role": "player"
+  },
+  {
+   "code": 15402,
+   "instances": 1325,
+   "palette": 20,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 12596,
+   "instances": 1320,
+   "palette": 12,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 6173,
+   "instances": 1310,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 15292,
+   "instances": 1306,
+   "palette": 20,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 4246,
+   "instances": 1304,
+   "palette": 8,
+   "role": "player",
+   "source": "gallery",
+   "x6_role": "player"
+  },
+  {
+   "code": 12614,
+   "instances": 1293,
+   "palette": 12,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 2071,
+   "instances": 1289,
+   "palette": 2,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 4164,
+   "instances": 1267,
+   "palette": 8,
+   "role": "player",
+   "source": "frames",
+   "x6_role": "player"
+  },
+  {
+   "code": 12259,
+   "instances": 1237,
+   "palette": 12,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 6248,
+   "instances": 1234,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 28866,
+   "instances": 1231,
+   "palette": 25,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 3460,
+   "instances": 1229,
+   "palette": 4,
+   "role": "effect",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 16640,
+   "instances": 1228,
+   "palette": 27,
+   "role": "enemy",
+   "source": "suggested",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 22741,
+   "instances": 1221,
+   "palette": 28,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 20127,
+   "instances": 1217,
+   "palette": 5,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 12239,
+   "instances": 1210,
+   "palette": 12,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 12279,
+   "instances": 1207,
+   "palette": 12,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 2080,
+   "instances": 1206,
+   "palette": 2,
+   "role": "effect",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 3452,
+   "instances": 1198,
+   "palette": 4,
+   "role": "effect",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 15250,
+   "instances": 1192,
+   "palette": 19,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 16665,
+   "instances": 1192,
+   "palette": 27,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 6182,
+   "instances": 1176,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 27321,
+   "instances": 1176,
+   "palette": 28,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 13109,
+   "instances": 1146,
+   "palette": 6,
+   "role": "effect",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 16616,
+   "instances": 1143,
+   "palette": 27,
+   "role": "enemy",
+   "source": "suggested",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 15248,
+   "instances": 1112,
+   "palette": 19,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 18015,
+   "instances": 1106,
+   "palette": 29,
+   "role": "other",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 27633,
+   "instances": 1104,
+   "palette": 29,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 12578,
+   "instances": 1098,
+   "palette": 12,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 28199,
+   "instances": 1096,
+   "palette": 26,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 4180,
+   "instances": 1089,
+   "palette": 6,
+   "role": "effect",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 12255,
+   "instances": 1086,
+   "palette": 12,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 4176,
+   "instances": 1074,
+   "palette": 6,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 21088,
+   "instances": 1074,
+   "palette": 27,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 15936,
+   "instances": 1073,
+   "palette": 28,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 185,
+   "instances": 1063,
+   "palette": 0,
+   "role": "hud",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 16084,
+   "instances": 1052,
+   "palette": 28,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 22058,
+   "instances": 1049,
+   "palette": 28,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 28926,
+   "instances": 1049,
+   "palette": 25,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 22492,
+   "instances": 1015,
+   "palette": 28,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 28193,
+   "instances": 1011,
+   "palette": 26,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 28223,
+   "instances": 1011,
+   "palette": 26,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 22467,
+   "instances": 1007,
+   "palette": 28,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 22517,
+   "instances": 1005,
+   "palette": 28,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 20485,
+   "instances": 1003,
+   "palette": 31,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 3453,
+   "instances": 992,
+   "palette": 4,
+   "role": "effect",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 173,
+   "instances": 989,
+   "palette": 0,
+   "role": "hud",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 19917,
+   "instances": 987,
+   "palette": 25,
+   "role": "enemy",
+   "source": "suggested",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 19965,
+   "instances": 987,
+   "palette": 25,
+   "role": "enemy",
+   "source": "suggested",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 27349,
+   "instances": 982,
+   "palette": 28,
+   "role": "effect",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 27365,
+   "instances": 981,
+   "palette": 28,
+   "role": "effect",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 27357,
+   "instances": 980,
+   "palette": 28,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 27341,
+   "instances": 974,
+   "palette": 28,
+   "role": "effect",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 3461,
+   "instances": 968,
+   "palette": 4,
+   "role": "effect",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 12605,
+   "instances": 950,
+   "palette": 12,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 29156,
+   "instances": 950,
+   "palette": 6,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 20341,
+   "instances": 943,
+   "palette": 30,
+   "role": "other",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 12299,
+   "instances": 941,
+   "palette": 12,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 136,
+   "instances": 938,
+   "palette": 0,
+   "role": "hud",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 233,
+   "instances": 936,
+   "palette": 0,
+   "role": "hud",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 12315,
+   "instances": 936,
+   "palette": 12,
+   "role": "other",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 16112,
+   "instances": 936,
+   "palette": 27,
+   "role": "other",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 28393,
+   "instances": 935,
+   "palette": 26,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 12227,
+   "instances": 929,
+   "palette": 12,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 23005,
+   "instances": 928,
+   "palette": 28,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 18613,
+   "instances": 925,
+   "palette": 28,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 18616,
+   "instances": 925,
+   "palette": 28,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 12263,
+   "instances": 924,
+   "palette": 12,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 209,
+   "instances": 921,
+   "palette": 0,
+   "role": "hud",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 15964,
+   "instances": 917,
+   "palette": 28,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 27461,
+   "instances": 889,
+   "palette": 28,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 28381,
+   "instances": 884,
+   "palette": 26,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 193,
+   "instances": 873,
+   "palette": 0,
+   "role": "hud",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 13253,
+   "instances": 869,
+   "palette": 14,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 13241,
+   "instances": 868,
+   "palette": 15,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 13787,
+   "instances": 865,
+   "palette": 17,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 13791,
+   "instances": 865,
+   "palette": 17,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 17576,
+   "instances": 860,
+   "palette": 26,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 159,
+   "instances": 856,
+   "palette": 0,
+   "role": "hud",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 18619,
+   "instances": 853,
+   "palette": 28,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 12295,
+   "instances": 851,
+   "palette": 12,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 12524,
+   "instances": 850,
+   "palette": 12,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 21225,
+   "instances": 848,
+   "palette": 30,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 194,
+   "instances": 835,
+   "palette": 0,
+   "role": "hud",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 17733,
+   "instances": 826,
+   "palette": 25,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 13392,
+   "instances": 825,
+   "palette": 17,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 12291,
+   "instances": 823,
+   "palette": 12,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 15316,
+   "instances": 818,
+   "palette": 20,
+   "role": "enemy",
+   "source": "suggested",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 13392,
+   "instances": 815,
+   "palette": 16,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 15202,
+   "instances": 815,
+   "palette": 19,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 13217,
+   "instances": 814,
+   "palette": 15,
+   "role": "enemy",
+   "source": "suggested",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 13419,
+   "instances": 809,
+   "palette": 16,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 223,
+   "instances": 808,
+   "palette": 0,
+   "role": "hud",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 3454,
+   "instances": 807,
+   "palette": 4,
+   "role": "effect",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 21226,
+   "instances": 805,
+   "palette": 30,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 6084,
+   "instances": 801,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 16012,
+   "instances": 794,
+   "palette": 28,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 6148,
+   "instances": 786,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 6100,
+   "instances": 785,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 13619,
+   "instances": 780,
+   "palette": 17,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 18872,
+   "instances": 779,
+   "palette": 26,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 18936,
+   "instances": 779,
+   "palette": 26,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 18950,
+   "instances": 779,
+   "palette": 26,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 19006,
+   "instances": 779,
+   "palette": 26,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 6116,
+   "instances": 778,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 6132,
+   "instances": 777,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 19020,
+   "instances": 776,
+   "palette": 26,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 19084,
+   "instances": 776,
+   "palette": 26,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 19098,
+   "instances": 776,
+   "palette": 26,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 19154,
+   "instances": 776,
+   "palette": 26,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 192,
+   "instances": 773,
+   "palette": 0,
+   "role": "hud",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 12533,
+   "instances": 768,
+   "palette": 12,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 21227,
+   "instances": 758,
+   "palette": 30,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 12641,
+   "instances": 756,
+   "palette": 12,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 28349,
+   "instances": 756,
+   "palette": 27,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 3462,
+   "instances": 750,
+   "palette": 4,
+   "role": "effect",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 165,
+   "instances": 749,
+   "palette": 0,
+   "role": "hud",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 201,
+   "instances": 744,
+   "palette": 0,
+   "role": "hud",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 5900,
+   "instances": 744,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 5932,
+   "instances": 744,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 5964,
+   "instances": 744,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 5996,
+   "instances": 744,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 6024,
+   "instances": 744,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 21867,
+   "instances": 740,
+   "palette": 26,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 15418,
+   "instances": 730,
+   "palette": 20,
+   "role": "enemy",
+   "source": "suggested",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 13392,
+   "instances": 729,
+   "palette": 14,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 19997,
+   "instances": 728,
+   "palette": 25,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 17999,
+   "instances": 725,
+   "palette": 29,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 3455,
+   "instances": 700,
+   "palette": 4,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 14630,
+   "instances": 693,
+   "palette": 15,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 200,
+   "instances": 692,
+   "palette": 0,
+   "role": "hud",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 3468,
+   "instances": 692,
+   "palette": 2,
+   "role": "enemy_bullet",
+   "source": "gallery",
+   "x6_role": "enemy_bullet"
+  },
+  {
+   "code": 3470,
+   "instances": 692,
+   "palette": 2,
+   "role": "enemy_bullet",
+   "source": "gallery",
+   "x6_role": "enemy_bullet"
+  },
+  {
+   "code": 3472,
+   "instances": 692,
+   "palette": 2,
+   "role": "enemy_bullet",
+   "source": "gallery",
+   "x6_role": "enemy_bullet"
+  },
+  {
+   "code": 3474,
+   "instances": 692,
+   "palette": 2,
+   "role": "enemy_bullet",
+   "source": "gallery",
+   "x6_role": "enemy_bullet"
+  },
+  {
+   "code": 3477,
+   "instances": 692,
+   "palette": 2,
+   "role": "enemy_bullet",
+   "source": "gallery",
+   "x6_role": "enemy_bullet"
+  },
+  {
+   "code": 3486,
+   "instances": 692,
+   "palette": 2,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 3489,
+   "instances": 692,
+   "palette": 2,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 3492,
+   "instances": 692,
+   "palette": 2,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 3495,
+   "instances": 692,
+   "palette": 2,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 3498,
+   "instances": 692,
+   "palette": 2,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 3501,
+   "instances": 692,
+   "palette": 2,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 3504,
+   "instances": 692,
+   "palette": 2,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 3507,
+   "instances": 692,
+   "palette": 2,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 3510,
+   "instances": 692,
+   "palette": 2,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 3513,
+   "instances": 692,
+   "palette": 2,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 3516,
+   "instances": 692,
+   "palette": 2,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 12303,
+   "instances": 684,
+   "palette": 12,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 161,
+   "instances": 680,
+   "palette": 0,
+   "role": "hud",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 27713,
+   "instances": 676,
+   "palette": 29,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 13105,
+   "instances": 675,
+   "palette": 6,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 20533,
+   "instances": 674,
+   "palette": 31,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 151,
+   "instances": 671,
+   "palette": 0,
+   "role": "hud",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 13113,
+   "instances": 665,
+   "palette": 6,
+   "role": "effect",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 12235,
+   "instances": 660,
+   "palette": 12,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 3456,
+   "instances": 642,
+   "palette": 4,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 27269,
+   "instances": 642,
+   "palette": 28,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 27277,
+   "instances": 640,
+   "palette": 28,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 27285,
+   "instances": 640,
+   "palette": 28,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 18139,
+   "instances": 638,
+   "palette": 27,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 27889,
+   "instances": 630,
+   "palette": 28,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 4240,
+   "instances": 629,
+   "palette": 6,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 27293,
+   "instances": 626,
+   "palette": 28,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 4500,
+   "instances": 620,
+   "palette": 5,
+   "role": "player",
+   "source": "gallery",
+   "x6_role": "player"
+  },
+  {
+   "code": 16400,
+   "instances": 620,
+   "palette": 27,
+   "role": "enemy",
+   "source": "suggested",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 229,
+   "instances": 617,
+   "palette": 0,
+   "role": "hud",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 4540,
+   "instances": 613,
+   "palette": 6,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 16432,
+   "instances": 612,
+   "palette": 27,
+   "role": "enemy",
+   "source": "suggested",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 20139,
+   "instances": 603,
+   "palette": 5,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 3457,
+   "instances": 596,
+   "palette": 4,
+   "role": "effect",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 4160,
+   "instances": 593,
+   "palette": 6,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 16160,
+   "instances": 592,
+   "palette": 27,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 16208,
+   "instances": 592,
+   "palette": 27,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 16256,
+   "instances": 592,
+   "palette": 27,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 16304,
+   "instances": 592,
+   "palette": 27,
+   "role": "enemy",
+   "source": "suggested",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 16352,
+   "instances": 592,
+   "palette": 27,
+   "role": "enemy",
+   "source": "suggested",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 4509,
+   "instances": 589,
+   "palette": 5,
+   "role": "player",
+   "source": "gallery",
+   "x6_role": "player"
+  },
+  {
+   "code": 4518,
+   "instances": 589,
+   "palette": 5,
+   "role": "player",
+   "source": "gallery",
+   "x6_role": "player"
+  },
+  {
+   "code": 4527,
+   "instances": 589,
+   "palette": 5,
+   "role": "player",
+   "source": "gallery",
+   "x6_role": "player"
+  },
+  {
+   "code": 16783,
+   "instances": 588,
+   "palette": 27,
+   "role": "enemy",
+   "source": "suggested",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 17718,
+   "instances": 588,
+   "palette": 5,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 227,
+   "instances": 584,
+   "palette": 0,
+   "role": "hud",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 16192,
+   "instances": 584,
+   "palette": 27,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 16240,
+   "instances": 584,
+   "palette": 27,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 16288,
+   "instances": 584,
+   "palette": 27,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 16336,
+   "instances": 584,
+   "palette": 27,
+   "role": "enemy",
+   "source": "suggested",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 16384,
+   "instances": 584,
+   "palette": 27,
+   "role": "enemy",
+   "source": "suggested",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 16448,
+   "instances": 584,
+   "palette": 27,
+   "role": "enemy",
+   "source": "suggested",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 4168,
+   "instances": 583,
+   "palette": 8,
+   "role": "player",
+   "source": "gallery",
+   "x6_role": "player"
+  },
+  {
+   "code": 21220,
+   "instances": 583,
+   "palette": 30,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 12623,
+   "instances": 581,
+   "palette": 12,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 13245,
+   "instances": 580,
+   "palette": 15,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 21683,
+   "instances": 580,
+   "palette": 28,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 21687,
+   "instances": 580,
+   "palette": 28,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 21727,
+   "instances": 580,
+   "palette": 28,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 22070,
+   "instances": 580,
+   "palette": 28,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 4172,
+   "instances": 577,
+   "palette": 8,
+   "role": "player",
+   "source": "gallery",
+   "x6_role": "player"
+  },
+  {
+   "code": 4184,
+   "instances": 577,
+   "palette": 8,
+   "role": "player",
+   "source": "gallery",
+   "x6_role": "player"
+  },
+  {
+   "code": 16480,
+   "instances": 576,
+   "palette": 27,
+   "role": "enemy",
+   "source": "suggested",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 3463,
+   "instances": 568,
+   "palette": 4,
+   "role": "effect",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 13189,
+   "instances": 566,
+   "palette": 15,
+   "role": "enemy",
+   "source": "suggested",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 4164,
+   "instances": 563,
+   "palette": 6,
+   "role": "effect",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 21221,
+   "instances": 559,
+   "palette": 30,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 12307,
+   "instances": 557,
+   "palette": 12,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 4188,
+   "instances": 551,
+   "palette": 8,
+   "role": "player",
+   "source": "gallery",
+   "x6_role": "player"
+  },
+  {
+   "code": 27593,
+   "instances": 551,
+   "palette": 28,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 21222,
+   "instances": 549,
+   "palette": 30,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 4246,
+   "instances": 547,
+   "palette": 6,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 28994,
+   "instances": 546,
+   "palette": 25,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 13205,
+   "instances": 543,
+   "palette": 15,
+   "role": "enemy",
+   "source": "suggested",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 12231,
+   "instances": 540,
+   "palette": 12,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 6260,
+   "instances": 536,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 21223,
+   "instances": 535,
+   "palette": 30,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 6272,
+   "instances": 534,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 1344,
+   "instances": 531,
+   "palette": 2,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 1295,
+   "instances": 530,
+   "palette": 2,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 1393,
+   "instances": 529,
+   "palette": 2,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 6200,
+   "instances": 528,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 6209,
+   "instances": 528,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 6218,
+   "instances": 528,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 6227,
+   "instances": 528,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 1687,
+   "instances": 527,
+   "palette": 2,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 1540,
+   "instances": 526,
+   "palette": 2,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 1589,
+   "instances": 526,
+   "palette": 2,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 1638,
+   "instances": 526,
+   "palette": 2,
+   "role": "effect",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 1736,
+   "instances": 526,
+   "palette": 2,
+   "role": "effect",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 6284,
+   "instances": 526,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 1442,
+   "instances": 525,
+   "palette": 2,
+   "role": "effect",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 1491,
+   "instances": 524,
+   "palette": 2,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 6308,
+   "instances": 524,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 1785,
+   "instances": 523,
+   "palette": 2,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 1834,
+   "instances": 521,
+   "palette": 2,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 1883,
+   "instances": 519,
+   "palette": 2,
+   "role": "effect",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 6296,
+   "instances": 518,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 6191,
+   "instances": 516,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 12749,
+   "instances": 511,
+   "palette": 6,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 12753,
+   "instances": 510,
+   "palette": 6,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 17708,
+   "instances": 509,
+   "palette": 5,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 15694,
+   "instances": 506,
+   "palette": 30,
+   "role": "other",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 12757,
+   "instances": 505,
+   "palette": 6,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 15703,
+   "instances": 505,
+   "palette": 30,
+   "role": "other",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 843,
+   "instances": 504,
+   "palette": 1,
+   "role": "pickup",
+   "source": "gallery",
+   "x6_role": "pickup"
+  },
+  {
+   "code": 21224,
+   "instances": 501,
+   "palette": 30,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 27561,
+   "instances": 501,
+   "palette": 28,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 844,
+   "instances": 496,
+   "palette": 1,
+   "role": "pickup",
+   "source": "gallery",
+   "x6_role": "pickup"
+  },
+  {
+   "code": 5770,
+   "instances": 496,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 5779,
+   "instances": 496,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 5788,
+   "instances": 496,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 5804,
+   "instances": 496,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 842,
+   "instances": 495,
+   "palette": 1,
+   "role": "pickup",
+   "source": "suggested",
+   "x6_role": "pickup"
+  },
+  {
+   "code": 13209,
+   "instances": 495,
+   "palette": 15,
+   "role": "enemy",
+   "source": "suggested",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 845,
+   "instances": 494,
+   "palette": 1,
+   "role": "pickup",
+   "source": "gallery",
+   "x6_role": "pickup"
+  },
+  {
+   "code": 846,
+   "instances": 494,
+   "palette": 1,
+   "role": "pickup",
+   "source": "gallery",
+   "x6_role": "pickup"
+  },
+  {
+   "code": 13599,
+   "instances": 493,
+   "palette": 17,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 219,
+   "instances": 492,
+   "palette": 0,
+   "role": "hud",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 12632,
+   "instances": 491,
+   "palette": 12,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 13193,
+   "instances": 491,
+   "palette": 15,
+   "role": "enemy",
+   "source": "suggested",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 4192,
+   "instances": 488,
+   "palette": 6,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 847,
+   "instances": 486,
+   "palette": 1,
+   "role": "pickup",
+   "source": "gallery",
+   "x6_role": "pickup"
+  },
+  {
+   "code": 225,
+   "instances": 482,
+   "palette": 0,
+   "role": "hud",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 12761,
+   "instances": 482,
+   "palette": 6,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 49,
+   "instances": 480,
+   "palette": 0,
+   "role": "hud",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 51,
+   "instances": 480,
+   "palette": 0,
+   "role": "hud",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 52,
+   "instances": 480,
+   "palette": 0,
+   "role": "hud",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 54,
+   "instances": 480,
+   "palette": 0,
+   "role": "hud",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 55,
+   "instances": 480,
+   "palette": 0,
+   "role": "hud",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 17534,
+   "instances": 480,
+   "palette": 26,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 21152,
+   "instances": 480,
+   "palette": 27,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 20222,
+   "instances": 478,
+   "palette": 31,
+   "role": "other",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 26910,
+   "instances": 477,
+   "palette": 30,
+   "role": "other",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 12769,
+   "instances": 474,
+   "palette": 6,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 12773,
+   "instances": 473,
+   "palette": 6,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 12765,
+   "instances": 472,
+   "palette": 6,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 848,
+   "instances": 471,
+   "palette": 1,
+   "role": "pickup",
+   "source": "gallery",
+   "x6_role": "pickup"
+  },
+  {
+   "code": 12219,
+   "instances": 470,
+   "palette": 12,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 12777,
+   "instances": 470,
+   "palette": 6,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 28081,
+   "instances": 470,
+   "palette": 26,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 27301,
+   "instances": 469,
+   "palette": 28,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 4396,
+   "instances": 459,
+   "palette": 8,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 849,
+   "instances": 458,
+   "palette": 1,
+   "role": "pickup",
+   "source": "gallery",
+   "x6_role": "pickup"
+  },
+  {
+   "code": 17492,
+   "instances": 457,
+   "palette": 26,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 4428,
+   "instances": 454,
+   "palette": 8,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 3464,
+   "instances": 451,
+   "palette": 4,
+   "role": "effect",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 4196,
+   "instances": 443,
+   "palette": 6,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 12943,
+   "instances": 443,
+   "palette": 14,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 13213,
+   "instances": 436,
+   "palette": 15,
+   "role": "enemy",
+   "source": "suggested",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 28433,
+   "instances": 434,
+   "palette": 26,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 28477,
+   "instances": 434,
+   "palette": 26,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 1246,
+   "instances": 422,
+   "palette": 2,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 12243,
+   "instances": 421,
+   "palette": 13,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 13201,
+   "instances": 413,
+   "palette": 15,
+   "role": "enemy",
+   "source": "suggested",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 29006,
+   "instances": 412,
+   "palette": 25,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 208,
+   "instances": 408,
+   "palette": 0,
+   "role": "hud",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 28504,
+   "instances": 405,
+   "palette": 25,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 13349,
+   "instances": 403,
+   "palette": 16,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 3634,
+   "instances": 400,
+   "palette": 2,
+   "role": "enemy_bullet",
+   "source": "gallery",
+   "x6_role": "enemy_bullet"
+  },
+  {
+   "code": 27945,
+   "instances": 400,
+   "palette": 27,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 27521,
+   "instances": 398,
+   "palette": 28,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 188,
+   "instances": 393,
+   "palette": 0,
+   "role": "hud",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 27629,
+   "instances": 390,
+   "palette": 28,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 14742,
+   "instances": 382,
+   "palette": 16,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 13365,
+   "instances": 380,
+   "palette": 17,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 29018,
+   "instances": 378,
+   "palette": 25,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 4958,
+   "instances": 372,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 3465,
+   "instances": 371,
+   "palette": 4,
+   "role": "effect",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 5497,
+   "instances": 364,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 20501,
+   "instances": 362,
+   "palette": 31,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 28982,
+   "instances": 361,
+   "palette": 25,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 12287,
+   "instances": 357,
+   "palette": 12,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 20517,
+   "instances": 357,
+   "palette": 31,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 12650,
+   "instances": 350,
+   "palette": 12,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 27489,
+   "instances": 350,
+   "palette": 28,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 211,
+   "instances": 349,
+   "palette": 0,
+   "role": "hud",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 27525,
+   "instances": 348,
+   "palette": 28,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 27597,
+   "instances": 348,
+   "palette": 28,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 4962,
+   "instances": 347,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 4966,
+   "instances": 347,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 12247,
+   "instances": 347,
+   "palette": 13,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 12283,
+   "instances": 347,
+   "palette": 12,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 499,
+   "instances": 346,
+   "palette": 0,
+   "role": "hud",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 12315,
+   "instances": 344,
+   "palette": 13,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 14480,
+   "instances": 344,
+   "palette": 5,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 14530,
+   "instances": 344,
+   "palette": 5,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 14580,
+   "instances": 342,
+   "palette": 5,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 157,
+   "instances": 341,
+   "palette": 0,
+   "role": "hud",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 4208,
+   "instances": 341,
+   "palette": 8,
+   "role": "player",
+   "source": "gallery",
+   "x6_role": "player"
+  },
+  {
+   "code": 68677,
+   "instances": 341,
+   "palette": 0,
+   "role": "hud",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 154,
+   "instances": 340,
+   "palette": 0,
+   "role": "hud",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 4200,
+   "instances": 340,
+   "palette": 8,
+   "role": "player",
+   "source": "gallery",
+   "x6_role": "player"
+  },
+  {
+   "code": 28546,
+   "instances": 340,
+   "palette": 25,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 4974,
+   "instances": 339,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 4216,
+   "instances": 338,
+   "palette": 8,
+   "role": "player",
+   "source": "gallery",
+   "x6_role": "player"
+  },
+  {
+   "code": 202,
+   "instances": 337,
+   "palette": 0,
+   "role": "hud",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 4978,
+   "instances": 337,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 149,
+   "instances": 336,
+   "palette": 0,
+   "role": "hud",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 28307,
+   "instances": 336,
+   "palette": 26,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 28340,
+   "instances": 336,
+   "palette": 26,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 3382,
+   "instances": 335,
+   "palette": 26,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 68678,
+   "instances": 335,
+   "palette": 0,
+   "role": "hud",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 4228,
+   "instances": 333,
+   "palette": 8,
+   "role": "player",
+   "source": "gallery",
+   "x6_role": "player"
+  },
+  {
+   "code": 13197,
+   "instances": 332,
+   "palette": 15,
+   "role": "enemy",
+   "source": "suggested",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 804,
+   "instances": 330,
+   "palette": 1,
+   "role": "hud",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 805,
+   "instances": 330,
+   "palette": 1,
+   "role": "hud",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 27861,
+   "instances": 330,
+   "palette": 28,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 14630,
+   "instances": 329,
+   "palette": 6,
+   "role": "hud",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 4970,
+   "instances": 328,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 15420,
+   "instances": 327,
+   "palette": 20,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 183,
+   "instances": 325,
+   "palette": 0,
+   "role": "hud",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 12239,
+   "instances": 325,
+   "palette": 13,
+   "role": "enemy",
+   "source": "frames",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 199,
+   "instances": 323,
+   "palette": 0,
+   "role": "hud",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 4234,
+   "instances": 323,
+   "palette": 8,
+   "role": "player",
+   "source": "gallery",
+   "x6_role": "player"
+  },
+  {
+   "code": 3383,
+   "instances": 321,
+   "palette": 26,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 3654,
+   "instances": 321,
+   "palette": 3,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 12223,
+   "instances": 321,
+   "palette": 12,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 3381,
+   "instances": 320,
+   "palette": 26,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 3650,
+   "instances": 320,
+   "palette": 3,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 3658,
+   "instances": 320,
+   "palette": 3,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 3662,
+   "instances": 320,
+   "palette": 3,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 3666,
+   "instances": 320,
+   "palette": 3,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 6164,
+   "instances": 320,
+   "palette": 5,
+   "role": "player_shot",
+   "source": "gallery",
+   "x6_role": "player_shot"
+  },
+  {
+   "code": 27917,
+   "instances": 318,
+   "palette": 28,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 3670,
+   "instances": 317,
+   "palette": 3,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 868,
+   "instances": 316,
+   "palette": 2,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 877,
+   "instances": 316,
+   "palette": 2,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 68679,
+   "instances": 314,
+   "palette": 0,
+   "role": "hud",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 931,
+   "instances": 312,
+   "palette": 2,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 940,
+   "instances": 312,
+   "palette": 2,
+   "role": "effect",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 21230,
+   "instances": 312,
+   "palette": 30,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 26662,
+   "instances": 312,
+   "palette": 31,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 904,
+   "instances": 311,
+   "palette": 2,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 913,
+   "instances": 311,
+   "palette": 2,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 922,
+   "instances": 311,
+   "palette": 2,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 886,
+   "instances": 310,
+   "palette": 2,
+   "role": "effect",
+   "source": "frames",
+   "x6_role": "other"
+  },
+  {
+   "code": 895,
+   "instances": 310,
+   "palette": 2,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 3674,
+   "instances": 308,
+   "palette": 3,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 12967,
+   "instances": 308,
+   "palette": 15,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 12973,
+   "instances": 308,
+   "palette": 15,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 949,
+   "instances": 307,
+   "palette": 2,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 12961,
+   "instances": 303,
+   "palette": 15,
+   "role": "enemy",
+   "source": "gallery",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 221,
+   "instances": 302,
+   "palette": 0,
+   "role": "hud",
+   "source": "suggested",
+   "x6_role": "other"
+  },
+  {
+   "code": 21231,
+   "instances": 302,
+   "palette": 30,
+   "role": "effect",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 26692,
+   "instances": 300,
+   "palette": 31,
+   "role": "other",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 26722,
+   "instances": 300,
+   "palette": 31,
+   "role": "other",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 26752,
+   "instances": 300,
+   "palette": 31,
+   "role": "other",
+   "source": "gallery",
+   "x6_role": "other"
+  },
+  {
+   "code": 13401,
+   "instances": 299,
+   "palette": 17,
+   "role": "enemy",
+   "source": "suggested",
+   "x6_role": "enemy"
+  },
+  {
+   "code": 976,
+   "instances": 298,
+   "palette": 2,
+   "role": "other",
+   "source": "gallery",
+   "x6_role": "other"
+  }
+ ],
+ "game": "gunbird",
+ "shard_sha256": "2c11261a5c443bddc5d964c25ed56f9856c0a3a305bf294ac796f60076610f43",
+ "version": 1
+}
