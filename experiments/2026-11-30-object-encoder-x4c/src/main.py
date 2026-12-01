@@ -105,6 +105,7 @@ FULL = {
 SMOKE = dict(FULL, n_train=40, n_eval=6, n_confirm=4, n_val=2, n_g1=3, n_probe=6, probe_patches=16, pca_dim=8, K=4, K_r2=8, dec_chunk=4, batch=2, group=2, workers=0, eval_batch=2, feat_batch=4, disp_batch=8, disp_check_batches=2, b3_rows=50, cap_s=14.0, stop_margin_s=2.0, ckpt_every_s=4.0, log_every=5, rules={"warmup": 4, "eval_every": 5, "w_s": 10, "w_p": 10, "half_life": 10, "g1_every": 10}, kmeans_k=4, overlays_per_source=2, device_check_frames=2)
 SMOKE_INTERRUPT_STEP = 6  # the smoke's first training attempt is stopped here
 SMOKE_EXIT_CODE = 75  # --smoke-exit-at: the process dies (os._exit) with this code, no cleanup
+SLOW_STEP_ENV = "X4C_SMOKE_STEP_SLEEP_S"  # a check only: seconds to sleep before each smoke training step
 # --device-checks: the smoke's synthetic frames on the run's device with the full run's model and
 # loader settings (K 32, PCA-64, bf16, 3 workers), so X4b's real ckpt_R3 loads and the spawned
 # loader workers, autocast and the checkpoint round trip run on the PC's GPU before the full run.
@@ -470,8 +471,18 @@ class Ctx3(Ctx):
     interrupt_at = None
     interrupt_exit = False  # True: the process dies at `interrupt_at` (os._exit), as on a reboot
 
+    step_sleep_s = 0.0  # the smoke under SLOW_STEP_ENV: a sleep before every training step (a slow runner)
+
     def make_trainer(self, setting):
         tr = TR.Trainer(self.model_cfg(setting), self.device, self.cache)
+        if self.step_sleep_s:
+            slow_step, pause = tr.train_step, self.step_sleep_s
+
+            def slow_train_step(batch, **kw):
+                time.sleep(pause)
+                return slow_step(batch, **kw)
+
+            tr.train_step = slow_train_step
         if self.interrupt_at is not None:
             step, at, die = tr.train_step, self.interrupt_at, self.interrupt_exit
 
@@ -736,6 +747,11 @@ def setup_data(cfg, smoke, work, sources, device, guard, building):
     if device == "cuda":
         torch.cuda.empty_cache()
     ctx = Ctx3(cfg, sources, shifts, sp, rowmaps, cache, disp_path, device, guard, smoke)
+    if os.environ.get(SLOW_STEP_ENV):
+        if not smoke:
+            raise SystemExit("%s is for checking the smoke only" % SLOW_STEP_ENV)
+        ctx.step_sleep_s = float(os.environ[SLOW_STEP_ENV])
+        log("smoke: %s=%s: every training step sleeps %.1f s first" % (SLOW_STEP_ENV, os.environ[SLOW_STEP_ENV], ctx.step_sleep_s))
     cache_info = dict(cache_info, path=cache.path, done_marker_sha256=SC.sha256_file(cache.path + ".done.json"), disp_cache=disp_info)
     return ctx, cache_info
 
@@ -786,7 +802,12 @@ def phase_train(args, cfg, smoke, work, device, c, guard, ctx):
     att, finished = begin_attempt(work)
     log("train: attempt %d%s" % (att[-1]["attempt"] if not finished else len(att), " (the finished ladder dir is reused)" if finished else ""))
     lad_dir = os.path.join(work, "ladder")
-    lad = ladder_run.Ladder(ctx, [("R3", r3_setting(cfg))], {}, rules(cfg), cfg["cap_s"], lad_dir, stop_margin_s=cfg["stop_margin_s"], ckpt_every_s=cfg["ckpt_every_s"], log_every=cfg["log_every"])
+    # The smoke's interrupted attempt runs with no time cap, so the interruption (after the first
+    # checkpoint) always comes before a cap stop, however slow the machine; the restart keeps the cap.
+    cap_s = float("inf") if ctx.interrupt_at is not None else cfg["cap_s"]
+    if ctx.interrupt_at is not None:
+        log("train: the attempt to be interrupted at step %d runs with no time cap" % ctx.interrupt_at)
+    lad = ladder_run.Ladder(ctx, [("R3", r3_setting(cfg))], {}, rules(cfg), cap_s, lad_dir, stop_margin_s=cfg["stop_margin_s"], ckpt_every_s=cfg["ckpt_every_s"], log_every=cfg["log_every"])
     RETRY_LOGS["ladder"] = os.path.join(lad_dir, "read_retries.jsonl")
     os.environ[shard_io.RETRY_LOG_ENV] = RETRY_LOGS["ladder"]
     with guard.stage("train"):
@@ -1015,6 +1036,7 @@ DEVIATIONS = [
     "--device-checks (run.sh) is an addition: the device checks alone on synthetic frames on the PC's GPU before code review, so they didn't need the 45 min cache rebuild; the prep phase runs the same checks again on the real data.",
     "On CI (CI=true) run.sh gives the smoke --ram-cap-gb 4 unless a cap is passed: the macos-15 runner leaves about 3.3 GB available, so the default cap (available - 2 GB) is 1.34 GB, under the preflight's fixed 1.5 GB for the interpreter and libraries alone. The full run's caps are unchanged.",
     "The smoke's memory preflight counts its tiny conv recognizer (weights, input, conv output), not DINOv2's attention matrices and input, which it never allocates (0.76 GB of the smoke's 2.58 GB estimate); the full run's terms are unchanged.",
+    "The smoke's interrupted training attempt runs with no time cap (the restart keeps the smoke's 14 s cap): on a slow runner the cap stopped the rung at step 5, before the interruption at step 6, so whether the restart path ran depended on machine speed. X4C_SMOKE_STEP_SLEEP_S (smoke only) slows each step, to check that.",
 ]
 PCA_AGREE_COS = 0.99  # DEVIATIONS: the refit and X4b's PCA bases agree
 
