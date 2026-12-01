@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Memory-writer bench (X20). Usage: run.sh --smoke
+# Memory-writer bench (X20). Usage: run.sh --smoke | --r0-accept
 #   --smoke    checks, then 2 tiny tier S games through O, C, E and the writer pipeline
 #              (prompt, local client, ledger and payload log) against recorded responses
 #              instead of llama-server, the scorer and the rule; CPU, no network, under a
 #              minute; writes only under runs/<id>/smoke/.
+#   --r0-accept  the plan's R0 acceptance check on the extracted games under
+#              runs/<id>/tiers/r0/ (extract/accept.py); exits 1 when a game fails.
 #   (no flag)  the full run; not implemented until extraction and the runners land (plan
 #              tasks W6-W9), so it refuses.
 set -euo pipefail
@@ -17,6 +19,7 @@ MODE=full
 while [ $# -gt 0 ]; do
   case "$1" in
     --smoke) MODE=smoke ;;
+    --r0-accept) MODE=r0-accept ;;
     *) echo "unknown argument $1" >&2; exit 2 ;;
   esac
   shift
@@ -39,6 +42,10 @@ if [ ! -x "$(venv_python "$VENV")" ] || [ ! -f "$STAMP" ]; then
 fi
 PY="$(venv_python "$VENV")"
 run_py() { "$PY" -I -B -X utf8 "$@"; }
+
+if [ "$MODE" = r0-accept ]; then
+  exec "$PY" -I -B -X utf8 -c 'import sys; sys.path.insert(0, sys.argv[1]); from extract import accept; sys.exit(accept.main(sys.argv[2:]))' "$HERE/src" --runs "$RUNS"
+fi
 
 OUT="$RUNS/$MODE"
 mkdir -p "$OUT"

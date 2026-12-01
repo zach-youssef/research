@@ -12,7 +12,8 @@ import _util  # noqa: E402,F401  (puts src/ on sys.path)
 
 MODULES = ["check_scorer_cases", "check_scorer_props", "check_schema_export",
            "check_synth_determinism", "check_prompt",
-           "check_clients_stub", "check_oracle_case", "check_guard", "check_x18_prompts"]
+           "check_clients_stub", "check_oracle_case", "check_guard", "check_x18_prompts",
+           "check_rollouts"]
 
 
 def main() -> None:
