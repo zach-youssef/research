@@ -21,6 +21,9 @@ Read the docs for the area you touch:
 - [lib/gthbaselines/README.md](lib/gthbaselines/README.md): before changing the baseline
   policies for the harness's evaluation runner (GPL adapters such as JOWA), their pinned venv or
   `check.sh`, the check every commit touching them runs.
+- [lib/gthrun/README.md](lib/gthrun/README.md): before writing an experiment's run machinery
+  (shards, memory caps, resumable loaders, measuring settings, profiling, the results writer)
+  or changing `lib/gthrun`, its pinned venv or `check.sh`.
 
 Templates for new notes, plans and results are in `templates/`; `kb/papers/_example.md` is a
 filled-in note.
@@ -35,8 +38,8 @@ Rules that apply everywhere:
 - Claim and assumption ids (`<paper id>#C<n>`, `#A<n>`) are never renumbered, reused or deleted
   once on `main`.
 - Branches: `paper-<id>` (or `papers-<topic>`) for notes, `exp-<slug>` for experiments.
-- Tools target Python 3.9 (the system `python3`) with the standard library only; experiments
-  and `lib/gthbaselines` pin their own dependencies.
+- Tools target Python 3.9 (the system `python3`) with the standard library only; experiments,
+  `lib/gthbaselines` and `lib/gthrun` pin their own dependencies.
 
 Check and index with `python3 kb.py check` and `python3 kb.py index` (docs/knowledge-base.md,
 "Tools"); CI runs both. Open items: `tools/fetch_paper.py`, `tools/pdf_pages.swift` and

@@ -47,6 +47,15 @@ results need must be reproducible from `run.sh`.
 
 No notebooks: they diff, review and run in CI badly. Plain Python modules in `src/`.
 
+The run machinery experiments share lives in `lib/gthrun` (lib/gthrun/README.md): shard
+reading, RAM and VRAM caps with the measured worker charge, loaders that resume bit-exactly,
+measuring and choosing settings, profiling, and `write_results`, which writes `results.json` and
+`results.md` as this page describes. Import it rather than copying an earlier experiment's
+`src/`: the entry script starts with the bootstrap in lib/gthrun/README.md ("Use"), which puts
+`src/` and `lib/` on `sys.path` (not through `PYTHONPATH`, so a run works under `python -I`) and
+sets `CUBLAS_WORKSPACE_CONFIG` before torch is imported, since a deterministic CUDA run needs it
+before CUDA starts. The plan declares the packages it imports from `lib/` in `uses_lib`.
+
 ## plan.md
 
 `templates/experiment-plan.md` is the starting point. Frontmatter, in the restricted subset of
@@ -63,6 +72,7 @@ No notebooks: they diff, review and run in CI badly. Plain Python modules in `sr
 | `budget_wall_min` | Wall-clock budget in minutes for all runs, smoke runs included. |
 | `budget_downloads_mb` | Download budget in MB: datasets, models and packages all count. |
 | `ci_smoke` | `true` or `false`: whether CI runs `./run.sh --smoke` ("CI smoke" below). Set it only when the smoke needs no GPU, ROM, private data or download beyond the pinned requirements. |
+| `uses_lib` | Optional, before `approved`: an inline list of the packages under `lib/` the experiment's `src/` imports (`uses_lib: [gthrun]`). `results.json` then fingerprints them (`inputs.lib`), and the CI smoke reruns the experiment when they change. `kb.py check` requires it on a plan whose `src/` imports from `lib/`, except a `done` plan whose `run.sh` pins the package's tree (`LIB_TREE=<40 hex>`, as the JOWA experiments do), and leaves it out otherwise. |
 | `approved` | Empty until approved, then `<user> <YYYY-MM-DD>` (`zach-youssef 2026-11-03`). |
 
 `gpu`, `budget_wall_min` and `budget_downloads_mb` are the plan's budget. Sections, in this
@@ -116,6 +126,7 @@ Written by the run (never by hand-copying numbers), and validated by `kb.py chec
   },
   "seeds": [0, 1, 2, 3, 4],
   "wall_clock_s": 41.2,
+  "invocations": [{"start": "2026-11-03T10:00:00Z", "wall_s": 41.2, "sha": "<40 hex>", "dirty": false}],
   "env": {
     "python": "3.9.6",
     "os": "macOS 26.0 arm64",
@@ -131,13 +142,14 @@ Written by the run (never by hand-copying numbers), and validated by `kb.py chec
 | `experiment` | The experiment id. |
 | `date` | Date of the run, `YYYY-MM-DD`. |
 | `commits` | Every repo whose code the run used: `repo` (directory name under `~/code`), the full `sha`, and whether its tree was `dirty`. `research` comes first. The `research` sha is informational once the branch is rewritten (below); domain repos' shas are merged commits, so they stay valid. |
-| `inputs` | The fingerprint of the experiment's code at the run: the git object ids of `src` (a tree), `run.sh` and `requirements.txt` (blobs), from `git rev-parse <sha>:experiments/<id>/<path>`. If `src/` is missing or empty (git doesn't track an empty directory; the code may live in a domain repo), `src` is git's empty-tree id, `4b825dc642cb6eb9a060e54bf8d69288fbee4904`. |
+| `inputs` | The fingerprint of the experiment's code at the run: the git object ids of `src` (a tree), `run.sh` and `requirements.txt` (blobs), from `git rev-parse <sha>:experiments/<id>/<path>`. If `src/` is missing or empty (git doesn't track an empty directory; the code may live in a domain repo), `src` is git's empty-tree id, `4b825dc642cb6eb9a060e54bf8d69288fbee4904`. When the plan declares `uses_lib`, `lib` maps each declared package to its tree id (`git rev-parse <sha>:lib/<name>`), compared with HEAD the same way; it is absent otherwise. |
 | `exploratory` | `true` allows dirty trees; every verdict must then be `inconclusive`, because the run can't be reproduced, so an exploratory run never makes a note `verified`. `kb.py check` skips the `inputs` comparison for it. |
 | `tests` | The claim ids tested; the same set as the plan's `claims`. |
 | `verdicts` | One entry per id in `tests`: `verdict` is `supports`, `contradicts` or `inconclusive`, as the plan's criterion maps the metrics; `evidence` names the metrics and values it rests on. |
 | `metrics` | By name: `value` (number), `unit` (`"1"` for dimensionless), `n` (sample count), and optionally `ci` (`low`, `high`, `level`). |
 | `seeds` | Every seed used, as a list. |
 | `wall_clock_s` | Total wall clock of the full run, in seconds. |
+| `invocations` | Optional: per invocation of a resumed run, its start (UTC), wall seconds, and the commit and dirty flag it started at (`lib/gthrun`'s `write_results` writes it, and refuses results when an invocation ran other `inputs` than the tree has now). |
 | `env` | `python` version; `os` (name, version, architecture); `packages`, the venv's `pip freeze` lines; `gpu`, the device and driver when the plan says `gpu: yes` (from `vulkaninfo --summary` when present), otherwise `null`. |
 | `eval` | Present when any result comes from `gth evaluate` runs: one block per evaluation protocol (below, "The eval block"). Absent otherwise. |
 
@@ -146,7 +158,11 @@ for a tested claim, has a dirty commit without `exploratory: true`, belongs to a
 without `approved:`, or, unless `exploratory: true`, whose `inputs` differ from the current
 commit's (`git rev-parse HEAD:experiments/<id>/<path>`): code changed after the run, so the
 results must be rerun. An `env.gpu` of `null` under a `gpu: yes` plan is an error, and only a
-warning once the plan is `done`, since a finished run's record isn't rewritten.
+warning once the plan is `done`, since a finished run's record isn't rewritten. The same holds
+for `inputs.lib`: a `lib/` package is shared and later experiments change it, so on a `done` plan
+a package that changed since the run is a warning that names it, not an error (a rerun uses the
+recorded tree). On any plan the recorded tree must exist in the repo (`git cat-file -t` gives
+`tree`), so a rerun can `git archive` it.
 
 ### The eval block
 
@@ -310,10 +326,11 @@ from the plan), and `## Notes`
   still clean.
 - **Branch rewrites.** The working branch is rebased onto `main` and fixups are folded in before
   merge, so the recorded `research` sha may be unreachable afterwards. What binds the results to
-  the code is `inputs`: a rewrite that leaves `src/`, `run.sh` and `requirements.txt` unchanged
-  keeps them valid, and one that changes them makes `kb.py check` fail until the run is
-  repeated. Keep everything that affects the results inside those three paths (or in a domain
-  repo at a merged commit).
+  the code is `inputs`: a rewrite that leaves `src/`, `run.sh`, `requirements.txt` and the
+  declared `lib/` packages unchanged keeps them valid, and one that changes them makes
+  `kb.py check` fail until the run is repeated (for a `lib/` package changed after a `done` run,
+  only a warning). Keep everything that affects the results inside
+  those paths (or in a domain repo at a merged commit).
 - **Reproducing** (a reviewer or test-runner): from a checkout whose `inputs` match, run
   `./run.sh` and compare with `git show HEAD:experiments/<id>/results.json`. The rerun
   reproduces when every criterion's verdict is the same as the recorded one and each
@@ -356,7 +373,7 @@ from the plan), and `## Notes`
 `.github/workflows/experiments-smoke.yml` runs `./run.sh --smoke` for each experiment whose
 `plan.md` sets `ci_smoke: true`, that has a `run.sh` (a proposal, `plan.md` only, is skipped),
 and whose code the push or pull request changes: anything under `src/`, `run.sh` or
-`requirements.txt`. Changes to anything else (notes, `plan.md`, `results.*`, `figures/`,
+`requirements.txt`, or under a `lib/` package its plan declares in `uses_lib`. Changes to anything else (notes, `plan.md`, `results.*`, `figures/`,
 `docs/`) run no smoke, so setting `ci_smoke: true` in `plan.md` alone doesn't smoke the
 experiment until its code next changes (or the workflow does). The diff is from the same base as
 the kb workflow: a pull request's target, where `main` was before a push to it, or the merge base
@@ -364,7 +381,9 @@ with `main` for a push to any other branch, so every push to a working branch sm
 the branch changes. A change to the workflow, to `tools/ci/` (`smoke_matrix.py` picks the experiments;
 `python3 tools/ci/smoke_matrix.py --base origin/main` shows what a branch would run) or to the
 frontmatter parser it uses smokes every flagged experiment, as does a push to `main` whose
-previous commit isn't in the clone (after a force-push).
+previous commit isn't in the clone (after a force-push). A `done` experiment whose `run.sh` pins a
+`lib/` tree (`LIB_TREE=<40 hex>`) that HEAD no longer has is left out, with a notice naming it in
+the job log: its `run.sh` refuses any other tree, and the pin is part of its record.
 
 - **Runner: macos-15 (arm64).** The `run.sh` files build their venvs from `/usr/bin/python3`,
   which is 3.9.x there (a step fails the job otherwise), as on the Mac they were tested on (on ubuntu-24.04 it is 3.12, which
@@ -466,6 +485,8 @@ experiments and caches under `D:\research\`. `2026-11-25-adaworld-shmup-latents`
   an alias of `Get-History`; an unquoted `a,b` is an array; a bare `--` passed through a
   function is dropped (quote it, `'--'`); and a native command's non-zero exit doesn't stop a
   script, so check `$LASTEXITCODE`.
+- **No symlinks.** The non-admin user can't create symlinks (`os.symlink` raises WinError 1314):
+  scripts and tests copy instead.
 - **Leftovers.** A killed `gth` run leaves `gth-save-*` directories in
   `C:\Users\claude\AppData\Local\Temp`; remove them after killing one.
 
