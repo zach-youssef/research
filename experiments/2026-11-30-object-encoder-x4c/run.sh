@@ -14,8 +14,9 @@
 #                          venv: once in one process with a simulated interruption (runs/<id>/smoke/),
 #                          then as three separate processes with a real process exit between two
 #                          training attempts, as on the PC (src/smoke_phases.py, runs/<id>/smoke_phases/).
-#                          plan.md has ci_smoke: true; the repo's CI doesn't run experiment smokes
-#                          yet (docs/experiments.md), so run it by hand.
+#                          plan.md has ci_smoke: true, so CI runs it on macos-15 for every push
+#                          that changes this experiment's code (.github/workflows/experiments-smoke.yml;
+#                          a smoke over 60 s gets an informational warning there).
 # Environment (full run; nothing is downloaded, the plan budgets 0 MB):
 #   X4C_SHARDS     directory of X4a's four masked shards (read only), checked against
 #                  src/data/shards.sha256.
@@ -50,10 +51,12 @@ sha_ok() { [ -f "$1" ] && [ "$(sha256 "$1")" = "$2" ]; }
 MODE=all
 PHASE=
 DEVCHECK=
+RAMCAP=
 prev=
 for a in "$@"; do
   case "$a" in
     --smoke) MODE=smoke ;;
+    --ram-cap-gb|--ram-cap-gb=*) RAMCAP=1 ;;
     --device-checks) DEVCHECK=1 ;;
     --stage-b|--stop-after) echo "run.sh: $a is X4b's; X4c has --phase prep|train|score|all" >&2; exit 2 ;;
   esac
@@ -65,6 +68,13 @@ if [ -n "$DEVCHECK" ]; then
   MODE=device_checks
 elif [ "$MODE" != smoke ] && [ -n "$PHASE" ]; then
   MODE="$PHASE"
+fi
+# CI's macos-15 runner leaves about 3.3 GB available, so the guard's default cap (available - 2 GB)
+# is 1.34 GB there, under the smoke's fixed costs alone (memguard.BASE_MAIN 1.5 GB). The smoke on CI
+# runs with a 4 GB cap unless one is given (main.DEVIATIONS); both halves get it through "$@".
+if [ "$MODE" = smoke ] && [ "${CI:-}" = true ] && [ -z "$RAMCAP" ]; then
+  set -- "$@" --ram-cap-gb 4
+  echo "run.sh: CI=true and no --ram-cap-gb: the smoke runs with --ram-cap-gb 4"
 fi
 
 # 1. uv.

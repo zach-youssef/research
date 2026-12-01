@@ -189,7 +189,7 @@ BASE_WORKER = (1.6 if sys.platform == "win32" else 0.4) * GB
 CALIB = 7.16 / 5.44
 
 
-def preflight(cfg, *, n_sources, frame_hw, chunk, cache_limits, recog_tokens, recog_dim, n_params, device, n_eval, n_probe_total, feat_row_bytes, disp_row_bytes):
+def preflight(cfg, *, n_sources, frame_hw, chunk, cache_limits, recognizer, recog_tokens, recog_dim, n_params, device, n_eval, n_probe_total, feat_row_bytes, disp_row_bytes):
     """Expected peak bytes of the large allocations, from the configured sizes.
 
     Returns (host_items, device_items): lists of (name, bytes). Stages run one after another,
@@ -248,7 +248,13 @@ def preflight(cfg, *, n_sources, frame_hw, chunk, cache_limits, recog_tokens, re
     act = sum(b for n, b in train[2:])
     train.append(("autograd-saved activations not counted above (X4a calibration x%.2f)" % (CALIB - 1), int(act * (CALIB - 1))))
     heads = 6
-    recog = [
+    patch = 14
+    tiny = [  # the smoke's recognizer (recog.TinyRecognizer): one 14 px stride-14 conv, no attention
+        ("tiny recognizer weights (float32)", recog_dim * 3 * patch * patch * 4),
+        ("tiny recognizer input (resized, normalised, float32)", cfg["feat_batch"] * recog_tokens * 3 * patch * patch * 4 * 2),
+        ("tiny recognizer conv output (float32)", cfg["feat_batch"] * recog_tokens * recog_dim * 4 * 2),
+    ]
+    recog = tiny if recognizer == "tiny" else [
         ("recognizer weights (fp16)", 22_100_000 * 2),
         ("recognizer attention matrices (fp16, scores + softmax)", cfg["feat_batch"] * heads * (recog_tokens + 5) ** 2 * 2 * 2),
         ("recognizer token activations", cfg["feat_batch"] * (recog_tokens + 5) * recog_dim * 2 * 12),

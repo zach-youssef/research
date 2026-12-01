@@ -440,16 +440,16 @@ def tolerances():
     return [l[len("- tolerance ") :].strip() for l in open(os.path.join(EXP, "plan.md"), encoding="utf-8") if l.startswith("- tolerance ")]
 
 
-def preflight_items(cfg, sources, device):
+def preflight_items(cfg, sources, device, smoke):
     h, w = sources[0].frame(0).shape[:2]
     gh, gw = recog.grid_for(5, h, w)
     n_params = sum(p.numel() for p in TR.build_model(dict(cfg, grid=(56, 80), feat_dim=cfg["pca_dim"], feat_in=True)).parameters())
     chunk = max(int(getattr(s, "chunk", 1)) for s in sources)
-    return MG.preflight(cfg, n_sources=len(sources), frame_hw=(h, w), chunk=chunk, cache_limits=(shard_io.FRAME_CACHE_CHUNKS, shard_io.MASK_CACHE_CHUNKS), recog_tokens=gh * gw, recog_dim=recog.DIM, n_params=n_params, device=device, n_eval=(cfg["n_g1"] + cfg["n_confirm"]) * len(sources), n_probe_total=cfg["n_probe"] * len(sources), feat_row_bytes=gh * gw * cfg["pca_dim"] * 2, disp_row_bytes=2 * (h // motion.CELL) * (w // motion.CELL))
+    return MG.preflight(cfg, n_sources=len(sources), frame_hw=(h, w), chunk=chunk, cache_limits=(shard_io.FRAME_CACHE_CHUNKS, shard_io.MASK_CACHE_CHUNKS), recognizer="tiny" if smoke else "dinov2", recog_tokens=gh * gw, recog_dim=recog.DIM, n_params=n_params, device=device, n_eval=(cfg["n_g1"] + cfg["n_confirm"]) * len(sources), n_probe_total=cfg["n_probe"] * len(sources), feat_row_bytes=gh * gw * cfg["pca_dim"] * 2, disp_row_bytes=2 * (h // motion.CELL) * (w // motion.CELL))
 
 
-def run_preflight(cfg, sources, c, device):
-    ok, lines, summary = MG.preflight_report(c, *preflight_items(cfg, sources, device))
+def run_preflight(cfg, sources, c, device, smoke):
+    ok, lines, summary = MG.preflight_report(c, *preflight_items(cfg, sources, device, smoke))
     for l in lines:
         log(l)
     return ok, summary
@@ -1010,9 +1010,11 @@ def write_results(out_dir, m, v, exploratory, wall, device, extra):
 DEVIATIONS = [
     "The oracle sanity check runs on the 500 confirmation frames (X4b ran it on the 2,000 evaluation frames); the confirmation frames are the ones scored.",
     "X4b's Stage B and Stage P are not rerun: R3 uses X4b's Stage P pick for R3 (bf16, recompute on, dec_chunk 32, 3 workers, no pin, no compile), as the plan says.",
-    "The smoke takes about 7.5 min on the Mac, not the plan's 'under 3 minutes': it runs X4b's checks unchanged (check_stagep alone takes about 205 s), and it runs the three phases twice, in one process (--phase all) and as separate processes with a real process exit between two training attempts (src/smoke_phases.py, as on the PC).",
+    "The smoke takes about 7.2 min on the Mac, not the plan's 'under 3 minutes': it runs X4b's checks unchanged (check_stagep alone takes about 205 s), and it runs the three phases twice, in one process (--phase all) and as separate processes with a real process exit between two training attempts (src/smoke_phases.py, as on the PC).",
     "X4b's two checkpoints are scored on features from this run's refit PCA-64, not X4b's own basis (only the refit is cached). results.md reports how the two bases match (pca_match); R3 minus X4b's ckpt_R3 is read as the recipe's run-to-run spread only when they agree (min |cos| >= %.2f, no sign flips), and as informational otherwise." % 0.99,
     "--device-checks (run.sh) is an addition: the device checks alone on synthetic frames on the PC's GPU before code review, so they didn't need the 45 min cache rebuild; the prep phase runs the same checks again on the real data.",
+    "On CI (CI=true) run.sh gives the smoke --ram-cap-gb 4 unless a cap is passed: the macos-15 runner leaves about 3.3 GB available, so the default cap (available - 2 GB) is 1.34 GB, under the preflight's fixed 1.5 GB for the interpreter and libraries alone. The full run's caps are unchanged.",
+    "The smoke's memory preflight counts its tiny conv recognizer (weights, input, conv output), not DINOv2's attention matrices and input, which it never allocates (0.76 GB of the smoke's 2.58 GB estimate); the full run's terms are unchanged.",
 ]
 PCA_AGREE_COS = 0.99  # DEVIATIONS: the refit and X4b's PCA bases agree
 
@@ -1035,8 +1037,8 @@ def parse_args(argv=None):
 
 def main(argv=None):
     args = parse_args(argv)
-    if args.device_checks and args.phase != "all":
-        raise SystemExit("--device-checks runs the device checks alone; it takes no --phase")
+    if args.device_checks and (args.phase != "all" or args.smoke):
+        raise SystemExit("--device-checks runs the device checks alone; it takes neither --phase nor --smoke")
     if args.smoke_exit_at is not None and not (args.smoke and args.phase == "train"):
         raise SystemExit("--smoke-exit-at needs --smoke --phase train")
     runs = os.environ["X4_RUNS"]
@@ -1066,7 +1068,7 @@ def main(argv=None):
         if len(sources) != 4 or any(s.mask_codes is None for s in sources):
             raise SystemExit("expected the 4 masked Psikyo shards in %s" % os.environ["X4_SHARD_DIR"])
     log("sources: %s" % ", ".join("%s (%s %s, %d samples)" % (s.name, s.game, s.kind, s.n) for s in sources))
-    ok, pre = run_preflight(cfg, sources, c, device)
+    ok, pre = run_preflight(cfg, sources, c, device, smoke)
     if not ok:
         msg = "memory preflight: the expected peak exceeds the cap (see the table above); refusing to start. Lower the sizes, or override the cap with --ram-cap-gb / --vram-frac if the estimate is known to be pessimistic."
         if not args.no_preflight:

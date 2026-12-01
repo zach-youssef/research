@@ -89,6 +89,8 @@ def main(argv):
     a1 = td["attempts"][0]
     if td["restarts"] != 1 or not a1.get("interrupted") or a1.get("dir") != "ladder.attempt1" or not os.path.isdir(os.path.join(work, "ladder.attempt1")):
         fail("expected one restart with ladder.attempt1 set aside, got %s" % td["attempts"])
+    if not os.path.isfile(os.path.join(work, "ladder.attempt1", "ckpt_R3.pt")):
+        fail("the dead attempt left no checkpoint in ladder.attempt1 (it died before its first save, so the restart tested nothing)")
     if not (a1.get("used_s") or 0) > 0:
         fail("the dead attempt's time isn't counted: %s" % a1)
     if td["wall_s"] < a1["used_s"]:
