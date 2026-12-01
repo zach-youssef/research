@@ -65,7 +65,8 @@ jobs:
     # macOS arm64: the run.sh files build their venvs from /usr/bin/python3, which is the 3.9.6
     # they were tested with on macOS (3.12 on ubuntu-24.04), and the smokes were pinned on arm64.
     runs-on: macos-15
-    timeout-minutes: 30
+    # X4c's smoke takes 29-31 min on macos-15 runners (2026-12-01), so 30 cancelled it on main.
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
