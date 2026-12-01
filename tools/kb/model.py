@@ -73,6 +73,9 @@ PLAN_KEYS = (
     "id", "title", "claims", "assumptions", "status", "gpu", "budget_wall_min",
     "budget_downloads_mb", "ci_smoke", "approved",
 )
+# An optional plan key, placed before `approved` when present: the packages under lib/ the
+# experiment imports (docs/experiments.md, "plan.md").
+PLAN_OPTIONAL_KEY = "uses_lib"
 PLAN_SECTIONS = ("Hypothesis", "Success criteria", "Method", "Budget")
 PLAN_STATUSES = ("proposed", "approved", "done", "abandoned")
 

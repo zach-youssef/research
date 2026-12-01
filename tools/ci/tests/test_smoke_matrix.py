@@ -49,6 +49,18 @@ class ChooseTest(unittest.TestCase):
         self.assertEqual(choose(self.repo, ["experiments/%s/run.sh" % C,
                                             "experiments/%s/requirements.txt" % A]), [A, C])
 
+    def test_lib_changes(self):
+        # A change under lib/<name>/ smokes the flagged experiments whose plan declares it, and
+        # only those: not a flagged one without uses_lib, an unflagged user or another package.
+        write(self.repo, "experiments/%s/plan.md" % A,
+              "---\nid: %s\nci_smoke: true\nuses_lib: [gthrun]\n---\n\n# x\n" % A)
+        write(self.repo, "experiments/%s/plan.md" % B,
+              "---\nid: %s\nci_smoke: false\nuses_lib: [gthrun]\n---\n\n# x\n" % B)
+        self.assertEqual(choose(self.repo, ["lib/gthrun/loader.py"]), [A])
+        self.assertEqual(choose(self.repo, ["lib/gthrun/tests/test_resume.py", "lib/gthbaselines/x.py"]), [A])
+        self.assertEqual(choose(self.repo, ["lib/gthbaselines/check.sh"]), [])
+        self.assertEqual(choose(self.repo, ["lib/README.md"]), [])
+
     def test_docs_only(self):
         for p in ("experiments/%s/plan.md" % A, "experiments/%s/results.md" % A,
                   "experiments/%s/results.json" % A, "experiments/%s/figures/f.png" % A,
@@ -148,6 +160,32 @@ class GitTest(unittest.TestCase):
         ids, err = self.run_main("1234567" * 5 + "12345")  # 40 hex, not in the repo
         self.assertEqual(ids, [A, B, C])
         self.assertIn("not a commit here", err)
+
+    def test_done_plan_with_a_moved_pin_is_left_out(self):
+        # A done plan whose run.sh pins a lib/ tree that HEAD no longer has can't pass its smoke,
+        # so it's left out and named; a live plan with the same pin isn't (its smoke should fail).
+        write(self.repo, "lib/gthbaselines/__init__.py", "")
+        self.commit("lib")
+        tree = self.git("rev-parse", "HEAD:lib/gthbaselines")
+        for name, status in ((A, "done"), (B, "approved"), (C, "done")):
+            write(self.repo, "experiments/%s/plan.md" % name,
+                  "---\nid: %s\nstatus: %s\nci_smoke: true\n---\n\n# x\n" % (name, status))
+            write(self.repo, "experiments/%s/run.sh" % name,
+                  "#!/bin/sh\nLIB_TREE=%s  # git rev-parse HEAD:lib/gthbaselines\n" % tree)
+        self.commit("pinned")
+        self.assertEqual(self.run_main("none"), ([A, B, C], ""))  # every pin is at HEAD
+        write(self.repo, "lib/gthbaselines/__init__.py", "X = 1\n")
+        self.commit("lib moved on")
+        ids, err = self.run_main("none")
+        self.assertEqual(ids, [B])
+        for name in (A, C):
+            self.assertIn("leaving out %s: done, and its run.sh pins lib tree %s" % (name, tree), err)
+        self.assertNotIn(B, err)
+        # Only the chosen ones are considered: a code change to B alone names nobody.
+        write(self.repo, "experiments/%s/src/main.py" % B, "print(2)\n")
+        base = self.git("rev-parse", "HEAD")
+        self.commit("b")
+        self.assertEqual(self.run_main(base), ([B], ""))
 
 
 class GitDirDecoyTest(GitTest):

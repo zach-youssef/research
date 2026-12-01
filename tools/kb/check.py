@@ -5,11 +5,12 @@ docs/experiments.md (EXP).
 """
 
 import datetime
+import os
 import re
 
 from . import index
 from .model import (
-    AREA_SLUGS, NONE, NOT_READ, NOTE_KEYS, NOTE_SECTIONS, PAPER_ID_RE, PLAN_KEYS, PLAN_SECTIONS,
+    AREA_SLUGS, NONE, NOT_READ, NOTE_KEYS, NOTE_SECTIONS, PAPER_ID_RE, PLAN_KEYS, PLAN_OPTIONAL_KEY, PLAN_SECTIONS,
     PLAN_STATUSES, SKIMMABLE, STATUSES, TOPIC_ID_RE, TOPIC_KEYS, Issue, Note,
     join_items, related_line_issue, split_full_id, top_level_items,
 )
@@ -41,6 +42,50 @@ def valid_date(text):
         return False
     return True
 
+
+
+def lib_packages(root):
+    """The package names under lib/ (directories with an __init__.py)."""
+    lib = os.path.join(root, "lib")
+    if not os.path.isdir(lib):
+        return ()
+    return tuple(sorted(n for n in os.listdir(lib) if os.path.isfile(os.path.join(lib, n, "__init__.py"))))
+
+
+# A run.sh line that pins a lib/ package's tree, e.g. `LIB_TREE=<40 hex>  # git rev-parse HEAD:lib/x`.
+LIB_TREE_PIN_RE = re.compile(r"^LIB_TREE=[0-9a-f]{40}\b", re.M)
+
+
+def _text_or_empty(path):
+    """A file's text, or "" when it's missing."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            return fh.read()
+    except FileNotFoundError:
+        return ""
+
+
+def imported_lib_packages(src, packages):
+    """{package: the first file under src (relative) that imports it} for the lib/ packages.
+
+    A heuristic: it sees `import x` and `from x import` at a line's start, so it misses
+    `import os, x`, importlib and run.sh's `python -c`, and counts such a line in a docstring.
+    write_results' check of sys.modules is the exact guard; this one catches the usual case."""
+    if not packages or not os.path.isdir(src):
+        return {}
+    pat = re.compile(r"^\s*(?:from|import)\s+(%s)\b" % "|".join(re.escape(n) for n in packages), re.M)
+    found = {}
+    for d, dirs, files in os.walk(src):
+        dirs.sort()
+        for f in sorted(files):
+            if not f.endswith(".py"):
+                continue
+            path = os.path.join(d, f)
+            with open(path, encoding="utf-8", errors="replace") as fh:
+                text = fh.read()
+            for m in pat.finditer(text):
+                found.setdefault(m.group(1), os.path.relpath(path, src).replace(os.sep, "/"))
+    return found
 
 class Checker:
     def __init__(self, repo, base="origin/main"):
@@ -350,6 +395,36 @@ class Checker:
 
     # --- experiments --------------------------------------------------------------------
 
+    def _check_uses_lib(self, exp, live):
+        """`uses_lib` names packages under lib/, and every lib/ package that src/ imports is
+        declared, so results.json fingerprints its code (inputs.lib). A done plan is exempt from
+        the second rule only when its run.sh pins the library's tree (`LIB_TREE=<40 hex>`, as the
+        two JOWA experiments that import lib/gthbaselines do): inputs covers run.sh, so the pin
+        fingerprints the code, and that record isn't rewritten."""
+        plan = exp.plan
+        p = plan.path
+        fm = plan.fm
+        line = fm.lines.get(PLAN_OPTIONAL_KEY, 1)
+        packages = lib_packages(self.repo.root)
+        declared = []
+        if PLAN_OPTIONAL_KEY in fm.values:
+            value = fm.get(PLAN_OPTIONAL_KEY)
+            if not isinstance(value, list) or not value:
+                self.error(p, line, "uses_lib must be a non-empty inline list of packages under lib/ (or left out)")
+            else:
+                declared = value
+                if len(set(value)) != len(value):
+                    self.error(p, line, "uses_lib lists a package twice")
+                for name in value:
+                    if name not in packages:
+                        self.error(p, line, "uses_lib: lib/%s is not a package (lib/<name>/__init__.py)" % name)
+        if not live and LIB_TREE_PIN_RE.search(_text_or_empty(os.path.join(self.repo.root, exp.dir, "run.sh"))):
+            return
+        used = imported_lib_packages(os.path.join(self.repo.root, exp.dir, "src"), packages)
+        for name in sorted(set(used) - set(declared)):
+            self.error(p, line, "src/%s imports %s from lib/ but uses_lib doesn't declare it, so results.json "
+                   "wouldn't fingerprint its code (EXP plan.md)" % (used[name], name))
+
     def check_experiment(self, exp):
         plan = exp.plan
         if plan is None:
@@ -358,7 +433,10 @@ class Checker:
         p = plan.path
         self.issues.extend(plan.issues)
         before = len(plan.issues)
-        plan.check_keys(PLAN_KEYS)
+        keys = PLAN_KEYS
+        if plan.fm.end and PLAN_OPTIONAL_KEY in plan.fm.values:
+            keys = PLAN_KEYS[:-1] + (PLAN_OPTIONAL_KEY,) + PLAN_KEYS[-1:]
+        plan.check_keys(keys)
         plan.check_sections(PLAN_SECTIONS)
         self.issues.extend(plan.issues[before:])
         fm = plan.fm
@@ -414,6 +492,7 @@ class Checker:
                 self.error(p, line(key), "%s must be a non-negative number" % key)
         if fm.get("ci_smoke") not in ("true", "false"):
             self.error(p, line("ci_smoke"), "ci_smoke must be true or false")
+        self._check_uses_lib(exp, live)
         approved = fm.get("approved")
         if isinstance(approved, str) and approved:
             m = APPROVED_RE.match(approved)

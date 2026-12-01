@@ -140,6 +140,15 @@ def rev_parse(root, spec):
     return proc.stdout.strip()
 
 
+def object_type(root, oid):
+    """`git cat-file -t <oid>` (commit, tree, blob, tag), or None when the object isn't there."""
+    proc = subprocess.run(("git", "cat-file", "-t", oid), cwd=root, stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE, encoding="utf-8")
+    if proc.returncode != 0:
+        return None
+    return proc.stdout.strip()
+
+
 def merge_base(root, a, b):
     """`git merge-base a b`, or None (no common ancestor, or no HEAD)."""
     proc = subprocess.run(("git", "merge-base", a, b), cwd=root, stdout=subprocess.PIPE,

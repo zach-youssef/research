@@ -402,6 +402,94 @@ class ExperimentTest(RepoTest):
         self.commit_all()
         self.assertError("inputs.run.sh is")
 
+    def _lib_experiment(self, uses_lib=True):
+        """A committed run of the fixture experiment that imports lib/gthrun; returns its inputs
+        at HEAD (with inputs.lib when the plan declares it)."""
+        plan = fixtures.plan()
+        if uses_lib:
+            plan = plan.replace("approved:", "uses_lib: [gthrun]\napproved:", 1)
+        self.add_experiment(plan=plan, results=False)
+        self.write("lib/gthrun/__init__.py", "")
+        self.write("lib/gthrun/loader.py", "X = 1\n")
+        self.write("experiments/%s/src/main.py" % fixtures.EXP, "from gthrun import loader\n")
+        self.write("experiments/%s/run.sh" % fixtures.EXP, "#!/bin/sh\n")
+        self.write("experiments/%s/requirements.txt" % fixtures.EXP, "\n")
+        self.commit_all()
+        ids = {k: self.git("rev-parse", "HEAD:experiments/%s/%s" % (fixtures.EXP, k))
+               for k in ("src", "run.sh", "requirements.txt")}
+        if uses_lib:
+            ids["lib"] = {"gthrun": self.git("rev-parse", "HEAD:lib/gthrun")}
+        return ids
+
+    def test_lib_inputs(self):
+        # inputs.lib holds the tree of each package the plan's uses_lib declares and is
+        # compared with HEAD like src: a commit to lib/gthrun after the run makes it stale.
+        ids = self._lib_experiment()
+        self.write("experiments/%s/results.json" % fixtures.EXP, fixtures.results(exploratory=False, inputs=ids))
+        self.index()
+        self.assertClean()
+        self.write("lib/gthrun/loader.py", "X = 2\n")
+        self.commit_all()
+        # The plan is done: a library later experiments changed is a warning naming it, since
+        # the record isn't rewritten (review 2, M1).
+        self.assertClean()
+        warnings = self.messages(level="warning")
+        self.assertTrue([m for m in warnings if "inputs.lib.gthrun is" in m
+                         and "lib/gthrun changed after this done run" in m], warnings)
+        # While the plan is live, it's an error: rerun before recording.
+        self.edit("experiments/%s/plan.md" % fixtures.EXP, "status: done", "status: approved")
+        self.index()
+        self.assertError("inputs.lib.gthrun is")
+        self.assertError("lib/gthrun changed after the run, so rerun it")
+        # On any plan the recorded tree must be in the repo, so a rerun can git archive it.
+        self.edit("experiments/%s/plan.md" % fixtures.EXP, "status: approved", "status: done")
+        self.index()
+        lost = dict(ids, lib={"gthrun": "e" * 40})
+        self.write("experiments/%s/results.json" % fixtures.EXP, fixtures.results(exploratory=False, inputs=lost))
+        self.assertError("inputs.lib.gthrun is %s, which isn't a tree in this repo" % ("e" * 40))
+        blob = dict(ids, lib={"gthrun": ids["run.sh"]})
+        self.write("experiments/%s/results.json" % fixtures.EXP, fixtures.results(exploratory=False, inputs=blob))
+        self.assertError("which isn't a tree in this repo")
+        # The plan declares a library, so results.json must fingerprint it, and only it.
+        del ids["lib"]
+        self.write("experiments/%s/results.json" % fixtures.EXP, fixtures.results(exploratory=False, inputs=ids))
+        self.assertError("inputs.lib is missing")
+        ids["lib"] = {"gthrun": "e" * 40, "gthbaselines": "f" * 40}
+        self.write("experiments/%s/results.json" % fixtures.EXP, fixtures.results(exploratory=True, inputs=ids))
+        self.assertError("inputs.lib must map exactly")
+
+    def test_lib_declaration(self):
+        # A live plan whose src imports a lib/ package must declare it in uses_lib.
+        self._lib_experiment(uses_lib=False)
+        # A done plan is exempt only when run.sh pins the library's tree (review 2, L1).
+        self.assertError("src/main.py imports gthrun from lib/ but uses_lib doesn't declare it")
+        self.write("experiments/%s/run.sh" % fixtures.EXP, "#!/bin/sh\nLIB_TREE=abc  # too short\n")
+        self.assertError("src/main.py imports gthrun from lib/ but uses_lib doesn't declare it")
+        self.write("experiments/%s/run.sh" % fixtures.EXP,
+                   "#!/bin/sh\nLIB_TREE=%s  # git rev-parse HEAD:lib/gthrun\n" % ("a" * 40))
+        self.assertClean()  # a done, pinned run is a historical record
+        self.edit("experiments/%s/plan.md" % fixtures.EXP, "status: done", "status: approved")
+        self.index()
+        self.assertError("src/main.py imports gthrun from lib/ but uses_lib doesn't declare it")
+        self.edit("experiments/%s/plan.md" % fixtures.EXP, "approved:", "uses_lib: [gthrun]\napproved:")
+        self.assertClean()
+        self.edit("experiments/%s/plan.md" % fixtures.EXP, "uses_lib: [gthrun]", "uses_lib: [gthrun, nolib]")
+        self.assertError("uses_lib: lib/nolib is not a package")
+        self.edit("experiments/%s/plan.md" % fixtures.EXP, "uses_lib: [gthrun, nolib]\napproved:", "approved:")
+        self.edit("experiments/%s/plan.md" % fixtures.EXP, "gpu: no", "gpu: no\nuses_lib: [gthrun]")
+        self.assertError("frontmatter keys are out of order")
+
+    def test_lib_not_used(self):
+        # An experiment that doesn't import from lib/ needs no uses_lib and has no inputs.lib.
+        self.write("lib/gthrun/__init__.py", "")
+        self.add_experiment(plan=fixtures.plan(status="approved"), results=False)
+        self.write("experiments/%s/src/main.py" % fixtures.EXP, "import gthrunner  # not lib/gthrun\nprint(1)\n")
+        self.assertClean()
+        inputs = {"src": "b" * 40, "run.sh": "c" * 40, "requirements.txt": "d" * 40, "lib": {"gthrun": "e" * 40}}
+        self.write("experiments/%s/results.json" % fixtures.EXP, fixtures.results(inputs=inputs))
+        self.index()
+        self.assertError("inputs.lib is set but the plan has no uses_lib")
+
     def test_later_verdict_removes_verified(self):
         self.edit(NOTE, "status: read", "status: verified")
         self.add_experiment()

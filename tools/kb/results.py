@@ -3,7 +3,7 @@ claim (docs/knowledge-base.md, "Statuses")."""
 
 import re
 
-from .repo import rev_parse
+from .repo import object_type, rev_parse
 
 SHA1_RE = re.compile(r"^[0-9a-f]{40}$")
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
@@ -82,13 +82,30 @@ def check_results(ck, exp):
             elif c["dirty"] and exploratory is not True:
                 err("commit %s is dirty but the run isn't exploratory" % c.get("repo"))
     inputs = r.get("inputs")
-    if not isinstance(inputs, dict) or set(inputs) != set(INPUT_PATHS):
-        err("inputs must have exactly src, run.sh and requirements.txt")
+    declared = _declared_libs(plan)
+    if not isinstance(inputs, dict) or set(inputs) - {"lib"} != set(INPUT_PATHS):
+        err("inputs must have exactly src, run.sh and requirements.txt (and lib when the plan has uses_lib)")
     else:
+        ok = True
         for k in INPUT_PATHS:
             if not isinstance(inputs[k], str) or not SHA1_RE.match(inputs[k]):
                 err("inputs.%s is not a 40-hex git object id" % k)
-        if exploratory is False:
+                ok = False
+        lib = inputs.get("lib")
+        if declared and lib is None:
+            err("inputs.lib is missing: the plan's uses_lib declares %s" % ", ".join(declared))
+            ok = False
+        elif not declared and "lib" in inputs:
+            err("inputs.lib is set but the plan has no uses_lib")
+            ok = False
+        elif declared:
+            if not isinstance(lib, dict) or set(lib) != set(declared):
+                err("inputs.lib must map exactly the plan's uses_lib (%s) to tree ids" % ", ".join(declared))
+                ok = False
+            elif not all(isinstance(v, str) and SHA1_RE.match(v) for v in lib.values()):
+                err("inputs.lib values must be 40-hex git tree ids")
+                ok = False
+        if exploratory is False and ok:
             _check_inputs(ck, exp, inputs)
     tests = r.get("tests")
     if not isinstance(tests, list) or not all(isinstance(t, str) for t in tests):
@@ -167,6 +184,13 @@ def check_results(ck, exp):
         err("results.json belongs to a plan without `approved:`")
 
 
+def _declared_libs(plan):
+    if plan is None or not plan.fm.end:
+        return []
+    v = plan.fm.get("uses_lib")
+    return sorted(v) if isinstance(v, list) else []
+
+
 def _check_inputs(ck, exp, inputs):
     root = ck.repo.root
     head = rev_parse(root, "HEAD")
@@ -185,3 +209,21 @@ def _check_inputs(ck, exp, inputs):
         if inputs.get(k) != actual:
             ck.error(exp.results_path, 0, "inputs.%s is %s but HEAD has %s: the code changed after the "
                      "run, so rerun it (EXP results.json)" % (k, inputs.get(k), actual))
+    # A library is shared: later experiments' branches change it. A done plan's results are a
+    # historical record, so a library that moved on since is only a warning there (like env.gpu),
+    # as long as the recorded tree is still in the repo for a rerun to `git archive`.
+    done = exp.plan is not None and exp.plan.fm.get("status") == "done"
+    for name, tree in sorted((inputs.get("lib") or {}).items()):
+        if object_type(root, tree) != "tree":
+            ck.error(exp.results_path, 0, "inputs.lib.%s is %s, which isn't a tree in this repo, so the "
+                     "run's lib/%s can't be recovered (EXP results.json)" % (name, tree, name))
+            continue
+        actual = rev_parse(root, "HEAD:lib/%s" % name)
+        if tree == actual:
+            continue
+        if done:
+            ck.warn(exp.results_path, 0, "inputs.lib.%s is %s but HEAD has %s: lib/%s changed after this "
+                    "done run; a rerun uses the recorded tree (EXP results.json)" % (name, tree, actual, name))
+        else:
+            ck.error(exp.results_path, 0, "inputs.lib.%s is %s but HEAD has %s: lib/%s changed after the "
+                     "run, so rerun it (EXP results.json)" % (name, tree, actual, name))

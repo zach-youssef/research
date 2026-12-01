@@ -3,7 +3,8 @@
 The run machinery that experiments on harness shards share, extracted from X4b
 (`experiments/2026-11-29-object-encoder-x4b/src`) so the next experiment imports it instead of
 copying it. It covers reading shards, keeping a run under its RAM and VRAM caps, data loaders
-that resume bit-exactly, measuring and choosing settings, and profiling.
+that resume bit-exactly, measuring and choosing settings, profiling, and writing
+`results.json` and `results.md` the way docs/experiments.md asks.
 
 X4b's and X4c's own `src/` stay as merged; they don't import this package.
 
@@ -31,9 +32,15 @@ _SRC = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [_SRC, os.path.normpath(os.path.join(_SRC, "..", "..", "..", "lib"))]
 ```
 
-The experiment's `requirements.txt` pins the same versions as `lib/gthrun/requirements.txt`
-(plus its own). The harness reader (`gtharness.shards`) comes from the harness at the commit in
-`check.sh`.
+Its plan declares `uses_lib: [gthrun]` (docs/experiments.md, "plan.md"): `results.json` then
+records the tree id of `lib/gthrun` in `inputs.lib`, `kb.py check` compares it with HEAD as it
+does `inputs.src`, and the CI smoke reruns the experiment when `lib/gthrun` changes. Other
+experiments change this package after yours is done: `kb.py check` then only warns, naming the
+package, and a rerun uses the recorded tree (`git archive <tree>`).
+`kb.py check` refuses a plan whose `src/` imports from `lib/` without declaring it, and
+`write_results` refuses a run that imported an undeclared one. The experiment's
+`requirements.txt` pins the same versions as `lib/gthrun/requirements.txt` (plus its own). The
+harness reader (`gtharness.shards`) comes from the harness at the commit in `check.sh`.
 
 | Module | What it gives |
 |---|---|
@@ -46,6 +53,7 @@ The experiment's `requirements.txt` pins the same versions as `lib/gthrun/requir
 | `rowstore` | `RowStore`: measured rows keyed by kind, name, parameters and code inputs; reuses only successes |
 | `profiler` | `profile` one setting with `torch.profiler`; the GPU idle share from the trace |
 | `stats` | the stratified bootstrap, pooled ratios, the fixed-effect slope and their intervals (resample count and seed required; X4b's are `BOOT_N`, `BOOT_SEED`) |
+| `results` | provenance (commits, dirtiness, input tree hashes, `inputs.lib`), `Invocations` (provenance and wall clock per invocation, `fresh` required), the Reproduce block with the plan's tolerances, `write_results` |
 
 ## What changed from X4b
 
@@ -73,6 +81,13 @@ The experiment's `requirements.txt` pins the same versions as `lib/gthrun/requir
   required argument.
 - **Loader timeout.** A timer that fires once a batch has arrived does nothing (X4b could kill
   the workers anyway and report the next batch as a timeout).
+- **Results writer.** `results.write_results` writes both files with docs/experiments.md's
+  sections in order. `Invocations` records each invocation's provenance and wall clock: a
+  fresh start removes the old ledger, a resume refuses a tree whose inputs differ from the
+  run's first invocation, and `write_results` refuses results when any invocation ran other
+  code or a dirty tree (outside an exploratory run), then writes `wall_clock_s` and the
+  `invocations` list. Checks must be listed, or be `- none (<why>)`. `reproduce_lines` fills
+  the Reproduce template with the plan's `tolerance` lines. On MPS, `env.gpu` names the chip.
 
 ## Testing
 
