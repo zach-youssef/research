@@ -104,6 +104,7 @@ FULL = {
 }
 SMOKE = dict(FULL, n_train=40, n_eval=6, n_confirm=4, n_val=2, n_g1=3, n_probe=6, probe_patches=16, pca_dim=8, K=4, K_r2=8, dec_chunk=4, batch=2, group=2, workers=0, eval_batch=2, feat_batch=4, disp_batch=8, disp_check_batches=2, b3_rows=50, cap_s=14.0, stop_margin_s=2.0, ckpt_every_s=4.0, log_every=5, rules={"warmup": 4, "eval_every": 5, "w_s": 10, "w_p": 10, "half_life": 10, "g1_every": 10}, kmeans_k=4, overlays_per_source=2, device_check_frames=2)
 SMOKE_INTERRUPT_STEP = 6  # the smoke's first training attempt is stopped here
+SMOKE_EXIT_CODE = 75  # --smoke-exit-at: the process dies (os._exit) with this code, no cleanup
 # --device-checks: the smoke's synthetic frames on the run's device with the full run's model and
 # loader settings (K 32, PCA-64, bf16, 3 workers), so X4b's real ckpt_R3 loads and the spawned
 # loader workers, autocast and the checkpoint round trip run on the PC's GPU before the full run.
@@ -467,14 +468,20 @@ class Ctx3(Ctx):
     with `interrupt_at` set, a trainer's step raises SimulatedInterrupt once it reaches it."""
 
     interrupt_at = None
+    interrupt_exit = False  # True: the process dies at `interrupt_at` (os._exit), as on a reboot
 
     def make_trainer(self, setting):
         tr = TR.Trainer(self.model_cfg(setting), self.device, self.cache)
         if self.interrupt_at is not None:
-            step, at = tr.train_step, self.interrupt_at
+            step, at, die = tr.train_step, self.interrupt_at, self.interrupt_exit
 
             def train_step(batch, **kw):
                 if tr.step >= at:
+                    if die:
+                        log("smoke: the process exits at step %d (code %d, no cleanup)" % (tr.step, SMOKE_EXIT_CODE))
+                        sys.stdout.flush()
+                        sys.stderr.flush()
+                        os._exit(SMOKE_EXIT_CODE)
                     raise SimulatedInterrupt("simulated interruption at step %d" % tr.step)
                 return step(batch, **kw)
 
@@ -516,8 +523,20 @@ def begin_attempt(work, max_restarts=MAX_RESTARTS, now=time.time):
     att = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else []
     lad = os.path.join(work, "ladder")
     if os.path.exists(lad) and ladder_finished(lad):
-        if att and "ended" not in att[-1]:
-            att[-1]["ended"] = os.path.getmtime(os.path.join(lad, ladder_run.STATE))
+        # The process died after the rung ended but before train_done.json: the attempt that
+        # trained it keeps its time (the ladder state's used seconds) and outcome.
+        st = json.load(open(os.path.join(lad, ladder_run.STATE), encoding="utf-8"))
+        r = st["records"]["R3"]
+        if not att:
+            att.append({"attempt": 1, "started": None})
+        last = att[-1]
+        if last.get("ended") is None:
+            last["ended"] = os.path.getmtime(os.path.join(lad, ladder_run.STATE))
+        if last.get("used_s") is None:
+            last["used_s"] = float(r.get("used_s") or st.get("used_s") or 0.0)
+        last.setdefault("outcome", r["outcome"])
+        last.setdefault("step", r.get("step"))
+        last["reused_finished"] = True
         dump(path, att)
         return att, True
     if att and "ended" not in att[-1]:
@@ -659,15 +678,22 @@ def phase_file(work, name):
     return os.path.join(work, "%s.json" % name)
 
 
+def same_code(rec):
+    """True when a phase record was written by this code: the same inputs from a clean tree.
+    From a dirty tree any record is accepted (the results are exploratory anyway); the smoke
+    follows the same rule, so a clean-tree smoke exercises the comparison."""
+    _, dirty, inputs, _ = provenance()
+    return bool(dirty) or (rec.get("inputs") == inputs and not rec.get("dirty"))
+
+
 def require(work, name, smoke):
-    """A previous phase's record, at this code's inputs (a dirty tree or the smoke: any)."""
+    """A previous phase's record, written by this code (same_code)."""
     p = phase_file(work, name)
     if not os.path.exists(p):
         raise SystemExit("%s missing: run --phase %s first" % (p, {"prep": "prep", "train_done": "train"}[name]))
     rec = json.load(open(p, encoding="utf-8"))
-    _, dirty, inputs, _ = provenance()
-    if not smoke and not dirty and (rec.get("inputs") != inputs or rec.get("dirty")):
-        raise SystemExit("%s was written by other code (inputs %s, now %s); rerun from --phase prep" % (p, rec.get("inputs"), inputs))
+    if not same_code(rec):
+        raise SystemExit("%s was written by other code (inputs %s, dirty %s; now %s); rerun from --phase prep" % (p, rec.get("inputs"), rec.get("dirty"), provenance()[2]))
     return rec
 
 
@@ -753,8 +779,7 @@ def phase_train(args, cfg, smoke, work, device, c, guard, ctx):
     done = phase_file(work, "train_done")
     if os.path.exists(done):
         d = json.load(open(done, encoding="utf-8"))
-        _, dirty, inputs, _ = provenance()
-        if smoke or (d.get("inputs") == inputs and not dirty):
+        if same_code(d):
             log("train: %s exists (R3 %s at step %s); not retraining" % (done, d["record"]["outcome"], d["record"].get("step")))
             return d
         raise SystemExit("train: %s is from other code; move it and the ladder dir aside to retrain" % done)
@@ -928,7 +953,7 @@ def write_results(out_dir, m, v, exploratory, wall, device, extra):
             "remedy_trigger": {"round": extra["trigger"][0], "reason": extra["trigger"][1]},
             "x4b_checkpoints": extra["ckpts"],
             "pca_match_x4b": extra["pca_match"],
-            "active_slots_per_count_bin": extra["per_bin"],
+            "per_count_bin": extra["per_bin"],
             "breakdown": extra["tables"],
             "overlays": {k: extra["overlays"][k] for k in ("files", "frames")},
             "ms_per_frame": extra["ms_per_frame"],
@@ -950,7 +975,9 @@ def write_results(out_dir, m, v, exploratory, wall, device, extra):
         L.append("| %s | " % k + " | ".join(fmt(m.get(("" if n == "r3" else n + "_") + k)) for n in names) + " |")
     L += ["", "- slot_kmeans_gain_large: %s (n %d large sprites)" % (fmt(m["slot_kmeans_gain_large"]), m["slot_kmeans_gain_large"]["n"]), "- slot_kmeans_gain_all: %s" % fmt(m["slot_kmeans_gain_all"])]
     if "r3_vs_x4b_r3_large" in m:
-        L.append("- R3 retrain minus X4b's ckpt_R3, obj_recall_large: %s (run-to-run spread of the recipe; informational)" % fmt(m["r3_vs_x4b_r3_large"]))
+        pm = extra["pca_match"]
+        agree = pm["status"] == "ok" and pm["abs_cos_min"] >= PCA_AGREE_COS and pm["sign_flips"] == 0
+        L.append("- R3 retrain minus X4b's ckpt_R3, obj_recall_large: %s (%s)" % (fmt(m["r3_vs_x4b_r3_large"]), "run-to-run spread of the recipe, the PCA bases agree; informational" if agree else "informational only: X4b's ckpt_R3 saw this run's refit PCA, which doesn't match X4b's basis (%s), so this is not the recipe's run-to-run spread" % (pm["status"] if pm["status"] != "ok" else "min |cos| %.4f, %d sign flips" % (pm["abs_cos_min"], pm["sign_flips"]))))
     L += ["- R3 rung: %s at step %s after %.0f s, %s; %d restart(s); motion weight %s" % (rec["outcome"], rec.get("step"), rec["used_s"], "separated at step %d" % sep[0][0] if sep else "never separated", td["restarts"], "%.4g" % rec["w_motion"] if rec.get("w_motion") is not None else "-")]
     for n, cr in extra["ckpts"].items():
         L.append("- X4b ckpt_%s: %s" % (n, cr["status"]))
@@ -962,7 +989,10 @@ def write_results(out_dir, m, v, exploratory, wall, device, extra):
         L += ["%s:" % heads[n], "", "| count bin | size | motion | matched / sprites | recall |", "|---|---|---|---|---|"]
         for r in extra["tables"][n]:
             L.append("| %s | %s | %s | %d / %d | %s |" % (bins[r["count_bin"]], r["size"], r["motion"], r["matched"], r["sprites"], "%.3f" % (r["matched"] / r["sprites"]) if r["sprites"] else "-"))
-        L += ["", "Active slots per frame (labels with any argmax pixel), by count bin: " + "; ".join("%s: median %s over %d frames" % (bins[b["count_bin"]], "-" if b["active_median"] is None else "%.1f" % b["active_median"], b["frames"]) for b in extra["per_bin"][n]), ""]
+        L += ["", "By count bin: merge, split and hidden-FP rates (pooled, 95% bootstrap CI) and the active slots per frame (labels with any argmax pixel):", "", "| count bin | frames | merge_rate | split_rate | hidden_fp_rate | active slots median |", "|---|---|---|---|---|---|"]
+        for b in extra["per_bin"][n]:
+            L.append("| %s | %d | %s | %s | %s | %s |" % (bins[b["count_bin"]], b["frames"], fmt(b["merge_rate"]), fmt(b["split_rate"]), fmt(b["hidden_fp_rate"]), "-" if b["active_median"] is None else "%.1f" % b["active_median"]))
+        L.append("")
     L += ["## Checks", ""] + prep["checks"]
     dc = prep["device_checks"]
     L.append("- device checks on %s (run in prep): loader with %d workers, %d batches equal to the cache rows on the device; bf16 loss rel diff %.2g vs fp32 (< 5e-2); checkpoint save/load (map_location cpu) params, optimizer and RNG equal, resumed step loss rel diff %.2g; X4b ckpt_R3 on the device: %s" % (dc["device"], dc["loader"]["workers"], dc["loader"]["batches"], dc["bf16"]["rel"], dc["checkpoint"]["resumed_step_loss_rel"], dc["x4b_r3"]["status"] + (", obj_recall_all %.3f on %d frames" % (dc["x4b_r3"]["obj_recall_all"], dc["x4b_r3"]["frames"]) if "frames" in dc["x4b_r3"] else "")))
@@ -980,7 +1010,11 @@ def write_results(out_dir, m, v, exploratory, wall, device, extra):
 DEVIATIONS = [
     "The oracle sanity check runs on the 500 confirmation frames (X4b ran it on the 2,000 evaluation frames); the confirmation frames are the ones scored.",
     "X4b's Stage B and Stage P are not rerun: R3 uses X4b's Stage P pick for R3 (bf16, recompute on, dec_chunk 32, 3 workers, no pin, no compile), as the plan says.",
+    "The smoke takes about 7.5 min on the Mac, not the plan's 'under 3 minutes': it runs X4b's checks unchanged (check_stagep alone takes about 205 s), and it runs the three phases twice, in one process (--phase all) and as separate processes with a real process exit between two training attempts (src/smoke_phases.py, as on the PC).",
+    "X4b's two checkpoints are scored on features from this run's refit PCA-64, not X4b's own basis (only the refit is cached). results.md reports how the two bases match (pca_match); R3 minus X4b's ckpt_R3 is read as the recipe's run-to-run spread only when they agree (min |cos| >= %.2f, no sign flips), and as informational otherwise." % 0.99,
+    "--device-checks (run.sh) is an addition: the device checks alone on synthetic frames on the PC's GPU before code review, so they didn't need the 45 min cache rebuild; the prep phase runs the same checks again on the real data.",
 ]
+PCA_AGREE_COS = 0.99  # DEVIATIONS: the refit and X4b's PCA bases agree
 
 
 # --- main -------------------------------------------------------------------------------------------
@@ -995,11 +1029,16 @@ def parse_args(argv=None):
     ap.add_argument("--ram-cap-gb", type=float, default=None)
     ap.add_argument("--vram-frac", type=float, default=None)
     ap.add_argument("--no-preflight", action="store_true", help="skip the preflight refusal (the runtime guard still runs); used by check_memguard")
+    ap.add_argument("--smoke-exit-at", type=int, default=None, help="with --smoke --phase train: the process exits (code %d, no cleanup) when training reaches this step; used by src/smoke_phases.py" % SMOKE_EXIT_CODE)
     return ap.parse_args(argv)
 
 
 def main(argv=None):
     args = parse_args(argv)
+    if args.device_checks and args.phase != "all":
+        raise SystemExit("--device-checks runs the device checks alone; it takes no --phase")
+    if args.smoke_exit_at is not None and not (args.smoke and args.phase == "train"):
+        raise SystemExit("--smoke-exit-at needs --smoke --phase train")
     runs = os.environ["X4_RUNS"]
     t_start = time.time()
     smoke = args.smoke or args.device_checks  # synthetic frames
@@ -1013,7 +1052,7 @@ def main(argv=None):
     torch.manual_seed(SEED)
     np.random.seed(SEED)
     device = device_choice(smoke and not args.device_checks)
-    log("device %s, config %s, phase %s" % (device, "smoke" if smoke else "full", args.phase))
+    log("device %s, config %s, phase %s" % (device, "device-checks" if args.device_checks else "smoke" if smoke else "full", "-" if args.device_checks else args.phase))
     c = MG.caps(device, args.ram_cap_gb, args.vram_frac)
     log("memory caps: " + MG.describe(c))
     if device == "cuda":
@@ -1073,7 +1112,13 @@ def run(args, cfg, smoke, work, device, c, guard, t_start, sources, pre):
             if ph == "prep":
                 phase_prep(args, cfg, smoke, work, device, c, guard, sources, pre, check_lines, ctx, cache_info)
             elif ph == "train":
-                if smoke:
+                if smoke and args.phase == "train":
+                    # The multi-process smoke (src/smoke_phases.py): a train process that dies
+                    # for real, then a fresh one that must restart the rung from step 0.
+                    if args.smoke_exit_at is not None:
+                        ctx.interrupt_at, ctx.interrupt_exit = args.smoke_exit_at, True
+                    phase_train(args, cfg, smoke, work, device, c, guard, ctx)
+                elif smoke:
                     # The smoke's simulated interruption: the first attempt stops mid-rung (after a
                     # checkpoint); the rerun must restart the rung from step 0 (plan.md, Smoke mode).
                     ctx.interrupt_at = SMOKE_INTERRUPT_STEP

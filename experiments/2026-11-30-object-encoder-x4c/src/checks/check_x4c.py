@@ -14,8 +14,13 @@
    shifts and rows only.
 7. The restart path: an interrupted ladder dir is set aside as ladder.attempt<k> (so the rung
    restarts from step 0), the cache is untouched, a third interruption stops (TooManyRestarts),
-   a finished ladder dir is reused.
-8. The cap ends the rung (a timeout outcome with its checkpoint) and the model is still scored.
+   a finished ladder dir is reused and its attempt keeps its training time and outcome, also
+   when the process died before recording them (and when attempts.json is missing).
+8. The cap ends the rung (a timeout outcome with its checkpoint) and the model is still scored,
+   with the merge, split and hidden-FP rates per count bin equal to the overall rates pooled
+   over the bins' frames.
+9. The phase records' code check (main.require): a record from other inputs, or from a dirty
+   tree, is refused on a clean tree; a missing record is refused.
 """
 
 import json
@@ -219,9 +224,47 @@ def check_restart(tmp):
     os.makedirs(lad2)
     open(os.path.join(lad2, "ckpt_R3.pt"), "wb").write(b"x")
     json.dump({"done": True, "used_s": 5.0, "records": {"R3": {"outcome": ladder.TIMEOUT_CAP}}}, open(os.path.join(lad2, ladder_run.STATE), "w"))
+    json.dump([{"attempt": 1, "started": 900.0}], open(os.path.join(work2, "attempts.json"), "w"))
     att, fin = main.begin_attempt(work2, now=now)
     assert fin and os.path.isdir(lad2) and not os.path.exists(lad2 + ".attempt1")
+    # the process died after the rung ended: the attempt keeps the rung's training time
+    assert len(att) == 1 and att[0]["used_s"] == 5.0 and att[0]["outcome"] == ladder.TIMEOUT_CAP and att[0]["ended"] is not None, att
+    # with attempts.json lost too, the finished rung still gets an attempt with its time
+    os.remove(os.path.join(work2, "attempts.json"))
+    att, fin = main.begin_attempt(work2, now=now)
+    assert fin and len(att) == 1 and att[0]["used_s"] == 5.0, att
     return len(att)
+
+
+def check_require(tmp):
+    import main
+
+    work = os.path.join(tmp, "req")
+    os.makedirs(work)
+    real = main.provenance
+    try:
+        main.provenance = lambda: ("abc", False, {"src": "1"}, [])
+        try:
+            main.require(work, "prep", True)
+            raise AssertionError("a missing prep.json must be refused")
+        except SystemExit:
+            pass
+        refused = 0
+        for rec, ok in (({"inputs": {"src": "1"}, "dirty": False}, True), ({"inputs": {"src": "2"}, "dirty": False}, False), ({"inputs": {"src": "1"}, "dirty": True}, False)):
+            json.dump(rec, open(os.path.join(work, "prep.json"), "w"))
+            for smoke in (True, False):
+                try:
+                    main.require(work, "prep", smoke)
+                    assert ok, "a record from other code was accepted: %s" % rec
+                except SystemExit:
+                    assert not ok, "a record from this code was refused: %s" % rec
+                    refused += 1
+        assert refused == 4
+        # from a dirty tree any record is accepted (exploratory)
+        main.provenance = lambda: ("abc", True, {"src": "9"}, ["x"])
+        main.require(work, "prep", False)
+    finally:
+        main.provenance = real
 
 
 def check_cap(tmp, ctx):
@@ -240,8 +283,18 @@ def check_cap(tmp, ctx):
     _, gen = D.fixed_batches(ctx.sources, ctx.val, ctx.shifts, ctx.rowmaps, 2)
     g, a, _ = SC.model_grids(tr.model, gen(), ctx.cache, tr.cfg, "cpu")
     rows, frames, n_used = SC.score_grids(gt, g, a)
-    m, _, _ = SC.summary(rows, frames, n_used, "")
+    m, _, per_bin = SC.summary(rows, frames, n_used, "")
     assert 0.0 <= m["obj_recall_all"]["value"] <= 1.0
+    # per count bin: the bins' pooled numerators and denominators add up to the overall rate
+    for k in ("merge_rate", "split_rate", "hidden_fp_rate"):
+        bins = [b[k] for b in per_bin if b[k] is not None]
+        assert bins, k
+        tot = sum(b["n"] for b in bins)
+        assert tot == m[k]["n"], (k, tot, m[k]["n"])
+        pooled = sum(b["value"] * b["n"] for b in bins) / tot
+        assert abs(pooled - m[k]["value"]) < 1e-9, (k, pooled, m[k]["value"])
+        for b in bins:
+            assert b["ci"]["low"] <= b["value"] <= b["ci"]["high"], (k, b)
     return rec["outcome"], rec["step"]
 
 
@@ -252,6 +305,7 @@ def run():
     with tempfile.TemporaryDirectory() as tmp:
         n_png = check_overlays(tmp)
         restarts = check_restart(tmp)
+        check_require(tmp)
         guard = MG.MemoryGuard(1e15, lambda m: None, "cpu").start()
         ctx = fixture.TinyCtx(tmp, guard)
         try:

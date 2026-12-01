@@ -88,8 +88,9 @@ def score_grids(gt, grids, active=None):
 
 
 def summary(rows, frames, n_used, prefix):
-    """evaluate.summarise's metrics and breakdown table, plus split_rate_large and the
-    active-slot count (labels with any argmax pixel) per frame, overall and per count bin."""
+    """evaluate.summarise's metrics and breakdown table, plus split_rate_large, and the
+    active-slot count (labels with any argmax pixel) per frame overall and per count bin, with
+    merge_rate, split_rate and hidden_fp_rate per count bin (plan.md, Stage 1 step 6)."""
     m, table = E.summarise(rows, frames, prefix)
     nf = len(frames)
     large = rows["size"] == 2
@@ -98,11 +99,25 @@ def summary(rows, frames, n_used, prefix):
     m[prefix + "active_slots_median"] = {"value": float(np.median(n_used)), "unit": "slots", "n": int(nf)}
     m[prefix + "active_slots_mean"] = {"value": float(np.mean(n_used)), "unit": "slots", "n": int(nf)}
     cb = np.array([M.count_bin(int(x)) for x in frames["n_vis"]])
+    every = np.ones(len(rows), bool)
+    rates = {"merge_rate": E.per_frame(rows, nf, every, rows["merged"]), "split_rate": E.per_frame(rows, nf, every, rows["split"]), "hidden_fp_rate": (frames["n_fp"].astype(np.float64), frames["n_active"].astype(np.float64))}
     per_bin = []
     for c in range(len(M.COUNT_EDGES) + 1):
         sel = cb == c
-        per_bin.append({"count_bin": c, "frames": int(sel.sum()), "active_median": float(np.median(n_used[sel])) if sel.any() else None, "active_mean": float(np.mean(n_used[sel])) if sel.any() else None})
+        b = {"count_bin": c, "frames": int(sel.sum()), "active_median": float(np.median(n_used[sel])) if sel.any() else None, "active_mean": float(np.mean(n_used[sel])) if sel.any() else None}
+        for k, (num, den) in rates.items():
+            b[k] = bin_rate(num[sel], den[sel], frames["src"][sel])
+        per_bin.append(b)
     return m, table, per_bin
+
+
+def bin_rate(num, den, strata):
+    """A pooled ratio over one count bin's frames with its bootstrap interval, or None when the
+    bin has no denominator (no frames, or no sprites / active slots in them)."""
+    if len(den) == 0 or float(np.sum(den)) <= 0:
+        return None
+    v, lo, hi, n = stats.pooled_ratio(num, den, strata)
+    return {"value": v, "unit": "1", "n": n, "ci": {"low": lo, "high": hi, "level": stats.LEVEL}}
 
 
 def flat_ci(m):

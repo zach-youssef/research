@@ -11,7 +11,9 @@
 #                          the full run's model and loader settings, X4b's ckpt_R3 from
 #                          X4C_X4B_LADDER; writes runs/<id>/device_checks/device_checks.json.
 #   run.sh --smoke         the same three phases on synthetic frames, CPU, no downloads besides the
-#                          venv, with a simulated interruption; writes only runs/<id>/smoke/.
+#                          venv: once in one process with a simulated interruption (runs/<id>/smoke/),
+#                          then as three separate processes with a real process exit between two
+#                          training attempts, as on the PC (src/smoke_phases.py, runs/<id>/smoke_phases/).
 #                          plan.md has ci_smoke: true; the repo's CI doesn't run experiment smokes
 #                          yet (docs/experiments.md), so run it by hand.
 # Environment (full run; nothing is downloaded, the plan budgets 0 MB):
@@ -46,16 +48,24 @@ sha256() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d
 sha_ok() { [ -f "$1" ] && [ "$(sha256 "$1")" = "$2" ]; }
 
 MODE=all
+PHASE=
+DEVCHECK=
 prev=
 for a in "$@"; do
   case "$a" in
     --smoke) MODE=smoke ;;
-    --device-checks) MODE=device_checks ;;
+    --device-checks) DEVCHECK=1 ;;
     --stage-b|--stop-after) echo "run.sh: $a is X4b's; X4c has --phase prep|train|score|all" >&2; exit 2 ;;
   esac
-  if [ "$prev" = --phase ] && [ "$MODE" != smoke ]; then MODE="$a"; fi
+  if [ "$prev" = --phase ]; then PHASE="$a"; fi
   prev="$a"
 done
+if [ -n "$DEVCHECK" ]; then
+  if [ -n "$PHASE" ] || [ "$MODE" = smoke ]; then echo "run.sh: --device-checks takes neither --phase nor --smoke" >&2; exit 2; fi
+  MODE=device_checks
+elif [ "$MODE" != smoke ] && [ -n "$PHASE" ]; then
+  MODE="$PHASE"
+fi
 
 # 1. uv.
 if [ -n "${UV:-}" ]; then
@@ -126,4 +136,11 @@ fi
 # 3. Run. -I keeps the cwd, user site and PYTHON* variables out; -B writes no bytecode into src/;
 #    -X utf8 makes text IO UTF-8 on Windows too.
 "$PY" -I -B -X utf8 "$(native "$HERE/src/main.py")" "$@" 2>&1 | tee "$RUNS/logs/$(date +%Y%m%dT%H%M%S)-$MODE.log"
-exit "${PIPESTATUS[0]}"
+rc="${PIPESTATUS[0]}"
+# The smoke then runs prep, train and score again as separate processes, as on the PC, with a real
+# process exit between two training attempts (src/smoke_phases.py; runs/<id>/smoke_phases/).
+if [ "$rc" = 0 ] && [ "$MODE" = smoke ] && [ -z "$PHASE" ]; then
+  "$PY" -I -B -X utf8 "$(native "$HERE/src/smoke_phases.py")" "$@" 2>&1 | tee "$RUNS/logs/$(date +%Y%m%dT%H%M%S)-smoke_phases.log"
+  rc="${PIPESTATUS[0]}"
+fi
+exit "$rc"
