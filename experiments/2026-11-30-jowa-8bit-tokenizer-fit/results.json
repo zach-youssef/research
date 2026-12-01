@@ -1,0 +1,1799 @@
+{
+ "schema": 1,
+ "experiment": "2026-11-30-jowa-8bit-tokenizer-fit",
+ "date": "2026-11-30",
+ "commits": [
+  {
+   "repo": "research",
+   "sha": "1910cd1eb53a1ae7f59046f1188ddd5e796dd9cd",
+   "dirty": false
+  },
+  {
+   "repo": "game-transformer-harness",
+   "sha": "b2d8aa31e845b242c2f3493fe62c87abffe65eb0",
+   "dirty": false
+  },
+  {
+   "repo": "JOWA (github.com/CJReinforce/JOWA, upstream; runs/gthbaselines/JOWA)",
+   "sha": "8cb02c5e6768a948c566a9012ac8a4fc420c6970",
+   "dirty": false
+  }
+ ],
+ "inputs": {
+  "src": "9579e0bfe131130af4d4aa5c815dbd097d327947",
+  "run.sh": "83d15d6ec142459adc798b2fdf7a91f315055932",
+  "requirements.txt": "71c1dad3192d97001af451f94507c386ad7c8685"
+ },
+ "exploratory": false,
+ "tests": [],
+ "verdicts": {},
+ "metrics": {
+  "recon_ratio_alien_a": {
+   "value": 1.090217449876195,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 1.038344054914479,
+    "high": 1.1435047547047221,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_alien_a_cv2": {
+   "value": 1.313722389474878,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 1.2552823881737847,
+    "high": 1.3719828141200754,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_alien_b_letterbox": {
+   "value": 2.4654932071713977,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 2.4078289337663694,
+    "high": 2.523560196110792,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_alien_b_squash": {
+   "value": 5.115576844645233,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 4.962789572837929,
+    "high": 5.2660069748988985,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_alien_c": {
+   "value": 1.2945893723964743,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 1.2922753027785805,
+    "high": 1.2969337859570393,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_alien_upstream": {
+   "value": 1.4787886726672603,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 1.4158343233686277,
+    "high": 1.5424108369798208,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_assault_a": {
+   "value": 1.2587491544725165,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 1.1205648504456487,
+    "high": 1.4292538455568748,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_assault_a_cv2": {
+   "value": 1.203853803135203,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 1.0771204838963404,
+    "high": 1.3647652809810835,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_assault_b_letterbox": {
+   "value": 1.2072860040389706,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 0.9682869204079648,
+    "high": 1.482137937293881,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_assault_b_squash": {
+   "value": 6.400720596277676,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 2.4911383775868146,
+    "high": 11.289429483047622,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_assault_c": {
+   "value": 39.06653064976235,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 37.513612212787685,
+    "high": 40.67683960478572,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_assault_early": {
+   "value": 1.1210322412890286,
+   "unit": "1",
+   "n": 94,
+   "ci": {
+    "low": 1.0175425379365048,
+    "high": 1.3040807684825886,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_assault_late": {
+   "value": 1.3386589682950343,
+   "unit": "1",
+   "n": 162,
+   "ci": {
+    "low": 1.1400747276946663,
+    "high": 1.5913537633079833,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_assault_macsmoke": {
+   "value": 1.0444859430768052,
+   "unit": "1",
+   "n": 8,
+   "ci": {
+    "low": 0.9257592495434277,
+    "high": 1.2219385963688043,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_assault_upstream": {
+   "value": 1.217568631929225,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 1.067778454740156,
+    "high": 1.4010700063680204,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_assault_upstream_bt601": {
+   "value": 1.217568631929225,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 1.067778454740156,
+    "high": 1.4010700063680204,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_assault_upstream_nopool": {
+   "value": 1.1569834565023438,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 1.0383685355627938,
+    "high": 1.3051065805437918,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_demon_attack_a": {
+   "value": 0.07904955552320483,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 0.0761018307292237,
+    "high": 0.0820419662115517,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_demon_attack_a_cv2": {
+   "value": 0.04342788671368088,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 0.04079172286427066,
+    "high": 0.046173262849862354,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_demon_attack_b_letterbox": {
+   "value": 1.39392676584026,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 1.2267998340922524,
+    "high": 1.5994079644262007,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_demon_attack_b_squash": {
+   "value": 46.53160415014935,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 18.3182968599257,
+    "high": 81.68404882139944,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_demon_attack_c": {
+   "value": 7.45312905849179,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 7.233932642899702,
+    "high": 7.651402818003992,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_demon_attack_early": {
+   "value": 0.08068272269034261,
+   "unit": "1",
+   "n": 158,
+   "ci": {
+    "low": 0.07675808003648292,
+    "high": 0.08453151750273474,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_demon_attack_late": {
+   "value": 0.07641649009047248,
+   "unit": "1",
+   "n": 98,
+   "ci": {
+    "low": 0.07178975976553055,
+    "high": 0.08100311746355678,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_demon_attack_upstream": {
+   "value": 0.04178312932479819,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 0.038519186193304154,
+    "high": 0.04511617118141728,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_demon_attack_upstream_bt601": {
+   "value": 0.04178312932479819,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 0.038519186193304154,
+    "high": 0.04511617118141728,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_demon_attack_upstream_nopool": {
+   "value": 0.038293273517773736,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 0.035950679747048804,
+    "high": 0.04074844927488634,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_gradius_a": {
+   "value": 1.4310885672539935,
+   "unit": "1",
+   "n": 252,
+   "ci": {
+    "low": 1.3669299811128968,
+    "high": 1.4970409125259354,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_gradius_a_cv2": {
+   "value": 1.426293299727498,
+   "unit": "1",
+   "n": 252,
+   "ci": {
+    "low": 1.3621311334724933,
+    "high": 1.4922455833509343,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_gradius_b_letterbox": {
+   "value": 1.5575039755050977,
+   "unit": "1",
+   "n": 252,
+   "ci": {
+    "low": 1.4504776150521916,
+    "high": 1.6820594489337344,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_gradius_b_squash": {
+   "value": 1.2804043189781953,
+   "unit": "1",
+   "n": 252,
+   "ci": {
+    "low": 1.199616224473338,
+    "high": 1.381157567537663,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_gradius_c": {
+   "value": 12.035685517415827,
+   "unit": "1",
+   "n": 252,
+   "ci": {
+    "low": 10.547167449718204,
+    "high": 13.594049164294649,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_gravitar_a": {
+   "value": 1.137480019147712,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 1.086861485790087,
+    "high": 1.1903378863799265,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_gravitar_a_cv2": {
+   "value": 1.1462620482292643,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 1.1004634192955487,
+    "high": 1.1944708827867714,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_gravitar_b_letterbox": {
+   "value": 1.0685943757621426,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 1.0483742012802084,
+    "high": 1.0880794736616486,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_gravitar_b_squash": {
+   "value": 1.0685943757621426,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 1.0483742012802084,
+    "high": 1.0880794736616486,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_gravitar_c": {
+   "value": 171.93602728953317,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 143.28638312381062,
+    "high": 201.47296606385348,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_gravitar_upstream": {
+   "value": 0.9051527571375275,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 0.8829087969762188,
+    "high": 0.9268092367070351,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_gunhed_a": {
+   "value": 3.11263539979405,
+   "unit": "1",
+   "n": 238,
+   "ci": {
+    "low": 2.2556114102297724,
+    "high": 4.298456112421762,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_gunhed_a_cv2": {
+   "value": 3.0854175667866275,
+   "unit": "1",
+   "n": 238,
+   "ci": {
+    "low": 2.2963192863334783,
+    "high": 4.152416060146082,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_gunhed_b_letterbox": {
+   "value": 2.3731843291563073,
+   "unit": "1",
+   "n": 238,
+   "ci": {
+    "low": 1.9169181675608629,
+    "high": 2.949403463590128,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_gunhed_b_squash": {
+   "value": 2.4767705847155272,
+   "unit": "1",
+   "n": 238,
+   "ci": {
+    "low": 2.1094359942576233,
+    "high": 2.931335913577684,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_gunhed_c": {
+   "value": 3.3267458723212124,
+   "unit": "1",
+   "n": 238,
+   "ci": {
+    "low": 2.401093390866872,
+    "high": 4.750683601113381,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_ms_pacman_a": {
+   "value": 1.3448994597496982,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 1.3385637935173966,
+    "high": 1.351411344213615,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_ms_pacman_a_cv2": {
+   "value": 1.4972413007711005,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 1.4834478372398838,
+    "high": 1.5108051099636393,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_ms_pacman_b_letterbox": {
+   "value": 1.857822009016524,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 1.8278913858614227,
+    "high": 1.8873106110475535,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_ms_pacman_b_squash": {
+   "value": 2.017459480330089,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 1.9937805960383617,
+    "high": 2.0415647076842802,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_ms_pacman_c": {
+   "value": 1.1208302164681052,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 1.118662082202453,
+    "high": 1.1230042233252358,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_ms_pacman_upstream": {
+   "value": 1.4941131136727015,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 1.481431434147359,
+    "high": 1.5068542363395896,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_noise": {
+   "value": 1.9817269239690036,
+   "unit": "1",
+   "n": 64,
+   "ci": {
+    "low": 1.9663452678515807,
+    "high": 1.997187258264767,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_phoenix_a": {
+   "value": 0.020197024992282535,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 0.019055119558018103,
+    "high": 0.021363434696214892,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_phoenix_a_cv2": {
+   "value": 0.010208118785395135,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 0.009457145279740477,
+    "high": 0.01101655771976439,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_phoenix_b_letterbox": {
+   "value": 1.2560689775441074,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 1.193456412414378,
+    "high": 1.3278373075416432,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_phoenix_b_squash": {
+   "value": 1.2449999747430338,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 1.1873681229112174,
+    "high": 1.304609495171151,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_phoenix_c": {
+   "value": 1.7671361681024265,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 1.7410455557259668,
+    "high": 1.7952312453321961,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_phoenix_early": {
+   "value": 0.024255628357731665,
+   "unit": "1",
+   "n": 95,
+   "ci": {
+    "low": 0.02256199895234821,
+    "high": 0.02602842619699488,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_phoenix_late": {
+   "value": 0.01780219691950199,
+   "unit": "1",
+   "n": 161,
+   "ci": {
+    "low": 0.01640442872290636,
+    "high": 0.01923635939353943,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_phoenix_upstream": {
+   "value": 0.006167678651336607,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 0.005551020429337814,
+    "high": 0.006812145387704518,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_phoenix_upstream_bt601": {
+   "value": 0.006167678651336607,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 0.005551020429337814,
+    "high": 0.006812145387704518,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_phoenix_upstream_nopool": {
+   "value": 0.005634938927979382,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 0.005086909152538523,
+    "high": 0.006208724128935548,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_pong_a": {
+   "value": 2.8054005002873255,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 2.7896529387745512,
+    "high": 2.821007749820219,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_pong_a_cv2": {
+   "value": 2.8149690039718194,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 2.7821135056228252,
+    "high": 2.8482222434155373,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_pong_b_letterbox": {
+   "value": 422.537915925697,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 381.865720461094,
+    "high": 467.9398364764897,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_pong_b_squash": {
+   "value": 422.537915925697,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 381.865720461094,
+    "high": 467.9398364764897,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_pong_c": {
+   "value": 1.5960245842359777,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 1.5940624487349322,
+    "high": 1.5983081942239128,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_pong_upstream": {
+   "value": 2.9104298867946943,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 2.878175783691413,
+    "high": 2.9434540009149956,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_robotank_a": {
+   "value": 1.6924544910028634,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 1.6393732326374213,
+    "high": 1.7457188814953364,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_robotank_a_cv2": {
+   "value": 1.7426298325640042,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 1.6825253137213851,
+    "high": 1.8030542409381753,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_robotank_b_letterbox": {
+   "value": 2.201018673267849,
+   "unit": "1",
+   "n": 251,
+   "ci": {
+    "low": 2.0918833154306715,
+    "high": 2.3201458616112585,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_robotank_b_squash": {
+   "value": 20.411761665060748,
+   "unit": "1",
+   "n": 249,
+   "ci": {
+    "low": 15.220128068008599,
+    "high": 27.137275703907168,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_robotank_c": {
+   "value": 1.3277993683953193,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 1.2839609218790933,
+    "high": 1.3729445245612915,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_robotank_upstream": {
+   "value": 1.728186864353536,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 1.649124093369028,
+    "high": 1.816697860870638,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_seaquest_a": {
+   "value": 0.015657921651164204,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 0.015108774097777326,
+    "high": 0.01625269645659245,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_seaquest_a_cv2": {
+   "value": 0.004620795852707087,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 0.004145648728827381,
+    "high": 0.005120254774574332,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_seaquest_b_letterbox": {
+   "value": 3.138889607831458,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 3.101446614203203,
+    "high": 3.1749122184628487,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_seaquest_b_squash": {
+   "value": 3.834130082783295,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 3.7945971858141463,
+    "high": 3.87481641097485,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_seaquest_c": {
+   "value": 0.9891364349280026,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 0.9684898658778852,
+    "high": 1.010050280384739,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_seaquest_early": {
+   "value": 0.014513454068562345,
+   "unit": "1",
+   "n": 127,
+   "ci": {
+    "low": 0.013859384223054357,
+    "high": 0.015220012233008472,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_seaquest_gate": {
+   "value": 0.014625083768790226,
+   "unit": "1",
+   "n": 64,
+   "ci": {
+    "low": 0.013555157023484464,
+    "high": 0.01581398459680025,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_seaquest_late": {
+   "value": 0.016784645511710904,
+   "unit": "1",
+   "n": 129,
+   "ci": {
+    "low": 0.01593394828249694,
+    "high": 0.017681967381781592,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_seaquest_upstream": {
+   "value": 0.004182030051730526,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 0.0037013746191266227,
+    "high": 0.004694356905481648,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_seaquest_upstream_bt601": {
+   "value": 0.004182030051730526,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 0.0037013746191266227,
+    "high": 0.004694356905481648,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_seaquest_upstream_nopool": {
+   "value": 0.0038923052041751477,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 0.003449547895053384,
+    "high": 0.004364257448481541,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_space_invaders_a": {
+   "value": 0.04517523973238597,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 0.04371513927980156,
+    "high": 0.04665712615886182,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_space_invaders_a_cv2": {
+   "value": 0.014135350805239612,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 0.012985638529711317,
+    "high": 0.015334138442817492,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_space_invaders_b_letterbox": {
+   "value": 2.204241979408292,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 2.0859118781972183,
+    "high": 2.342210732529458,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_space_invaders_b_squash": {
+   "value": 2.0532967150080985,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 1.955189115894806,
+    "high": 2.1624191752797604,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_space_invaders_c": {
+   "value": 1.8789766305708038,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 1.7059129638206767,
+    "high": 2.071459856279228,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_space_invaders_early": {
+   "value": 0.04301202545282974,
+   "unit": "1",
+   "n": 111,
+   "ci": {
+    "low": 0.04120216981799158,
+    "high": 0.04496904689361972,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_space_invaders_late": {
+   "value": 0.046831217560184185,
+   "unit": "1",
+   "n": 145,
+   "ci": {
+    "low": 0.04472896047350748,
+    "high": 0.04899387947160755,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_space_invaders_upstream": {
+   "value": 0.020699359161407256,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 0.019224875306195915,
+    "high": 0.022200193841060194,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_space_invaders_upstream_bt601": {
+   "value": 0.020699359161407256,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 0.019224875306195915,
+    "high": 0.022200193841060194,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_space_invaders_upstream_nopool": {
+   "value": 0.018225760952918817,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 0.01683342171736896,
+    "high": 0.019671978540471178,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_star_gunner_a": {
+   "value": 0.023852369269900905,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 0.022858814760568735,
+    "high": 0.024886375313579012,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_star_gunner_a_cv2": {
+   "value": 0.010559412311612022,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 0.00979309664508021,
+    "high": 0.011360762768783231,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_star_gunner_b_letterbox": {
+   "value": 1.5073860959394876,
+   "unit": "1",
+   "n": 231,
+   "ci": {
+    "low": 1.1650165984642145,
+    "high": 1.995954514474556,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_star_gunner_b_squash": {
+   "value": 1.6356555084430175,
+   "unit": "1",
+   "n": 231,
+   "ci": {
+    "low": 1.2108021429221498,
+    "high": 2.2792823819400665,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_star_gunner_c": {
+   "value": 14.33628440614812,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 14.061861742331677,
+    "high": 14.609146839564708,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_star_gunner_early": {
+   "value": 0.022726852642787853,
+   "unit": "1",
+   "n": 93,
+   "ci": {
+    "low": 0.021069132464483734,
+    "high": 0.024384160142405322,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_star_gunner_late": {
+   "value": 0.024494535198253755,
+   "unit": "1",
+   "n": 163,
+   "ci": {
+    "low": 0.023242303457993635,
+    "high": 0.025769511494876763,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_star_gunner_upstream": {
+   "value": 0.011683146487152619,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 0.01091425449364936,
+    "high": 0.012462675533697645,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_star_gunner_upstream_bt601": {
+   "value": 0.011683146487152619,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 0.01091425449364936,
+    "high": 0.012462675533697645,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_star_gunner_upstream_nopool": {
+   "value": 0.020668738283331406,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 0.019917229721260796,
+    "high": 0.021419264637573165,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_thunder_force_iii_a": {
+   "value": 1.4582322938317032,
+   "unit": "1",
+   "n": 250,
+   "ci": {
+    "low": 1.4110452024455886,
+    "high": 1.5052493671359846,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_thunder_force_iii_a_cv2": {
+   "value": 1.4839077187880225,
+   "unit": "1",
+   "n": 250,
+   "ci": {
+    "low": 1.434138168995433,
+    "high": 1.5350440600982236,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_thunder_force_iii_b_letterbox": {
+   "value": 1.1738940613449766,
+   "unit": "1",
+   "n": 249,
+   "ci": {
+    "low": 1.126936464445908,
+    "high": 1.2248862623063848,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_thunder_force_iii_b_squash": {
+   "value": 1.4815018676644753,
+   "unit": "1",
+   "n": 249,
+   "ci": {
+    "low": 1.410918553847608,
+    "high": 1.5534531983215845,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_thunder_force_iii_c": {
+   "value": 9.42770557896936,
+   "unit": "1",
+   "n": 250,
+   "ci": {
+    "low": 5.568325259979993,
+    "high": 13.735711761289737,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_yars_revenge_a": {
+   "value": 1.4961769412679273,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 1.449193265887609,
+    "high": 1.5453458280146681,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_yars_revenge_a_cv2": {
+   "value": 1.5053248221621058,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 1.4562754829692004,
+    "high": 1.5568938783390833,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_yars_revenge_b_letterbox": {
+   "value": 2.6505477117494003,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 2.5963110115981927,
+    "high": 2.706087933497758,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_yars_revenge_b_squash": {
+   "value": 1.4980671707577284,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 1.453228633815865,
+    "high": 1.545144705297228,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_yars_revenge_c": {
+   "value": 2.535160835798061,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 2.1658046156357154,
+    "high": 3.242864556991046,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_yars_revenge_upstream": {
+   "value": 1.4548714555247422,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 1.4235481060385067,
+    "high": 1.4875557081221784,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_zanac_a": {
+   "value": 22.389219131950945,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 20.207877747454024,
+    "high": 24.602043124005533,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_zanac_a_cv2": {
+   "value": 26.527175760189927,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 23.90704472004914,
+    "high": 29.201862239656588,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_zanac_b_letterbox": {
+   "value": 1.3990522109927488,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 1.3630049581658223,
+    "high": 1.4361500752898901,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_zanac_b_squash": {
+   "value": 25.058844438571917,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 22.45626367492223,
+    "high": 27.692590292006432,
+    "level": 0.95
+   }
+  },
+  "recon_ratio_zanac_c": {
+   "value": 2.50095180207975,
+   "unit": "1",
+   "n": 256,
+   "ci": {
+    "low": 2.437303972894191,
+    "high": 2.5617790695513936,
+    "level": 0.95
+   }
+  },
+  "pixel_maxdiff_assault_attract": {
+   "value": 70,
+   "unit": "gray levels",
+   "n": 64
+  },
+  "pixel_offset_assault_attract": {
+   "value": 0,
+   "unit": "frames",
+   "n": 1
+  },
+  "pixel_maxdiff_demon_attack_attract": {
+   "value": 65,
+   "unit": "gray levels",
+   "n": 64
+  },
+  "pixel_offset_demon_attack_attract": {
+   "value": 0,
+   "unit": "frames",
+   "n": 1
+  },
+  "pixel_maxdiff_phoenix_attract": {
+   "value": 97,
+   "unit": "gray levels",
+   "n": 64
+  },
+  "pixel_offset_phoenix_attract": {
+   "value": 0,
+   "unit": "frames",
+   "n": 1
+  },
+  "pixel_maxdiff_seaquest_attract": {
+   "value": 55,
+   "unit": "gray levels",
+   "n": 64
+  },
+  "pixel_offset_seaquest_attract": {
+   "value": 0,
+   "unit": "frames",
+   "n": 1
+  },
+  "pixel_maxdiff_space_invaders_attract": {
+   "value": 65,
+   "unit": "gray levels",
+   "n": 64
+  },
+  "pixel_offset_space_invaders_attract": {
+   "value": 0,
+   "unit": "frames",
+   "n": 1
+  },
+  "pixel_maxdiff_star_gunner_attract": {
+   "value": 116,
+   "unit": "gray levels",
+   "n": 64
+  },
+  "pixel_offset_star_gunner_attract": {
+   "value": 0,
+   "unit": "frames",
+   "n": 1
+  },
+  "pixel_maxdiff_alien_attract": {
+   "value": 53,
+   "unit": "gray levels",
+   "n": 64
+  },
+  "pixel_offset_alien_attract": {
+   "value": 0,
+   "unit": "frames",
+   "n": 1
+  },
+  "pixel_maxdiff_gravitar_attract": {
+   "value": 62,
+   "unit": "gray levels",
+   "n": 64
+  },
+  "pixel_offset_gravitar_attract": {
+   "value": 0,
+   "unit": "frames",
+   "n": 1
+  },
+  "pixel_maxdiff_ms_pacman_attract": {
+   "value": 52,
+   "unit": "gray levels",
+   "n": 64
+  },
+  "pixel_offset_ms_pacman_attract": {
+   "value": 0,
+   "unit": "frames",
+   "n": 1
+  },
+  "pixel_maxdiff_pong_attract": {
+   "value": 54,
+   "unit": "gray levels",
+   "n": 64
+  },
+  "pixel_offset_pong_attract": {
+   "value": 0,
+   "unit": "frames",
+   "n": 1
+  },
+  "pixel_maxdiff_robotank_attract": {
+   "value": 102,
+   "unit": "gray levels",
+   "n": 64
+  },
+  "pixel_offset_robotank_attract": {
+   "value": 0,
+   "unit": "frames",
+   "n": 1
+  },
+  "pixel_maxdiff_yars_revenge_attract": {
+   "value": 77,
+   "unit": "gray levels",
+   "n": 64
+  },
+  "pixel_offset_yars_revenge_attract": {
+   "value": 0,
+   "unit": "frames",
+   "n": 1
+  },
+  "pixel_maxdiff_assault_attract_native": {
+   "value": 25,
+   "unit": "gray levels",
+   "n": 64
+  },
+  "pixel_offset_assault_attract_native": {
+   "value": 0,
+   "unit": "frames",
+   "n": 1
+  },
+  "pixel_maxdiff_demon_attack_attract_native": {
+   "value": 37,
+   "unit": "gray levels",
+   "n": 64
+  },
+  "pixel_offset_demon_attack_attract_native": {
+   "value": 0,
+   "unit": "frames",
+   "n": 1
+  },
+  "pixel_maxdiff_phoenix_attract_native": {
+   "value": 9,
+   "unit": "gray levels",
+   "n": 64
+  },
+  "pixel_offset_phoenix_attract_native": {
+   "value": 0,
+   "unit": "frames",
+   "n": 1
+  },
+  "pixel_maxdiff_seaquest_attract_native": {
+   "value": 0,
+   "unit": "gray levels",
+   "n": 64
+  },
+  "pixel_offset_seaquest_attract_native": {
+   "value": 0,
+   "unit": "frames",
+   "n": 1
+  },
+  "pixel_maxdiff_space_invaders_attract_native": {
+   "value": 0,
+   "unit": "gray levels",
+   "n": 64
+  },
+  "pixel_offset_space_invaders_attract_native": {
+   "value": 0,
+   "unit": "frames",
+   "n": 1
+  },
+  "pixel_maxdiff_star_gunner_attract_native": {
+   "value": 22,
+   "unit": "gray levels",
+   "n": 64
+  },
+  "pixel_offset_star_gunner_attract_native": {
+   "value": 0,
+   "unit": "frames",
+   "n": 1
+  },
+  "pixel_maxdiff_alien_attract_native": {
+   "value": 16,
+   "unit": "gray levels",
+   "n": 64
+  },
+  "pixel_offset_alien_attract_native": {
+   "value": 0,
+   "unit": "frames",
+   "n": 1
+  },
+  "pixel_maxdiff_gravitar_attract_native": {
+   "value": 21,
+   "unit": "gray levels",
+   "n": 64
+  },
+  "pixel_offset_gravitar_attract_native": {
+   "value": 0,
+   "unit": "frames",
+   "n": 1
+  },
+  "pixel_maxdiff_ms_pacman_attract_native": {
+   "value": 37,
+   "unit": "gray levels",
+   "n": 64
+  },
+  "pixel_offset_ms_pacman_attract_native": {
+   "value": 0,
+   "unit": "frames",
+   "n": 1
+  },
+  "pixel_maxdiff_pong_attract_native": {
+   "value": 0,
+   "unit": "gray levels",
+   "n": 64
+  },
+  "pixel_offset_pong_attract_native": {
+   "value": 0,
+   "unit": "frames",
+   "n": 1
+  },
+  "pixel_maxdiff_robotank_attract_native": {
+   "value": 0,
+   "unit": "gray levels",
+   "n": 64
+  },
+  "pixel_offset_robotank_attract_native": {
+   "value": 0,
+   "unit": "frames",
+   "n": 1
+  },
+  "pixel_maxdiff_yars_revenge_attract_native": {
+   "value": 18,
+   "unit": "gray levels",
+   "n": 64
+  },
+  "pixel_offset_yars_revenge_attract_native": {
+   "value": 0,
+   "unit": "frames",
+   "n": 1
+  },
+  "resize_maxdiff_assault": {
+   "value": 0,
+   "unit": "gray levels",
+   "n": 256
+  },
+  "resize_maxdiff_demon_attack": {
+   "value": 0,
+   "unit": "gray levels",
+   "n": 256
+  },
+  "resize_maxdiff_phoenix": {
+   "value": 0,
+   "unit": "gray levels",
+   "n": 256
+  },
+  "resize_maxdiff_seaquest": {
+   "value": 0,
+   "unit": "gray levels",
+   "n": 256
+  },
+  "resize_maxdiff_space_invaders": {
+   "value": 0,
+   "unit": "gray levels",
+   "n": 256
+  },
+  "resize_maxdiff_star_gunner": {
+   "value": 0,
+   "unit": "gray levels",
+   "n": 256
+  },
+  "resize_maxdiff_alien": {
+   "value": 0,
+   "unit": "gray levels",
+   "n": 256
+  },
+  "resize_maxdiff_gravitar": {
+   "value": 0,
+   "unit": "gray levels",
+   "n": 256
+  },
+  "resize_maxdiff_ms_pacman": {
+   "value": 0,
+   "unit": "gray levels",
+   "n": 256
+  },
+  "resize_maxdiff_pong": {
+   "value": 0,
+   "unit": "gray levels",
+   "n": 256
+  },
+  "resize_maxdiff_robotank": {
+   "value": 0,
+   "unit": "gray levels",
+   "n": 256
+  },
+  "resize_maxdiff_yars_revenge": {
+   "value": 0,
+   "unit": "gray levels",
+   "n": 256
+  },
+  "resize_maxdiff_zanac": {
+   "value": 0,
+   "unit": "gray levels",
+   "n": 256
+  },
+  "resize_maxdiff_gradius": {
+   "value": 0,
+   "unit": "gray levels",
+   "n": 256
+  },
+  "resize_maxdiff_gunhed": {
+   "value": 0,
+   "unit": "gray levels",
+   "n": 256
+  },
+  "resize_maxdiff_thunder_force_iii": {
+   "value": 0,
+   "unit": "gray levels",
+   "n": 256
+  },
+  "cv2_maxdiff_assault": {
+   "value": 115,
+   "unit": "gray levels",
+   "n": 256
+  },
+  "cv2_maxdiff_demon_attack": {
+   "value": 102,
+   "unit": "gray levels",
+   "n": 256
+  },
+  "cv2_maxdiff_phoenix": {
+   "value": 137,
+   "unit": "gray levels",
+   "n": 256
+  },
+  "cv2_maxdiff_seaquest": {
+   "value": 71,
+   "unit": "gray levels",
+   "n": 256
+  },
+  "cv2_maxdiff_space_invaders": {
+   "value": 82,
+   "unit": "gray levels",
+   "n": 256
+  },
+  "cv2_maxdiff_star_gunner": {
+   "value": 117,
+   "unit": "gray levels",
+   "n": 256
+  },
+  "cv2_maxdiff_alien": {
+   "value": 88,
+   "unit": "gray levels",
+   "n": 256
+  },
+  "cv2_maxdiff_gravitar": {
+   "value": 102,
+   "unit": "gray levels",
+   "n": 256
+  },
+  "cv2_maxdiff_ms_pacman": {
+   "value": 79,
+   "unit": "gray levels",
+   "n": 256
+  },
+  "cv2_maxdiff_pong": {
+   "value": 57,
+   "unit": "gray levels",
+   "n": 256
+  },
+  "cv2_maxdiff_robotank": {
+   "value": 102,
+   "unit": "gray levels",
+   "n": 256
+  },
+  "cv2_maxdiff_yars_revenge": {
+   "value": 89,
+   "unit": "gray levels",
+   "n": 256
+  },
+  "cv2_maxdiff_zanac": {
+   "value": 55,
+   "unit": "gray levels",
+   "n": 256
+  },
+  "cv2_maxdiff_gradius": {
+   "value": 83,
+   "unit": "gray levels",
+   "n": 256
+  },
+  "cv2_maxdiff_gunhed": {
+   "value": 60,
+   "unit": "gray levels",
+   "n": 256
+  },
+  "cv2_maxdiff_thunder_force_iii": {
+   "value": 59,
+   "unit": "gray levels",
+   "n": 256
+  },
+  "native_maxdiff_assault": {
+   "value": 0,
+   "unit": "gray levels",
+   "n": 863
+  },
+  "native_maxdiff_phoenix": {
+   "value": 0,
+   "unit": "gray levels",
+   "n": 542
+  },
+  "native_maxdiff_thunder_force_iii": {
+   "value": 0,
+   "unit": "gray levels",
+   "n": 2702
+  },
+  "native_maxdiff_gradius": {
+   "value": 0,
+   "unit": "gray levels",
+   "n": 2702
+  },
+  "native_maxdiff_gunhed": {
+   "value": 0,
+   "unit": "gray levels",
+   "n": 731
+  },
+  "native_maxdiff_space_invaders": {
+   "value": 0,
+   "unit": "gray levels",
+   "n": 481
+  },
+  "native_maxdiff_alien": {
+   "value": 0,
+   "unit": "gray levels",
+   "n": 472
+  },
+  "native_maxdiff_pong": {
+   "value": 0,
+   "unit": "gray levels",
+   "n": 888
+  },
+  "native_maxdiff_ms_pacman": {
+   "value": 0,
+   "unit": "gray levels",
+   "n": 410
+  },
+  "native_maxdiff_zanac": {
+   "value": 0,
+   "unit": "gray levels",
+   "n": 598
+  },
+  "native_maxdiff_yars_revenge": {
+   "value": 0,
+   "unit": "gray levels",
+   "n": 837
+  },
+  "native_maxdiff_gravitar": {
+   "value": 0,
+   "unit": "gray levels",
+   "n": 624
+  },
+  "native_maxdiff_robotank": {
+   "value": 0,
+   "unit": "gray levels",
+   "n": 1711
+  },
+  "native_maxdiff_star_gunner": {
+   "value": 0,
+   "unit": "gray levels",
+   "n": 962
+  },
+  "native_maxdiff_demon_attack": {
+   "value": 0,
+   "unit": "gray levels",
+   "n": 507
+  },
+  "native_maxdiff_seaquest": {
+   "value": 0,
+   "unit": "gray levels",
+   "n": 409
+  },
+  "best_ratio_zanac": {
+   "value": 1.3990522109927488,
+   "unit": "1",
+   "n": 256
+  },
+  "best_ratio_gradius": {
+   "value": 1.2804043189781953,
+   "unit": "1",
+   "n": 252
+  },
+  "best_ratio_gunhed": {
+   "value": 2.3731843291563073,
+   "unit": "1",
+   "n": 238
+  },
+  "best_ratio_thunder_force_iii": {
+   "value": 1.1738940613449766,
+   "unit": "1",
+   "n": 249
+  },
+  "platform_ratio_nes": {
+   "value": 1.3990522109927488,
+   "unit": "1",
+   "n": 2
+  },
+  "platform_ratio_pce": {
+   "value": 2.3731843291563073,
+   "unit": "1",
+   "n": 1
+  },
+  "platform_ratio_genesis": {
+   "value": 1.1738940613449766,
+   "unit": "1",
+   "n": 1
+  },
+  "peak_rss_gb": {
+   "value": 3.621,
+   "unit": "GiB",
+   "n": 32
+  }
+ },
+ "seeds": [
+  0,
+  1
+ ],
+ "wall_clock_s": 881.6,
+ "env": {
+  "python": "3.12.16",
+  "os": "macOS 26.6.2 arm64",
+  "packages": [
+   "-e file:///Users/zyoussef/code/.supervisor/worktrees/research/exp-jowa-8bit-tokenizer-fit/runs/gthbaselines/harness",
+   "ale-py==0.12.1",
+   "antlr4-python3-runtime==4.9.3",
+   "beautifulsoup4==4.15.0",
+   "certifi==2026.10.23",
+   "charset-normalizer==3.5.2",
+   "cloudpickle==3.1.2",
+   "einops==0.8.2",
+   "farama-notifications==0.0.6",
+   "filelock==4.2.10",
+   "fsspec==2026.9.0",
+   "gdown==6.5.1",
+   "gymnasium==1.4.0",
+   "hydra-core==1.3.8",
+   "hypothesis==6.170.17",
+   "idna==3.20",
+   "iniconfig==2.3.1",
+   "jinja2==3.1.6",
+   "markupsafe==3.0.4",
+   "maturin==1.16.0",
+   "mpmath==1.3.0",
+   "networkx==3.7",
+   "numpy==2.5.4",
+   "numpy==2.5.5",
+   "omegaconf==2.3.1",
+   "opencv-python-headless==5.0.0.93",
+   "packaging==26.3",
+   "pillow==13.0.0",
+   "pluggy==1.7.0",
+   "psutil==7.2.2",
+   "pygments==2.21.0",
+   "pysocks==1.7.1",
+   "pytest==9.2.0",
+   "pyyaml==6.0.3",
+   "requests==2.34.2",
+   "ruff==0.17.6",
+   "setuptools==84.2.1",
+   "sortedcontainers==2.4.0",
+   "soupsieve==4.1",
+   "sympy==1.14.0",
+   "torch==2.14.1",
+   "torchvision==0.29.2",
+   "tqdm==4.70.1",
+   "typing-extensions==4.16.0",
+   "urllib3==2.8.0"
+  ],
+  "gpu": null
+ }
+}
