@@ -120,6 +120,7 @@ def _baselines() -> int:
 def _x18() -> int:
     def s(cid, field, value, conf=0.9):
         return {"op": "set", "cluster": cid, "field": field, "value": value, "confidence": conf}
+    empty = schema.empty_table()
     exp = [s("c12", "hits", 3)]
     cases = [
         ([s("c12", "hits", 3, 0.1)], True, True),                   # confidence ignored
@@ -130,25 +131,76 @@ def _x18() -> int:
         ([{"op": "clear", "cluster": "c12", "field": "hits"}], False, True),
     ]
     for edits, exact, nocol in cases:
-        got = x18.score_output(exp, edits)
+        got = x18.score_output(empty, exp, edits)
         if got != {"exact": exact, "no_collateral": nocol}:
             raise AssertionError("x18 %s: %s" % (schema.canonical(edits), got))
+    # Net effect on the base: an expected edit the base already holds is neither required nor
+    # penalised, and restating any other held value isn't collateral.
+    base = schema.apply_edits(empty, [s("c12", "shootable", "yes", 1.0),
+                                      s("c3", "contact", "death", 1.0)])
+    exp2 = [s("c12", "shootable", "yes"), s("c12", "hits", 3)]
+    noop_cases = [
+        ([s("c12", "hits", 3)], True, True),                        # the no-op left out
+        (exp2, True, True),                                         # restated
+        (exp2 + [s("c3", "contact", "death")], True, True),         # an unrelated restatement
+        ([s("c12", "hits", 3), s("c3", "contact", "harmless")], False, False),
+        ([s("c12", "shootable", "no"), s("c12", "hits", 3)], False, True),
+    ]
+    for edits, exact, nocol in noop_cases:
+        got = x18.score_output(base, exp2, edits)
+        if got != {"exact": exact, "no_collateral": nocol}:
+            raise AssertionError("x18 no-op %s: %s" % (schema.canonical(edits), got))
+    # A prompt whose whole expected edit is already in the base: only a no-change output is
+    # exact.
+    noop = [s("c3", "contact", "death")]
+    for edits, exact in (([], True), (noop, True), ([s("c3", "contact", "pickup")], False)):
+        if x18.score_output(base, noop, edits)["exact"] != exact:
+            raise AssertionError("x18 whole no-op %s" % schema.canonical(edits))
     lst = [{"op": "set_strategy", "field": "collect", "value": ["c2", "all"]}]
     lst2 = [{"op": "set_strategy", "field": "collect", "value": ["all", "c2", "c2"]}]
-    if not x18.score_output(lst, lst2)["exact"]:
+    if not x18.score_output(empty, lst, lst2)["exact"]:
         raise AssertionError("x18: list values should compare as sets")
     amb = {"id": "a", "ambiguous": True, "expected_edits": []}
-    r = x18.score_prompt(amb, [{"edits": []}, {"edits": exp}, {"edits": [], "question": "?"},
-                               {"edits": exp, "question": "which one?"}])
-    # Asking doesn't excuse edits: only the outputs without edits count.
-    close(r["abstain"], 2 / 4, "x18 abstain")
+    r = x18.score_prompt(amb, base, [{"edits": []}, {"edits": exp}, {"edits": [], "question": "?"},
+                                     {"edits": exp, "question": "which one?"},
+                                     {"edits": noop}])
+    # Asking doesn't excuse a change; restating the base (the last output) changes nothing.
+    close(r["abstain"], 3 / 5, "x18 abstain")
     prompts = [{"id": "p1", "ambiguous": False, "expected_edits": exp}, amb]
-    agg = x18.score_set(prompts, {"p1": [{"edits": exp}, {"edits": []}, {"edits": exp}],
-                                  "a": [{"edits": []}]})
+    agg = x18.score_set(prompts, {"p1": empty, "a": base},
+                        {"p1": [{"edits": exp}, {"edits": []}, {"edits": exp}],
+                         "a": [{"edits": []}]}, noop=())
     close(agg["exact"], 2 / 3, "x18 exact over repeats")
     close(agg["no_collateral"], 1.0, "x18 no collateral")
     close(agg["ambiguous_ok"], 1.0, "x18 ambiguous")
-    return len(cases) + 5
+    # No-op prompts are scored apart: a writer that never edits gets no exact credit from
+    # them. The set mirrors X18's: 110 unambiguous of which 8 are no-ops, 10 ambiguous.
+    ps, bs = [], {}
+    for k in range(120):
+        pid = "q%d" % k
+        if k < 8:           # c3 is already deadly in ``base``
+            ps.append({"id": pid, "ambiguous": False, "expected_edits": noop})
+        elif k < 110:
+            ps.append({"id": pid, "ambiguous": False, "expected_edits": exp})
+        else:
+            ps.append({"id": pid, "ambiguous": True, "expected_edits": []})
+        bs[pid] = base
+    idle = {p["id"]: [{"edits": []}] for p in ps}
+    agg = x18.score_set(ps, bs, idle, noop=["q%d" % k for k in range(8)])
+    if agg["exact"] > 0.04 or agg["n_unambiguous"] != 102:
+        raise AssertionError("x18: an idle writer scores %r" % (agg,))
+    if agg["noop"]["n"] != 8 or agg["noop"]["exact"] != 1.0 or agg["ambiguous_ok"] != 1.0:
+        raise AssertionError("x18 no-op report: %r" % (agg["noop"],))
+    with_noops = x18.score_set(ps, bs, idle, noop=())
+    close(with_noops["exact"], 8 / 110, "x18 idle writer with the no-ops counted")
+    for bad in (["q8"], ["q115"], ["nope"]):     # changes the table, ambiguous, unknown
+        try:
+            x18.score_set(ps, bs, idle, noop=bad)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("x18: score_set took %s as a no-op" % bad)
+    return len(cases) + len(noop_cases) + 3 + 5 + 3 + 3
 
 
 def _stats() -> int:

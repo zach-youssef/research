@@ -97,7 +97,8 @@ def x18_tiny():
         "p1": [schema.parse_output({"edits": prompts[0]["expected_edits"]}, ["c1"], "x18")],
         "p2": [schema.parse_output({"edits": [], "question": "which one?"}, ["c1"], "x18")],
     }
-    return x18.score_set(prompts, outputs)
+    bases = {p["id"]: schema.empty_table() for p in prompts}
+    return x18.score_set(prompts, bases, outputs, noop=())
 
 
 def main() -> int:
