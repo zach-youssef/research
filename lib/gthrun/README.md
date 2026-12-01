@@ -2,8 +2,8 @@
 
 The run machinery that experiments on harness shards share, extracted from X4b
 (`experiments/2026-11-29-object-encoder-x4b/src`) so the next experiment imports it instead of
-copying it. It covers reading shards, keeping a run under its RAM and VRAM caps, and data loaders
-that resume bit-exactly.
+copying it. It covers reading shards, keeping a run under its RAM and VRAM caps, data loaders
+that resume bit-exactly, measuring and choosing settings, and profiling.
 
 X4b's and X4c's own `src/` stay as merged; they don't import this package.
 
@@ -42,6 +42,10 @@ The experiment's `requirements.txt` pins the same versions as `lib/gthrun/requir
 | `loader` | `make_loader` (spawn workers, a watchdog timeout, a private seeded generator), `IndexedStream`/`replay_loader` (batch `k` depends only on the seed and `k`), worker cleanup |
 | `resume` | atomic JSON and checkpoint writes, RNG state round trips, `set_kernels(deterministic=...)`, `Clock` |
 | `device` | sync, peaks, `free_device`, and `freeing(device)`, which frees on the way out even when the body raises |
+| `measure` | `measure` one setting (each failure becomes a status: `ram`, `oom`, `timeout`, `error`), step-time summaries, `numeric_check`, the one VRAM rule `fits`, `choose`, `want_more_workers`, `ram_skip` |
+| `rowstore` | `RowStore`: measured rows keyed by kind, name, parameters and code inputs; reuses only successes |
+| `profiler` | `profile` one setting with `torch.profiler`; the GPU idle share from the trace |
+| `stats` | the stratified bootstrap, pooled ratios, the fixed-effect slope and their intervals (resample count and seed required; X4b's are `BOOT_N`, `BOOT_SEED`) |
 
 ## What changed from X4b
 
@@ -59,6 +63,14 @@ The experiment's `requirements.txt` pins the same versions as `lib/gthrun/requir
   and after. Creating a DataLoader iterator draws a seed from torch's global RNG, which moved
   the model's dropout after a resume; `make_loader` takes a required `seed` and draws from its
   own generator instead.
+- **Profiler.** X4b summed the device time in `key_averages()`, which counts the
+  `ProfilerStep#` annotation's device row on top of its kernels and gave idle shares below 0.
+  The idle share is now 1 − |the union of kernel, memcpy and memset intervals within the active
+  steps| / their span. The top-ops table leaves out the step rows.
+- **One VRAM rule.** X4b picked settings with `peak_reserved + 1.5 GiB ≤ card total` and
+  checked rungs with `peak_alloc + 1 GiB ≤ cap`, so a picked setting could fail every rung.
+  `measure.fits(row, vram_cap, headroom)` is the one rule for both, and the headroom is a
+  required argument.
 - **Loader timeout.** A timer that fires once a batch has arrived does nothing (X4b could kill
   the workers anyway and report the next batch as a timeout).
 
@@ -73,11 +85,12 @@ it. CI (`.github/workflows/lib-gthrun.yml`, macOS arm64) runs it on every push o
 that touches `lib/gthrun`.
 
 The tests port X4b's generic checks: `check_shard_io` → `test_shards`, `check_memguard` →
-`test_memguard`, and the resume parts of `check_ladder` → `test_resume`. Tests marked `cuda`
-(the bit-exact replay on CUDA, the CUDA RNG round trip) skip without CUDA; `check.sh --cuda`
-(Windows only) makes them fail instead of skipping. Run it on TheaterPC only under the GPU slot
-(docs/experiments.md, "Budgets and the GPU"). `test_bootstrap` runs an experiment-shaped script
-under `python -I`.
+`test_memguard`, `check_stagep` → `test_measure` and `test_profiler`, `check_bootstrap` →
+`test_stats`, and the resume parts of `check_ladder` → `test_resume`. Tests marked `cuda` (the
+bit-exact replay on CUDA, the profiler's idle share, the CUDA RNG round trip, `freeing`
+returning cached blocks) skip without CUDA; `check.sh --cuda` (Windows only) makes them fail
+instead of skipping. Run it on TheaterPC only under the GPU slot (docs/experiments.md, "Budgets
+and the GPU"). `test_bootstrap` runs an experiment-shaped script under `python -I`.
 
 To run one file while developing (from the repo root; `conftest.py` puts `lib/` on the path):
 
