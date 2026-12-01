@@ -43,8 +43,11 @@ class ShardError(ValueError):
 
 
 def _decompress(data: bytes) -> bytes:
-    # Frames may lack a content size in their header, so stream-decode.
-    return zstandard.ZstdDecompressor().decompressobj().decompress(data)
+    # Frames may lack a content size in their header, so stream-decode. Not decompressobj():
+    # in zstandard 0.25 an unflushed decompressobj keeps its whole output alive (~52 MB per
+    # native frames chunk), which took R0's extraction past its RAM cap over a game's shards.
+    with zstandard.ZstdDecompressor().stream_reader(data) as reader:
+        return reader.read()
 
 
 class Shard:

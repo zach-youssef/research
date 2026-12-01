@@ -149,6 +149,10 @@ Each item here is a known limitation that the results write-up must state.
 - R-tier output files are found by grepping for `guard.MARKER` and a `"tier"` field naming an
   R tier, so source files spell the tier name in pieces (`r0.TIER`), or the grep flags them.
 
+- Decode shard chunks with zstandard's `stream_reader`, not `decompressobj()`. In zstandard
+  0.25 an unflushed decompressobj keeps its whole output alive, about 52 MB per native frames
+  chunk, and R0 extraction then grows past its RAM cap (`extract/shard.py`).
+
 - Never `sort_keys` a json_schema request: llama-server's grammar follows key order, and
   sorting puts `cluster` before `op`, so only `clear` ops could finish (`clients/local.py`,
   checked by `check_clients_stub`).
