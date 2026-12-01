@@ -1,5 +1,8 @@
 # Results: 2026-11-30-object-encoder-x4c, stage 1
 
+Experiment `2026-11-30-object-encoder-x4c`, run on 2026-11-30 at research `3857a94` (code id `inputs.src` `330c84b`). Plan:
+[plan.md](plan.md). Machine-readable results: [results.json](results.json).
+
 ## Verdicts
 
 | claim | verdict | evidence |
@@ -254,4 +257,8 @@ Expected wall clock about 117 min (prep 38, train 76, score 2). Tolerances (plan
 ## Notes
 
 - Stage 2 is not part of this run (the brief: stage 1 only); its claims are `inconclusive` here whatever Gate S1 says.
-- Run log (TheaterPC): the PC rebooted (Windows Update) at about 22:41 during R3's first training attempt (step 6,750, 1,279 s used). As planned, the rung restarted from step 0 with the caches kept (attempts.json: 2 attempts; attempt 1's ladder set aside as `ladder.attempt1`). The first relaunch, 5 min after boot, failed before the attempt began (`git rev-parse HEAD` exited 0xC0000142, a Windows DLL-init failure shortly after boot), so it isn't counted as an attempt; the immediate retry ran. Phase wall clock: prep 2,297 s, train 3,281 s (plus attempt 1's 1,279 s), score 140 s.
+- Run log (TheaterPC): the PC rebooted (cause unconfirmed: the checkpoints record only the reboot, uptime 14.8 s at 22:41:42; Windows Update is suspected because updates weren't paused) at about 22:41 during R3's first training attempt (step 6,750, 1,279 s used). As planned, the rung restarted from step 0 with the caches kept (attempts.json: 2 attempts; attempt 1's ladder set aside as `ladder.attempt1`). The first relaunch, 5 min after boot, failed before the attempt began (`git rev-parse HEAD` exited 0xC0000142, a Windows DLL-init failure shortly after boot), so it isn't counted as an attempt; the immediate retry ran. Phase wall clock: prep 2,297 s, train 3,281 s (plus attempt 1's 1,279 s), score 140 s.
+- Scope of the seitzer2023bridging#C1 `contradicts`: it holds only for this setup. This R3 (converged-fail, never reaching G1 on validation; K=32; PCA-64 DINOv2 ViT-S/14 features on an 80x56 grid at stride 4; motion target; learned per-slot init) is beaten by per-frame K-Means (K=32) on the same features in large-sprite recall (obj_recall_large), on two Psikyo games (gunbird, s1945; 4 recordings; 500 held-out frames). It is not a test of DINOSAUR (ViT-B/8, MLP decoder) against K-Means on DINO features in mBO on MOVi-C/E: A4 and A5 are broken on purpose in this plan (plan.md:239-244). Don't read it as evidence that DINOSAUR-style slots don't beat feature clustering in general.
+- Reproducibility: the 7a reproduction reproduced every metric bit-exactly (|d| = 0, the same g1 trajectory), from a fresh clone and a rebuilt cache, although the run's R3 came from attempt 2. The plan's "not bit-exact on CUDA" (plan.md:80-83) didn't show up in a from-scratch run; X4b's non-bit-exactness came from its resumed training (loader reseeding), not from fresh runs. The tolerances above are loose but harmless.
+- Score phase: the 140 s of score wall clock is included in wall_clock_s (6,994.6 s = prep 2,296.7 + train 4,557.9 + score 140) but not in results.json's stage1.phase_wall_s, which lists only prep and train.
+- Next: remedy (a) is triggered (merge_rate 0.802 >= 0.5), but Gate S1 stops it, so overriding the stop is the user's call. X4b's ckpt_R2 (K=128) does better than R3 on small and tiny recall (0.0175 and 0.0162 vs 0.0057 and 0.0046).
