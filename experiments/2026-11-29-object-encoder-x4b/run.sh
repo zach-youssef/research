@@ -20,6 +20,11 @@
 #                 runs/<X4a id>/dinov2), each sha256-checked; otherwise downloaded into runs/<id>/.
 #   UV, PYTHON_BASE, UV_CACHE_DIR as X4a's run.sh.
 #   --ram-cap-gb / --vram-frac override the memory caps (src/memguard.py).
+#   CI=true with --smoke and no --ram-cap-gb: run.sh passes --ram-cap-gb 5. The macos-15 runner's cap
+#   (available at start - 2 GB) is 1.34 GB, but the preflight's fixed BASE_MAIN (1.5 GB, the
+#   interpreter and libraries) alone is over it, and the smoke measures 2.3-2.8 GB, so no smoke
+#   size can fit. The smoke is synthetic; the cap protects the full runs, which are unchanged, as
+#   are local smokes.
 # Works under macOS bash 3.2 and Git Bash on Windows.
 set -euo pipefail
 
@@ -46,6 +51,15 @@ case "${1:-}" in
   --smoke) MODE=smoke ;;
   --stage-b) MODE=stage_b ;;
 esac
+
+# CI smoke: the runner's default RAM cap is under the preflight's fixed costs (see the header).
+SMOKE_CAP=()
+if [ "$MODE" = smoke ] && [ "${CI:-}" = true ]; then
+  case " $* " in
+    *" --ram-cap-gb"*) ;;
+    *) SMOKE_CAP=(--ram-cap-gb 5); echo "CI smoke: passing --ram-cap-gb 5 (the runner's default cap is under the preflight's fixed costs)" ;;
+  esac
+fi
 
 # 1. uv.
 if [ -n "${UV:-}" ]; then
@@ -128,5 +142,5 @@ fi
 
 # 3. Run. -I keeps the cwd, user site and PYTHON* variables out; -B writes no bytecode into src/;
 #    -X utf8 makes text IO UTF-8 on Windows too.
-"$PY" -I -B -X utf8 "$(native "$HERE/src/main.py")" "$@" 2>&1 | tee "$RUNS/logs/$(date +%Y%m%dT%H%M%S)-$MODE.log"
+"$PY" -I -B -X utf8 "$(native "$HERE/src/main.py")" ${SMOKE_CAP[@]+"${SMOKE_CAP[@]}"} "$@" 2>&1 | tee "$RUNS/logs/$(date +%Y%m%dT%H%M%S)-$MODE.log"
 exit "${PIPESTATUS[0]}"
