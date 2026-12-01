@@ -104,6 +104,10 @@ FULL = {
 }
 SMOKE = dict(FULL, n_train=40, n_eval=6, n_confirm=4, n_val=2, n_g1=3, n_probe=6, probe_patches=16, pca_dim=8, K=4, K_r2=8, dec_chunk=4, batch=2, group=2, workers=0, eval_batch=2, feat_batch=4, disp_batch=8, disp_check_batches=2, b3_rows=50, cap_s=14.0, stop_margin_s=2.0, ckpt_every_s=4.0, log_every=5, rules={"warmup": 4, "eval_every": 5, "w_s": 10, "w_p": 10, "half_life": 10, "g1_every": 10}, kmeans_k=4, overlays_per_source=2, device_check_frames=2)
 SMOKE_INTERRUPT_STEP = 6  # the smoke's first training attempt is stopped here
+# --device-checks: the smoke's synthetic frames on the run's device with the full run's model and
+# loader settings (K 32, PCA-64, bf16, 3 workers), so X4b's real ckpt_R3 loads and the spawned
+# loader workers, autocast and the checkpoint round trip run on the PC's GPU before the full run.
+DEVCHECK = dict(SMOKE, pca_dim=FULL["pca_dim"], K=FULL["K"], dec_chunk=FULL["dec_chunk"], workers=FULL["workers"], probe_patches=64, n_probe=12, b3_rows=100, device_check_frames=4)
 
 
 def r3_setting(cfg):
@@ -543,10 +547,10 @@ def end_attempt(work, att, rec):
     dump(os.path.join(work, "attempts.json"), att)
 
 
-def x4b_ckpt_paths(smoke, work):
+def x4b_ckpt_paths(standin, work):
     """{name: (path, expected sha256)} of X4b's checkpoints: on the PC from X4C_X4B_LADDER
     with the pinned hashes; in the smoke, stand-ins prep writes (their hashes read back)."""
-    if smoke:
+    if standin:
         d = os.path.join(work, "x4b_standin")
         out = {}
         for n in X4B_CKPTS:
@@ -634,7 +638,7 @@ def device_checks(ctx, cfg, work, setting):
         raise SystemExit("device check: checkpoint round trip failed (%s)" % json.dumps(out["checkpoint"]))
     del tr, tr2, saved
     stagep.free_device(dev)
-    path, sha = x4b_ckpt_paths(ctx.smoke, work)["R3"]
+    path, sha = x4b_ckpt_paths(ctx.smoke and ctx.device == "cpu", work)["R3"]
     model, rec = SC.load_ckpt_model(path, sha, mcfg, dev)
     out["x4b_r3"] = rec
     if model is not None:
@@ -985,6 +989,7 @@ DEVIATIONS = [
 def parse_args(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--smoke", action="store_true")
+    ap.add_argument("--device-checks", action="store_true", help="the device checks alone, on synthetic frames on the run's device (CUDA) with the full run's model and loader settings; writes runs/<id>/device_checks/device_checks.json")
     ap.add_argument("--phase", choices=["prep", "train", "score", "all"], default="all")
     ap.add_argument("--keep-cache", action="store_true", help="accepted for the plan's command line; X4c always keeps the caches (for X19)")
     ap.add_argument("--ram-cap-gb", type=float, default=None)
@@ -997,17 +1002,17 @@ def main(argv=None):
     args = parse_args(argv)
     runs = os.environ["X4_RUNS"]
     t_start = time.time()
-    smoke = args.smoke
-    cfg = SMOKE if smoke else FULL
-    work = os.environ.get("X4_WORK_DIR") or (os.path.join(runs, "smoke") if smoke else runs)
-    if smoke and args.phase in ("all", "prep"):
+    smoke = args.smoke or args.device_checks  # synthetic frames
+    cfg = DEVCHECK if args.device_checks else SMOKE if smoke else FULL
+    work = os.environ.get("X4_WORK_DIR") or (os.path.join(runs, "device_checks") if args.device_checks else os.path.join(runs, "smoke") if smoke else runs)
+    if smoke and (args.device_checks or args.phase in ("all", "prep")):
         shutil.rmtree(work, ignore_errors=True)
     os.makedirs(work, exist_ok=True)
     RETRY_LOGS["before_ladder"] = os.path.join(work, "read_retries-%s.jsonl" % time.strftime("%Y%m%dT%H%M%S", time.localtime(t_start)))
     os.environ[shard_io.RETRY_LOG_ENV] = RETRY_LOGS["before_ladder"]
     torch.manual_seed(SEED)
     np.random.seed(SEED)
-    device = device_choice(smoke)
+    device = device_choice(smoke and not args.device_checks)
     log("device %s, config %s, phase %s" % (device, "smoke" if smoke else "full", args.phase))
     c = MG.caps(device, args.ram_cap_gb, args.vram_frac)
     log("memory caps: " + MG.describe(c))
@@ -1053,6 +1058,8 @@ def main(argv=None):
 
 
 def run(args, cfg, smoke, work, device, c, guard, t_start, sources, pre):
+    if args.device_checks:
+        return run_device_checks(cfg, work, device, guard, t_start, sources)
     phases = ["prep", "train", "score"] if args.phase == "all" else [args.phase]
     check_lines = None
     if "prep" in phases:
@@ -1092,6 +1099,26 @@ def run(args, cfg, smoke, work, device, c, guard, t_start, sources, pre):
     finally:
         ctx.cache.close()
     log("%s: phase %s done in %.1f s, peak private memory %.2f GB (%s)" % ("smoke" if smoke else "run", args.phase, time.time() - t_start, guard.overall_peak / MG.GB, MG.PRIVATE_MEASURE))
+    return 0
+
+
+def run_device_checks(cfg, work, device, guard, t_start, sources):
+    ctx, _ = setup_data(cfg, True, work, sources, device, guard, building=True)
+    try:
+        if not os.environ.get("X4C_X4B_LADDER"):
+            log("X4C_X4B_LADDER not set: X4b's ckpt_R3 is reported missing")
+        with guard.stage("device_checks"):
+            dc = device_checks(ctx, cfg, work, r3_setting(cfg))
+    finally:
+        ctx.cache.close()
+    sha, dirty, inputs, _ = provenance()
+    dc.update(commit=sha, dirty=dirty, inputs=inputs, wall_s=time.time() - t_start, env=env_block(device, guard.summary()))
+    dump(os.path.join(work, "device_checks.json"), dc)
+    log("device checks on %s: %s" % (device, json.dumps({k: dc[k] for k in ("loader", "bf16", "checkpoint", "x4b_r3")}, default=float)))
+    if dc["x4b_r3"]["status"] != "ok":
+        log("device checks: X4b's ckpt_R3 %s" % dc["x4b_r3"]["status"])
+        return 1
+    log("device checks passed in %.0f s" % (time.time() - t_start))
     return 0
 
 

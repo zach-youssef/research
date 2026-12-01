@@ -7,6 +7,9 @@
 #   run.sh --phase score   R3, per-frame K-Means and X4b's checkpoints on the 500 confirmation
 #                          frames; writes results.json and results.md next to plan.md.
 #   (--phase all, the default, runs the three in one process.)
+#   run.sh --device-checks the device checks alone on the GPU before the full run: synthetic frames,
+#                          the full run's model and loader settings, X4b's ckpt_R3 from
+#                          X4C_X4B_LADDER; writes runs/<id>/device_checks/device_checks.json.
 #   run.sh --smoke         the same three phases on synthetic frames, CPU, no downloads besides the
 #                          venv, with a simulated interruption; writes only runs/<id>/smoke/.
 #                          plan.md has ci_smoke: true; the repo's CI doesn't run experiment smokes
@@ -47,6 +50,7 @@ prev=
 for a in "$@"; do
   case "$a" in
     --smoke) MODE=smoke ;;
+    --device-checks) MODE=device_checks ;;
     --stage-b|--stop-after) echo "run.sh: $a is X4b's; X4c has --phase prep|train|score|all" >&2; exit 2 ;;
   esac
   if [ "$prev" = --phase ] && [ "$MODE" != smoke ]; then MODE="$a"; fi
@@ -87,7 +91,8 @@ export HYPOTHESIS_STORAGE_DIRECTORY="$(native "$RUNS/.hypothesis")"
 export X4_RUNS="$(native "$RUNS")"
 export X4_PIP_FREEZE="$(native "$RUNS/pip-freeze.txt")"
 
-if [ "$MODE" != smoke ]; then
+if [ "$MODE" = device_checks ] && [ -n "${X4C_X4B_LADDER:-}" ]; then export X4C_X4B_LADDER="$(native "$X4C_X4B_LADDER")"; fi
+if [ "$MODE" != smoke ] && [ "$MODE" != device_checks ]; then
   # DINOv2 hub code at the pinned commit and the weights from X4C_DINOV2, each checked against its
   # sha256. No download fallback: the approved budget is 0 MB.
   : "${X4C_DINOV2:?set X4C_DINOV2 to the X4a runs/<X4a id>/dinov2 directory}"
