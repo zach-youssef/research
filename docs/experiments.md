@@ -321,6 +321,9 @@ from the plan), and `## Notes`
   version in `env.python`.
 - **ale-py** (the Atari emulator) is pinned in the experiment's own venv only, and never
   installed anywhere else. Its 0.9 and later wheels bundle the Atari ROMs.
+- **cv2:** prefer `opencv-python-headless` for a new experiment that only runs over ssh or in CI,
+  where there's no display. Some existing experiments pin the GUI build (`opencv-python`); they
+  work either way, so don't change a pin just for this.
 - **A resizer named "area" isn't necessarily cv2 `INTER_AREA`.** The harness's `area` is a
   `fast_image_resize` Box convolution, and it differs from cv2 `INTER_AREA` by up to 55 gray
   levels on Atari frames. Compare at native size before any resize, and say which resizer a
@@ -403,7 +406,8 @@ the job log: its `run.sh` refuses any other tree, and the pin is part of its rec
   keyed on `requirements.txt` and `run.sh`, so a cached run times the smoke itself. Known
   limit: the `run.sh` files' own venv stamps hash only `requirements.txt`, so locally a `run.sh`
   change to how the venv is built (another Python, uv version or install flag) reuses the old
-  venv; delete `runs/<id>/.venv` after such a change. CI is unaffected, since the cache key
+  venv; delete `runs/<id>/.venv` after such a change, or recreate it in place with
+  `uv venv --clear <path>`. CI is unaffected, since the cache key
   changes. Fixing the stamps would mean editing `run.sh`, which changes recorded `inputs`.
 - **Wall time.** The job writes each smoke's wall time to the run summary and warns, without
   failing, when a cached run takes 60 s or more: fix the smoke, or say why in `plan.md`.
@@ -478,7 +482,8 @@ experiments and caches under `D:\research\`. `2026-11-25-adaworld-shmup-latents`
 - **Updates and resumes.** Forced Windows updates can reboot the PC mid-run. Pause updates
   before a long run, or rely on the resume path. A resume uses new log names: a
   `pc_phaseN.sh` script overwrites its log with `>`, so each launch gets its own name
-  (`pc_phase2e.log`, `pc_phase2f.log`) and earlier logs survive.
+  (`pc_phase2e.log`, `pc_phase2f.log`) and earlier logs survive. A watcher must follow the
+  newest log, not a fixed name.
 - **Account limits.** The `claude` account can't run `systeminfo` or `net statistics`, so
   boot time is read from MSYS `/proc/uptime` instead.
 - **Text and `-I`.** Windows Python defaults text IO to cp1252, and `-I` ignores `PYTHONUTF8`:

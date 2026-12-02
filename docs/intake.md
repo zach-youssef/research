@@ -55,7 +55,8 @@ version it describes.
 - with `--search "<query>"`, list candidates (id, year, title, authors) and download nothing.
 
 Until it exists, download by hand into the layout above and fill the frontmatter from the
-paper's landing page. Prefer the arXiv or the authors' version when the publisher's is
+paper's landing page (its `citation_title`, `citation_author` and `citation_date` meta tags
+are the quickest read). Prefer the arXiv or the authors' version when the publisher's is
 paywalled, and record which one was read in `url`. Requests made by hand follow the same rules:
 use `curl -L -A research-kb-reader/0.1` (a fetch tool that can't set the User-Agent is fine as
 long as nothing identifying is added), no identity, and 3 s between calls to arXiv.
@@ -74,11 +75,14 @@ long as nothing identifying is added), no identity, and 3 s between calls to arX
   run `brew install poppler`.
 - **Page counts.** Trust the renderer's count (Read's, or `pdfinfo`'s): `file` reports wrong
   counts (it said 8 pages for a 34-page PDF), and `mdls`'s `kMDItemNumberOfPages` can be `(null)`.
+  Front matter (title page, roman-numbered pages) shifts the printed page numbers from the PDF's:
+  cite PDF pages, as `docs/knowledge-base.md` ("Claims") requires.
 - **Big, scanned or broken PDFs.** When Read can't take the PDF (the 117 MB 3DGS PDF was too
   big), or a page has no text layer, or a page looks short (a broken xref can make Read drop a
   page column), use poppler directly: `pdftotext -f N -l N` for a page's text and
-  `pdftoppm -r <dpi> -png` for renders. `pdftoppm` names its files `p-01.png`, so rename them
-  to `pages/pN.png`. Keep the text under `pages/pN.txt`. Read the PNGs to see the page, and
+  `pdftoppm -r <dpi> -png` for renders. `pdftoppm` zero-pads the page number to the count's
+  digits (`p-01.png` for a 10–99 page PDF, `p-001.png` for 100–999), so rename them to
+  `pages/pN.png`. Keep the text under `pages/pN.txt`. Read the PNGs to see the page, and
   Grep the text to find where something is said. `pdftotext` scrambles table columns (and
   `-layout` garbles two-column tables) and renders check and cross marks as `3` and `7`: read
   tables from the PNGs. Check equations and numbers against the page image before writing
