@@ -46,7 +46,9 @@ grazes).
 
 `python -m extract.accept --runs <runs/experiment>` (or `run.sh --r0-accept`) prints the
 plan's R0 acceptance per game from `tiers/r0/<game>/stats.json`: at least 5 distinct killer
-clusters, 30 deaths and 12 clusters. It exits 1 when a game fails.
+clusters, 30 deaths and 12 clusters. It exits 1 when a game fails. Both games failed it
+(2026-12-01), so under the plan's Decision D6-R0 tier S is the main tier and R0 a descriptive
+one: the failure is reported with R0's metrics in `results.md` and no longer stops the run.
 
 ## R0 rollouts
 

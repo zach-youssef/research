@@ -5,7 +5,8 @@
 #              instead of llama-server, the scorer and the rule; CPU, no network, under a
 #              minute; writes only under runs/<id>/smoke/.
 #   --r0-accept  the plan's R0 acceptance check on the extracted games under
-#              runs/<id>/tiers/r0/ (extract/accept.py); exits 1 when a game fails.
+#              runs/<id>/tiers/r0/ (extract/accept.py); exits 1 when a game fails (both
+#              did: per the plan's Decision D6-R0, S is the main tier, R0 descriptive).
 #   (no flag)  the full run; not implemented until extraction and the runners land (plan
 #              tasks W6-W9), so it refuses.
 set -euo pipefail

@@ -9,6 +9,8 @@ Usage, from ``src/``::
 It reads ``tiers/r0/<game>/stats.json`` and ``oracle.json`` under ``--runs``, prints one line
 per game and the X18 prompts the R0 tables leave without an effect (``x18.build.run_bases``),
 and exits 1 when a game fails. It prints counts only, never per-cluster rows (``README.md``).
+Both games failed it on 2026-12-01; under the plan's Decision D6-R0, tier S is the main tier
+and the result is reported with R0's descriptive metrics.
 """
 
 from __future__ import annotations

@@ -35,7 +35,20 @@ supervisor brings them and the rule's outcome to the user, who decides whether H
 escalation (D6 plan task W10), the Console API key (D6-C) and the Claude client would be a
 separate plan with its own caps.
 
-Scope: tier S (synthetic) and tier R0 (real Psikyo rollouts, sprite-group vocabulary). The R1
+**Decision D6-R0 (fallback applied, 2026-12-01).** The R0 acceptance check (Method, "Input
+tiers") failed on both games: gunbird 2 distinct killer clusters (144 deaths, 48 attempts),
+s1945 4 (144 deaths, 48 attempts), against >= 5 killers and >= 30 deaths per game. The user's
+answer, decided before the check ran (option a): "If either game still has fewer than 5
+killers, follow the plan's fallback: the invented-games tier S becomes the main result, and the
+real games are reported as a descriptive check." So the claims and the D6 rule are judged on
+tier S wherever they can be (Success criteria, which marks the two that can't as open), and R0
+stays in the full run, with the same arms, calls and budget, as a descriptive tier: `results.md`
+reports its metrics with the acceptance numbers and the extraction caveats (`src/README.md`),
+never as a verdict. Nothing else changes: metric definitions, thresholds, tolerances, arms,
+games, policies and budget are as approved.
+
+Scope: tier S (synthetic, the main tier per D6-R0) and tier R0 (real Psikyo rollouts,
+sprite-group vocabulary, descriptive per D6-R0). The R1
 rerun on X4a's clusters (plus gunhed) is a separate experiment plan once X4a's atlas exists
 (D6 plan task W11); it reuses this code and schema.
 
@@ -65,23 +78,33 @@ rerun on X4a's clusters (plus gunhed) is a separate experiment plan once X4a's a
 ## Success criteria
 
 All four claims are judged on arm **L** (whichever local model the pilot's fallback rule
-settles on), on tier **R0**, name withheld, unless a line says otherwise. Metric definitions:
+settles on), on tier **S**, unless a line says otherwise (Decision D6-R0: R0 failed its
+acceptance check, so its metrics, name withheld and shown, are reported descriptively and not
+judged). Metric definitions:
 - `f1` of a table: the mean over the three affordances (contact is deadly, shootable, pickup)
   of the exposure-weighted F1 against the oracle, each cluster weighted by its on-screen
   frame count in the history (the `frequency` descriptor). A field the writer leaves unset or
   `unknown` counts as a negative prediction.
-- `learning_gain_l`: mean over R0 histories of (`f1` after attempt 8 minus `f1` after attempt
-  1), each history's value first averaged over its sampling repeats.
-- `reflection_gain_l`: mean over R0 histories of (`f1` after attempt 8 of L minus `f1` after
+- `learning_gain_l`: mean over tier S histories of (`f1` after attempt 8 minus `f1` after
+  attempt 1), each history's value first averaged over its sampling repeats (S has one).
+- `reflection_gain_l` (**open: needs the user**, D6-R0): Lh runs on R0 only (Arms), so moving
+  C6 to tier S means running Lh on S, which changes its calls and budget. Until the user
+  decides, the definition stays as approved: mean over R0 histories of (`f1` after attempt 8 of L minus `f1` after
   attempt 8 of the history-only ablation Lh), paired by history and repeat.
-- `transfer_gain_l`: mean over R0 target histories of (`f1` after attempt 1 with the other
+- `transfer_gain_l` (**open: needs the user**, D6-R0): C8 pairs the two real games (Method,
+  "C8 transfer"), and tier S has no paired games, so moving it to S needs a new pairing design.
+  Until the user decides, the definition stays as approved: mean over R0 target histories of (`f1` after attempt 1 with the other
   game's insights in the prompt minus `f1` after attempt 1 without them, the latter from L's
   main run), paired by history and repeat.
-- `vlm_loc_recall`: over the probe's frames, the share of ground-truth objects within 48 px
+- `vlm_loc_recall`: unchanged by D6-R0, since the probe scores object positions on R0 frames
+  against the sprite tables, not the oracle tables the acceptance check is about. Over the
+  probe's frames, the share of ground-truth objects within 48 px
   of the player's centre whose position the local VLM reports within 12 px (Psikyo sprites sit
   on a 16 px grid; 12 px is three quarters of a tile).
 - A `_lo` / `_hi` suffix is the 95% percentile bootstrap interval of the metric: 10,000
-  resamples of histories, stratified by game, `numpy.random.default_rng(20261129)` made fresh
+  resamples of histories, stratified by game (on tier S every generated game has one history,
+  so stratifying would leave nothing to resample: there the 48 histories are resampled
+  unstratified, Decision D6-R0), `numpy.random.default_rng(20261129)` made fresh
   per interval.
 
 - shinn2023reflexion#C1: supports if learning_gain_l_lo > 0 and learning_gain_l >= 0.05; contradicts if learning_gain_l_hi < 0.02; otherwise inconclusive.
@@ -101,7 +124,8 @@ settles on), on tier **R0**, name withheld, unless a line says otherwise. Metric
 
 **D6 decision rule (pre-registered "not good enough" rule; frozen on approval).** It decides
 whether L is good enough to be the D6 answer for X17, not a claim. An arm **passes** when all
-five hold, computed on R0, name withheld, after 8 attempts (tier S is diagnostic only):
+five hold, computed on tier S after 8 attempts (Decision D6-R0; R0's values, name withheld,
+are reported alongside, descriptively):
 1. `f1_at8_<arm>` >= max(0.75 x `f1_at8_e`, `f1_at8_c` + 0.10), where `e` is the evidence
    ceiling and `c` the counting heuristic.
 2. `deadly_recall_<arm>` >= 0.85 and `false_harmless_<arm>` <= 0.10: exposure-weighted recall
@@ -109,12 +133,14 @@ five hold, computed on R0, name withheld, after 8 attempts (tier S is diagnostic
    writer explicitly labels harmless (the costly error in play).
 3. `learning_gain_<arm>_lo` > 0 (as defined above, for that arm).
 4. X18: `x18_exact_<arm>` >= 0.90 on the 110 unambiguous prompts and
-   `x18_no_collateral_<arm>` >= 0.95.
+   `x18_no_collateral_<arm>` >= 0.95. Unchanged by D6-R0: the prompts are fixed edit tests on
+   S and R0 base tables, scored against their expected edits, not against R0's labels.
 5. `schema_valid_<arm>` >= 0.98 of calls valid after at most one retry.
 
 If L passes, L is the D6 answer. If L fails, the result goes to the user, who decides on the
 follow-up above. A known-vs-unknown gap (s1945 and gunbird against tier S) larger than 0.15 F1
-is reported as prior leakage, not as a failure of the writer.
+is reported as prior leakage, not as a failure of the writer; after D6-R0, it and the
+name-withheld vs name-shown gain are descriptive R0 comparisons, not judged.
 
 Reproduction tolerances for the rule's L metrics (so a rerun reproduces the rule's outcome
 too; the claim verdicts and the rule's L outcome must both be the same):
@@ -127,8 +153,8 @@ too; the claim verdicts and the rule's L outcome must both be the same):
 - tolerance x18_no_collateral_l: 0.03
 - tolerance schema_valid_l: 0.02
 
-C and E are deterministic functions of the R0 summaries, which are deterministic given the
-rollout seeds and the harness commit, hence tolerance 0.
+C and E are deterministic functions of the summaries: on tier S, of the generator seeds; on R0,
+of the rollout seeds and the harness commit. Hence tolerance 0.
 
 ## Method
 
@@ -194,8 +220,10 @@ is reported on R0 as a check on "overlap at death is not causation".
   killer clusters and >= 30 deaths over its 6 histories. If either game fails it, the run
   stops before the pilot and goes back to the user (options then: user sessions, more
   scripted variety, or S as the main tier); the experiment isn't redesigned in the run.
-- **Prior-knowledge controls:** name withheld (primary) against name shown on R0 (the gain is
-  the leakage estimate); the zero-attempt probe; known (s1945, widely documented, and gunbird)
+  Applied 2026-12-01: both games failed it, and the user's answer made S the main tier
+  (Decision D6-R0, above).
+- **Prior-knowledge controls** (descriptive after D6-R0): name withheld (primary) against name
+  shown on R0 (the gain is the leakage estimate); the zero-attempt probe; known (s1945, widely documented, and gunbird)
   against unknown (tier S, invented: no leakage possible). Every metric is reported per game.
 
 ### X18 part
@@ -240,7 +268,7 @@ per frame, same sampling seed scheme.
   measures below 15 tok/s steady-state decode per slot, L becomes Qwen3.5-9B Q4_K_M fully on the
   GPU for the whole run, and `results.md` says so. Speeds are steady-state, measured after the
   model load and the first calls.
-- **Full run:** S, R0 (both name conditions), zero-attempt probes, X18, Lh, Lx, Lv; then the
+- **Full run:** S (the main tier), R0 (both name conditions, descriptive), zero-attempt probes, X18, Lh, Lx, Lv; then the
   rule on L. The run ends there whatever the rule's outcome; the experimenter reports it, and
   any Claude rung is the user's later decision (Follow-up, above).
 - **Repetitions and seeds:** S 1 repeat; R0 and Lh/Lx 2 sampling repeats; X18 3; probes 2.
