@@ -126,8 +126,8 @@ ledgers and payload logs in `w<i>/`), `full/lv/`, `pilot/pilot.json` and `full/r
   `--stop-server` clears a crashed run's job.
 - **Guards.** The Mac's RSS over 4 GB exits 3, the outputs over the disk cap exit 5
   (`bench/macguard.py`); a gate stop exits 4, a failed load check 6 and an orientation fit
-  Lv can't use 7. The disk cap is `macguard.DISK_CAP_GB` (the plan's 3 GB) with
-  `DISK_DECISION` next to it (None while the user's D6-DISK answer is pending; results.md's
+  Lv can't use 7. The disk cap is `macguard.DISK_CAP_GB` (7.5 GB, not the plan's 3 GB, by
+  the user's D6-DISK decision (a)) with `DISK_DECISION` next to it (results.md's
   D6-DISK line is built from both, and a cap other than 3 GB without a decision is refused):
   before any rollout, `r0data.rollout_room` adds the rollouts still to make (`ROLLOUT_PEAK_GB`
   per game still to do, less what those games' rollouts already hold) to what's under `runs/`

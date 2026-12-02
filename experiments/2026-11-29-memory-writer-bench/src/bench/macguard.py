@@ -8,11 +8,11 @@ abort at 4 GB, and the disk check before the rollouts.
   to stop cleanly first.
 - ``disk_check``: the outputs under ``runs/<experiment>`` are capped at ``DISK_CAP_GB``, and the
   disk must hold the rest of the cap plus ``DISK_SPARE_GB`` before the rollouts start.
-  ``DISK_CAP_GB`` is the plan's 3 until the user decides D6-DISK: W6/W8 measured the R0 shards
-  at 4.9-5.3 GB (7.1 GB at the peak while the rollouts run), so until then a run that needs
-  the rollouts stops before them (``r0data.rollout_room``, exit 5). It's the one constant to
-  change, with ``DISK_DECISION`` next to it (results.md's deviations say which value ran and
-  under which decision).
+  ``DISK_CAP_GB`` is 7.5, not the plan's 3, by the user's D6-DISK decision (a): W6/W8 measured
+  the R0 shards at 4.9-5.3 GB (7.1 GB at the peak while the rollouts run). A run whose
+  rollouts would pass the cap stops before them (``r0data.rollout_room``, exit 5).
+  ``DISK_DECISION`` next to it records the decision (results.md's deviations say which value
+  ran and under which decision).
 """
 
 from __future__ import annotations
@@ -26,10 +26,10 @@ from typing import Callable, Optional
 import psutil
 
 RSS_LIMIT_BYTES = 4 * (1 << 30)
-DISK_CAP_GB = 3.0
+DISK_CAP_GB = 7.5
 # The user's D6-DISK answer, set together with DISK_CAP_GB (results.md's deviation line is built
 # from both): None while it's pending, else e.g. "user-approved (a), 2026-12-03".
-DISK_DECISION: Optional[str] = None
+DISK_DECISION: Optional[str] = "user-approved (a), 2026-12-02"
 DISK_SPARE_GB = 2.0
 EXIT_RSS = 3
 
