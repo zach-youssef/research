@@ -608,7 +608,9 @@ def device_checks(ctx, cfg, work, smoke):
         m, _ = E.summarise(rows, frames, "")
         rec.update(frames=len(gt.items), obj_recall_all=float(m["obj_recall_all"]["value"]), ms_per_frame=ms)
         repro = os.environ.get("X4C_R3_REPRO")
-        if repro and os.path.exists(repro):
+        if smoke:
+            out["r3_vs_repro"] = {"status": "skipped: the smoke's R3 is a stand-in"}
+        elif repro and os.path.exists(repro):
             other = RS.load_ckpt(repro)["trainer"]["model"]
             mine = RS.load_ckpt(path)["trainer"]["model"]
             out["r3_vs_repro"] = dict(state_dict_compare(mine, other), path=repro, sha256=SC.sha256_file(repro))
