@@ -172,5 +172,5 @@ Version read: arXiv v2 (10 Feb 2023, ICLR camera-ready).
 
 <!-- kb:begin experiments -->
 - [2026-11-30-object-encoder-x4c](../../experiments/2026-11-30-object-encoder-x4c/results.md): C12 inconclusive
-- [2026-12-01-object-encoder-x4c-stage2](../../experiments/2026-12-01-object-encoder-x4c-stage2/plan.md) (approved): tests C12
+- [2026-12-01-object-encoder-x4c-stage2](../../experiments/2026-12-01-object-encoder-x4c-stage2/results.md): C12 contradicts
 <!-- kb:end experiments -->

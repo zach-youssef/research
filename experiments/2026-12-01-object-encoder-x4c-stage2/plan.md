@@ -3,7 +3,7 @@ id: 2026-12-01-object-encoder-x4c-stage2
 title: X4c stage 2 - remedy round (a) on X4c's R3, sampled slot init and annealed query noise, on lib/gthrun
 claims: [didolkar2025transfer#C16, jia2023improving#C12]
 assumptions: [didolkar2025transfer#A1, didolkar2025transfer#A2, didolkar2025transfer#A5, didolkar2025transfer#A7, jia2023improving#A1, jia2023improving#A2, jia2023improving#A3]
-status: approved
+status: done
 gpu: yes
 budget_wall_min: 490
 budget_downloads_mb: 0

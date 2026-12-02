@@ -115,5 +115,5 @@ benchmark plus PASCAL VOC, and Scratch-DINOSAUR and learnable-slot variants.)
 
 <!-- kb:begin experiments -->
 - [2026-11-30-object-encoder-x4c](../../experiments/2026-11-30-object-encoder-x4c/results.md): C16 inconclusive
-- [2026-12-01-object-encoder-x4c-stage2](../../experiments/2026-12-01-object-encoder-x4c-stage2/plan.md) (approved): tests C16
+- [2026-12-01-object-encoder-x4c-stage2](../../experiments/2026-12-01-object-encoder-x4c-stage2/results.md): C16 contradicts
 <!-- kb:end experiments -->
