@@ -12,7 +12,7 @@ Primer: none yet.
 
 ## Also in this area (`area2`)
 
-- none
+- [spaitialteam2026echo](../papers/spaitialteam2026echo.md) (2026, read): Introducing Echo-3 and the SpAItial app: your world, faithfully reconstructed. Vendor announcement (no paper, no numbers): SpAItial's "physically grounded world model" turns minutes of iPhone capture into a metric-scale Gaussian Splat scene, filling unseen regions. Claims no visible floaters in a side-by-side with Polycam, KIRI Engine and Scaniverse; API open.
 
 ## Experiments
 
