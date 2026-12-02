@@ -101,6 +101,60 @@ that text, and `check_x18_prompts` fails if the file and the generator disagree.
 - For the X18 prompt renderer: x18-111 ("the red one") and x18-117 ("the boss") stay ambiguous
   only if the rendered table shows no colour, size or other descriptors.
 
+## Runner
+
+`run.sh` modes (its header lists them; `bench/main.py` holds the stages, `bench/aggregate.py`
+the results). Outputs go under `runs/<experiment>/` only: `rollouts/` and `tiers/` (R0 data,
+reused while their `fingerprint.json` matches the running `inputs`), `pilot/<profile>/` and
+`full/<profile>/` (one `store.jsonl` of every call's parsed record per stage, the per-worker
+ledgers and payload logs in `w<i>/`), `full/lv/`, `pilot/pilot.json` and `full/run.json`.
+
+- **Resuming.** A rerun of `--pilot` or `--full` loads every stored call and makes only the
+  missing ones; `invocations.jsonl` (one per mode) sums the wall clock over invocations and
+  refuses a resume over other `inputs` (as `lib/gthrun` does; it isn't imported, since it needs
+  Python 3.12 and a `uses_lib` plan key). Delete `runs/<experiment>/<mode>/` to start over. A
+  full run resumes only with the profile it started with, and `--full --profile` must be the
+  profile `pilot/pilot.json` chose (and the pilot must have proceeded); without a
+  `pilot.json` the profile is recorded as the operator's choice in `full/run.json`.
+- **Server.** One llama-server at a time, as a `tools/pc/launch.py` job (`bench/server.py`):
+  file hashes and `/props` are checked at each start, and every text-server start runs the
+  load check (`bench/loadcheck.py`; the plan asks it of the full run, the pilot runs it too).
+  Its calls go to a store of their own per server start (`<stage>/loadcheck/<invocation>-<n>/`),
+  so a resumed run checks the server it just started rather than replaying an earlier answer.
+  A call that fails on the server side waits for the server to come back (the launcher resumes
+  the job) and is retried once; otherwise the run stops (`ServerLost`) and a rerun resumes.
+  `--stop-server` clears a crashed run's job.
+- **Guards.** The Mac's RSS over 4 GB exits 3, the outputs over the disk cap exit 5
+  (`bench/macguard.py`); a gate stop exits 4, a failed load check 6 and an orientation fit
+  Lv can't use 7. The disk cap is `macguard.DISK_CAP_GB` (the plan's 3 GB) with
+  `DISK_DECISION` next to it (None while the user's D6-DISK answer is pending; results.md's
+  D6-DISK line is built from both, and a cap other than 3 GB without a decision is refused):
+  before any rollout, `r0data.rollout_room` adds the rollouts still to make (`ROLLOUT_PEAK_GB`
+  per game still to do, less what those games' rollouts already hold) to what's under `runs/`
+  and stops with exit 5 when that passes the cap, before a server starts.
+- **Lv.** Frames are turned upright before they go to the VLM: Psikyo's vertical shooters are
+  stored sideways, and the harness's `orientation` is a stub, so the quarter turns come from
+  the extraction's `roles.json` (`up` and `right`, fitted from the inputs; `vision.quarter_turns`),
+  and the player and the truth objects are turned with the frame. Each game's turns are taken
+  right after the R0 tier is ready (`main.frame_turns`, recorded as `turns` in pilot.json and
+  full/run.json), so a fit that isn't a quarter turn stops the run (exit 7) before any server
+  starts; the full run checks it only when Lv runs. When the pilot falls back to
+  the 9B, Lv isn't run (no mixed-model judging) and C4 is reported as not run.
+- **Schema validity.** `schema_valid_l` (the rule's condition 5 in the
+  results) counts tier S's name-withheld calls only; R0's are `schema_valid_l_r0w` and
+  `_r0n`. The pilot's schema gate stays pooled over its L (S and R0) and X18 calls: the plan's
+  gate names no tier, and it checks the schema and prompt, not the rule.
+- **Scoring choices.** Every R0 history is scored against its game's one oracle table, weighted
+  by that history's own exposure (as tier S weights each history by its own). An invalid Lh
+  call carries the previous attempt's Lh table forward, the same rule as an invalid L call.
+  The zero-attempt probe on R0 runs once per game, condition and repeat (its descriptors don't
+  depend on the history) and is scored against every history of that game.
+- **Checks.** `checks/check_runner.py` runs every mode except `--live-check` against a stub
+  transport, a fake PC and a synth stand-in for the R0 tier: the fallback chain, each gate
+  (schema, wall clock) and exit path (load check, disk cap), the full run's profile rule, the
+  9B path without Lv, a lost server and the resume, and the aggregation (every metric a
+  tolerance names). `checks/check_vision.py` checks the frame turning on the shard fixture. `--live-check` is the one real-server check (one call on `lv`, one on `np4`).
+
 ## Caveats for results.md
 
 Each item here is a known limitation that the results write-up must state.
