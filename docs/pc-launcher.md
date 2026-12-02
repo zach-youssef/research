@@ -120,9 +120,19 @@ first.
 2. Check it: `schtasks /Query /TN "research-launcher" /V /FO LIST` should show "Last Result: 0"
    (or 267011, not yet run) within a minute or two.
 
-A logon failure (0x8007052E or 0x8007052F) means the password was wrong or `claude` lacks "Log
-on as a batch job". To fix the second, open secpol.msc, Local Policies, User Rights Assignment,
-"Log on as a batch job", and add `claude`. If the password changes, rerun step 1 with `/F`. To
+On TheaterPC, `claude` didn't have "Log on as a batch job": schtasks warned "The task is
+registered, but may fail to start. Batch logon privilege needs to be enabled for the task
+principal", and the task then never started (Last Run Time stayed at 1999, Last Result 267011,
+no `launcher.log`), with no error `claude` can read. A logon failure (0x8007052E or 0x8007052F)
+means the same or a wrong password. To grant the right: secpol.msc, Local Policies, User Rights
+Assignment, "Log on as a batch job", add `claude`; the task picks it up within a minute, with no
+re-registering. If `claude`'s password is forgotten, an administrator resets it with
+`net user claude *` (ssh uses a key, so that is unaffected), then reruns step 1 with `/F`.
+
+3. Reboot test (required): submit a resumable job that outlives a restart, have the user restart
+   the PC at the machine (`shutdown /r` over ssh is "Access is denied" for `claude`: the ssh
+   logon lacks the remote-shutdown right), and check the job shows `attempts 2  resumes 1` and
+   succeeds. Done 2026-12-02: passed. If the password changes, rerun step 1 with `/F`. To
 remove the task: `schtasks /Delete /TN "research-launcher" /F`. GUI alternative to step 1:
 Task Scheduler, Action, Import Task..., pick `D:\research\launch\task.xml`, "Change User or
 Group..." to `claude`, keep "Run whether user is logged on or not", then OK and the password.
