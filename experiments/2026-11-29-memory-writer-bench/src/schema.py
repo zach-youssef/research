@@ -49,6 +49,8 @@ INSIGHT_LEN_MAX = 200
 QUESTION_LEN_MAX = 300
 EDITS_MAX = 200
 LIST_MAX = 40
+VISION_OBJECTS_MAX = 40     # the Lv probe's positions per frame
+VISION_COORD_MAX = 1000     # px; native Psikyo frames are 320 x 224
 
 CLUSTER_ID_RE = re.compile(r"c[0-9]{1,4}")   # used with fullmatch
 CLUSTER_ID_PATTERN = "^c[0-9]{1,4}$"
@@ -235,8 +237,9 @@ def parse_output(obj: Any, cluster_ids: Optional[Iterable[str]], kind: str) -> D
     """Validate a whole model output and return its normalised copy. ``cluster_ids`` is the
     set of ids the output may name (None: any ``c<n>`` id).
 
-    ``kind`` is ``"writer"`` (edits and insights, both required) or ``"x18"`` (edits and an
-    optional clarifying question).
+    ``kind`` is ``"writer"`` (edits and insights, both required), ``"x18"`` (edits and an
+    optional clarifying question) or ``"vision"`` (the Lv probe: ``objects``, a list of
+    ``{"x", "y"}`` pixel positions; ``cluster_ids`` is unused).
     """
     if isinstance(obj, (str, bytes)):
         try:
@@ -245,6 +248,8 @@ def parse_output(obj: Any, cluster_ids: Optional[Iterable[str]], kind: str) -> D
             raise SchemaError("not JSON: %s" % exc)
     if not isinstance(obj, dict):
         raise SchemaError("output is not an object")
+    if kind == "vision":
+        return _parse_vision(obj)
     if kind == "writer":
         _check_keys(obj, ("edits", "insights"))
     elif kind == "x18":
@@ -274,6 +279,23 @@ def parse_output(obj: Any, cluster_ids: Optional[Iterable[str]], kind: str) -> D
                               % QUESTION_LEN_MAX)
         out["question"] = q
     return out
+
+
+def _parse_vision(obj: Dict[str, Any]) -> Dict[str, Any]:
+    _check_keys(obj, ("objects",))
+    objs = obj["objects"]
+    if not isinstance(objs, list) or len(objs) > VISION_OBJECTS_MAX:
+        raise SchemaError("objects must be a list of at most %d" % VISION_OBJECTS_MAX)
+    out = []
+    for o in objs:
+        if not isinstance(o, dict):
+            raise SchemaError("an object is not an object")
+        _check_keys(o, ("x", "y"))
+        for c in ("x", "y"):
+            if not _is_number(o[c]) or not 0 <= o[c] <= VISION_COORD_MAX:
+                raise SchemaError("%s must be a number in [0, %d]" % (c, VISION_COORD_MAX))
+        out.append({"x": float(o["x"]), "y": float(o["y"])})
+    return {"objects": out}
 
 
 # ---------------------------------------------------------------------------- JSON schema
@@ -326,7 +348,16 @@ def edit_schema(cluster_ids: Optional[Sequence[str]] = None) -> Dict[str, Any]:
 
 def output_schema(cluster_ids: Optional[Sequence[str]], kind: str) -> Dict[str, Any]:
     """JSON schema (draft 2020-12) of a ``kind`` output (``"writer"`` or ``"x18"``), pinned to
-    the known cluster ids, or any ``c<n>`` id when ``cluster_ids`` is None."""
+    the known cluster ids, or any ``c<n>`` id when ``cluster_ids`` is None. ``"vision"`` (the
+    Lv probe's positions) ignores ``cluster_ids``."""
+    if kind == "vision":
+        coord = {"type": "number", "minimum": 0, "maximum": VISION_COORD_MAX}
+        s = _obj({"objects": {"type": "array", "maxItems": VISION_OBJECTS_MAX,
+                              "items": _obj({"x": coord, "y": coord}, ("x", "y"))}},
+                 ("objects",))
+        s["$schema"] = "https://json-schema.org/draft/2020-12/schema"
+        s["title"] = "memory-writer vision probe output"
+        return s
     edits = {"type": "array", "items": edit_schema(cluster_ids), "maxItems": EDITS_MAX}
     if kind == "writer":
         props = {"edits": edits,

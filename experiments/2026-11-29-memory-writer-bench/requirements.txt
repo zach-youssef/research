@@ -4,6 +4,8 @@ hypothesis==6.122.3
 jsonschema==4.23.0
 jsonschema-specifications==2023.12.1
 numpy==2.0.2
+pillow==11.3.0
+psutil==7.0.0
 referencing==0.35.1
 rpds-py==0.20.0
 sortedcontainers==2.4.0
