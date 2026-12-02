@@ -357,5 +357,185 @@ class LauncherTest(unittest.TestCase):
         self.assertEqual(rows["d"]["exit_code"], 3)
 
 
+    # -- requests: cancel and prune -------------------------------------------------------------
+
+    def request(self, *args):
+        """Runs a request mode; returns (exit code, parsed stdout or stderr)."""
+        res = subprocess.run(self.cmd(*args), capture_output=True, text=True, timeout=120)
+        return res.returncode, (json.loads(res.stdout) if res.returncode == 0 else res.stderr)
+
+    def handled(self):
+        d = os.path.join(self.root, "requests", "done")
+        out = []
+        for n in sorted(os.listdir(d)):
+            with open(os.path.join(d, n), encoding="utf-8") as f:
+                out.append(json.load(f))
+        return out
+
+    def test_cancel_queued_job(self):
+        self.job("a", ["cmd", "/c", "echo ran"])
+        code, data = self.request("-Cancel", "a")
+        self.assertEqual((code, data["folder"]), (0, "queue"), data)
+        self.assertEqual(len(os.listdir(os.path.join(self.root, "requests"))), 2)  # the request, done\
+        self.launch()
+        st = self.read("a")
+        self.assertEqual((st["status"], st["attempts"]), ("cancelled", 0), self.diag())
+        self.assertFalse(os.path.exists(os.path.join(self.root, "done", "a", "stdout-1.log")))
+        [h] = self.handled()
+        self.assertEqual((h["request"]["job"], h["result"]), ("a", "cancelled while queued"))
+        self.assertEqual(os.listdir(os.path.join(self.root, "requests")), ["done"])
+
+    def test_cancelled_job_left_in_queue_is_never_run(self):
+        """Cancelled while queued, but the move to done failed: the next launcher moves it to done
+        instead of running it."""
+        self.job("a", ["cmd", "/c", "echo ran"],
+                 state={"status": "cancelled", "attempts": 0, "ended": "2026-01-01T00:00:00Z"})
+        self.launch()
+        st = self.read("a")
+        self.assertEqual((st["status"], st["attempts"]), ("cancelled", 0), self.diag())
+        self.assertFalse(os.path.exists(os.path.join(self.root, "done", "a", "stdout-1.log")))
+        self.assertEqual(os.listdir(os.path.join(self.root, "queue")), [])
+
+    def test_cancel_refuses_what_it_cannot_cancel(self):
+        self.job("d", ["x"], folder="done", state={"status": "failed", "attempts": 1})
+        for jid in ("nope", "d", "a b", "..\\done\\d"):
+            code, err = self.request("-Cancel", jid)
+            self.assertEqual(code, 2, jid)
+        self.assertEqual(os.listdir(os.path.join(self.root, "requests")), ["done"])
+
+    def test_cancel_kills_the_running_tree_and_never_resumes(self):
+        """A launcher waiting on job a acts on requests: it cancels queued b at once, then a,
+        killing a's wrapper, its process and the grandchild a started."""
+        grandchild = ("$c = Start-Process -PassThru -NoNewWindow powershell -ArgumentList "
+                      "'-NoProfile','-Command','Start-Sleep 120'; "
+                      "[IO.File]::WriteAllText('child.pid', [string]$c.Id); Start-Sleep 120")
+        self.job("a", [PS, "-NoProfile", "-Command", grandchild],
+                 resume_command=["cmd", "/c", "exit 0"], max_resumes=2)
+        self.job("b", ["cmd", "/c", "exit 0"])
+        first = self.popen()
+        pidfile = os.path.join(self.root, "running", "a", "child.pid")
+        wait_for(lambda: os.path.exists(pidfile) and os.path.getsize(pidfile), what="child.pid")
+        with open(pidfile) as f:
+            child = int(f.read())
+        self.addCleanup(lambda: alive(child) and os.kill(child, signal.SIGTERM))
+        with open(os.path.join(self.root, "running", "a", "attempt-1.json"), encoding="utf-8") as f:
+            job_pid = json.load(f)["pid"]
+        with open(os.path.join(self.root, "running", "a", "state.json"), encoding="utf-8") as f:
+            wrapper = json.load(f)["pid"]
+
+        self.assertEqual(self.request("-Cancel", "b")[0], 0)
+        wait_for(lambda: os.path.exists(os.path.join(self.root, "done", "b")), what="b cancelled")
+        self.assertTrue(alive(job_pid))
+        self.assertEqual(self.request("-Cancel", "a")[0], 0)
+        self.assertEqual(first.wait(timeout=90), 0, self.diag())
+
+        st = self.read("a")
+        self.assertEqual((st["status"], st["attempts"], st["resumes"]), ("cancelled", 1, 0), self.diag())
+        self.assertNotIn("error", st)
+        self.assertIn("cancelled", st["history"][-1])
+        self.assertEqual(self.read("b")["status"], "cancelled")
+        for pid in (wrapper, job_pid, child):
+            self.assertFalse(alive(pid), pid)
+        self.assertEqual([h["result"] for h in self.handled()], ["cancelled while queued", "cancelling"])
+
+    def test_cancel_requested_job_is_ended_by_the_next_launcher(self):
+        """A launcher took the cancel but died before ending the job: the next one kills the job
+        (here adopted from attempt-1.json) and ends it cancelled, not resumed."""
+        job = subprocess.Popen([PS] + PS_ARGS + ["-Command", "Start-Sleep 120"])
+        self.addCleanup(lambda: job.poll() is None and job.kill())
+        self.job("a", ["cmd", "/c", "exit 0"], folder="running",
+                 state=self.interrupted_state(cancel_requested="2026-01-01T00:00:00Z"),
+                 resume_command=["cmd", "/c", "exit 0"], max_resumes=2)
+        self.write("a", "attempt-1.json", {"pid": job.pid, "proc_start": start_key(job.pid)})
+        self.job("b", ["cmd", "/c", "exit 0"], folder="running",
+                 state=self.interrupted_state(cancel_requested="2026-01-01T00:00:00Z"),
+                 resume_command=["cmd", "/c", "exit 0"], max_resumes=2)
+        self.launch()
+        job.wait(timeout=30)  # killed by the launcher, or this times out
+        for name in "ab":
+            st = self.read(name)
+            self.assertEqual((st["status"], st["attempts"]), ("cancelled", 1), self.diag())
+
+    def done_job(self, name, ended):
+        state = {"status": "succeeded", "attempts": 1}
+        if ended:
+            state["ended"] = ended
+        d = self.job(name, ["x"], folder="done", state=state)
+        with open(os.path.join(d, "stdout-1.log"), "w") as f:
+            f.write("log")
+        return d
+
+    def test_prune_deletes_old_done_jobs_only(self):
+        outside = tempfile.mkdtemp(prefix="launcher-outside-")
+        self.addCleanup(shutil.rmtree, outside, ignore_errors=True)
+        with open(os.path.join(outside, "keep.txt"), "w") as f:
+            f.write("keep")
+        with open(os.path.join(outside, "state.json"), "w") as f:
+            json.dump({"status": "succeeded", "ended": "2000-01-01T00:00:00Z"}, f)
+        old = self.done_job("20000101T000000Z-old", "2000-01-01T00:01:00Z")
+        os.makedirs(os.path.join(old, "sub", "deeper"))
+        subprocess.run(["cmd", "/c", "mklink", "/J", os.path.join(old, "sub", "link"), outside],
+                       check=True, capture_output=True)
+        self.done_job("20000101T000001Z-old2", "2000-01-01T00:02:00Z")
+        self.done_job("20990101T000000Z-new", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+        self.done_job("20000101T000002Z-undated", None)
+        subprocess.run(["cmd", "/c", "mklink", "/J",
+                        os.path.join(self.root, "done", "20000101T000003Z-link"), outside],
+                       check=True, capture_output=True)
+        self.job("20000101T000004Z-queued", ["cmd", "/c", "exit 0"],
+                 state={"status": "queued", "ended": "2000-01-01T00:00:00Z"})
+        os.makedirs(os.path.join(self.root, "requests", "done"))
+        stale = os.path.join(self.root, "requests", "done", "20000101T000000000Z-1-cancel.json")
+        with open(stale, "w") as f:
+            json.dump({"result": "x"}, f)
+        os.utime(stale, (946684800, 946684800))
+
+        code, data = self.request("-Prune", "7", "-DryRun")
+        self.assertEqual(code, 0, data)
+        self.assertIsNone(data["request"])
+        ids = ["20000101T000000Z-old", "20000101T000001Z-old2"]
+        self.assertEqual([c["id"] for c in data["candidates"]], ids)
+        self.assertEqual(os.listdir(os.path.join(self.root, "requests")), ["done"])
+
+        code, data = self.request("-Prune", "7")
+        self.assertEqual((code, [c["id"] for c in data["candidates"]]), (0, ids))
+        self.launch()
+        self.assertEqual(self.folders()["done"], ["20000101T000002Z-undated", "20000101T000003Z-link",
+                                                  "20000101T000004Z-queued", "20990101T000000Z-new"])
+        self.assertEqual(sorted(os.listdir(outside)), ["keep.txt", "state.json"])
+        [h] = self.handled()
+        self.assertEqual((h["result"]["deleted"], h["result"]["failed"]), (ids, []))
+        self.assertFalse(os.path.exists(stale))
+
+    def test_prune_needs_a_day(self):
+        self.assertEqual(self.request("-Prune", "0")[0], 2)
+
+    def test_bad_requests_are_recorded_not_fatal(self):
+        reqs = os.path.join(self.root, "requests")
+        os.makedirs(reqs, exist_ok=True)
+        for name, body in (("1-a.json", '{"action": "explode"}'), ("2-b.json", "not json"),
+                           ("3-c.json", '{"action": "prune", "older_than_days": "x; rm"}'),
+                           ("4-d.json", '{"action": "cancel", "job": "..\\\\done"}')):
+            with open(os.path.join(reqs, name), "w") as f:
+                f.write(body)
+        self.job("a", ["cmd", "/c", "exit 0"])
+        self.launch()
+        self.assertEqual(self.read("a")["status"], "succeeded")
+        results = [h["result"] for h in self.handled()]
+        self.assertIn("unknown action", results[0])
+        self.assertIn("error", results[1])
+        self.assertIn("whole number", results[2])
+        self.assertIn("not a job id", results[3])
+
+    def test_status_lists_pending_requests(self):
+        self.job("q", ["x"])
+        self.assertEqual(self.request("-Cancel", "q")[0], 0)
+        res = subprocess.run(self.cmd("-Status"), capture_output=True, text=True, timeout=60)
+        data = json.loads(res.stdout)
+        reqs = data["requests"] if isinstance(data["requests"], list) else [data["requests"]]
+        self.assertEqual(len(reqs), 1)
+        self.assertTrue(reqs[0].endswith("-cancel.json"))
+
+
 if __name__ == "__main__":
     unittest.main()

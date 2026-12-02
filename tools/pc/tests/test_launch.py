@@ -14,11 +14,12 @@ from pc import launch
 class FakeRemote:
     """Records calls; scp snapshots what it would copy, since the temp dir is gone after."""
 
-    def __init__(self, stdout="", ps_codes=()):
+    def __init__(self, stdout="", ps_codes=(), launcher_code=0):
         self.calls = []
         self.copied = {}
         self.stdout = stdout
         self.ps_codes = list(ps_codes)  # return codes of the first ps calls, then 0
+        self.launcher_code = launcher_code
 
     def ps(self, script, check=True, capture=True):
         self.calls.append(("ps", script))
@@ -27,7 +28,7 @@ class FakeRemote:
 
     def launcher(self, *args, check=True, capture=True):
         self.calls.append(("launcher",) + args)
-        return subprocess.CompletedProcess([], 0, stdout=self.stdout)
+        return subprocess.CompletedProcess([], self.launcher_code, stdout=self.stdout)
 
     def scp(self, src, dest, recursive=False):
         self.calls.append(("scp", os.path.basename(src), dest, recursive))
@@ -156,6 +157,64 @@ class CommandsTest(unittest.TestCase):
     def test_log_rejects_bad_id(self):
         with self.assertRaises(SystemExit):
             launch.log(FakeRemote(), "x'; rm")
+
+    def test_status_shows_pending_requests_and_cancelling(self):
+        data = {"launcher_running": False, "requests": "20261201T000000000Z-1-cancel.json",
+                "jobs": [{"id": "a", "status": "running", "cancel_requested": "2026-12-01T00:00:00Z"}]}
+        code, out = self.run_main(["status"], FakeRemote(json.dumps(data)))
+        self.assertTrue(out.startswith("launcher: idle  (1 request pending)\n"), out)
+        self.assertRegex(out, r"a +running +cancelling")
+
+    def test_log_takes_long_ids(self):
+        r = FakeRemote()
+        launch.log(r, "20261130T090507Z-" + "n" * 64 + "-dup1")
+        self.assertEqual(len(r.calls), 1)
+
+    # -- cancel and prune: launcher.ps1 request modes -------------------------------------------
+
+    def test_cancel_runs_the_request_mode(self):
+        jid = "20261130T090507Z-x"
+        r = FakeRemote(json.dumps({"request": "req.json", "folder": "running"}))
+        code, out = self.run_main(["cancel", jid], r)
+        self.assertEqual(code, 0)
+        self.assertEqual(r.calls, [("launcher", "-Cancel", jid)])
+        self.assertIn("req.json", out)
+
+    def test_cancel_rejects_bad_id_and_passes_launcher_errors(self):
+        r = FakeRemote()
+        with self.assertRaises(SystemExit):
+            self.run_main(["cancel", "x y"], r)
+        self.assertEqual(r.calls, [])
+        with self.assertRaises(SystemExit) as cm:
+            self.run_main(["cancel", "x"], FakeRemote(launcher_code=2))
+        self.assertEqual(cm.exception.code, 2)
+
+    def test_prune(self):
+        data = {"request": None, "dry_run": True,
+                "candidates": {"id": "20261101T000000Z-a", "ended": "2026-11-01T00:01:00Z"}}
+        r = FakeRemote(json.dumps(data))
+        code, out = self.run_main(["prune", "--older-than", "7", "--dry-run"], r)
+        self.assertEqual(code, 0)
+        self.assertEqual(r.calls, [("launcher", "-Prune", "7", "-DryRun")])
+        self.assertIn("would prune 1 job", out)
+        self.assertRegex(out, r"20261101T000000Z-a +ended 2026-11-01T00:01:00Z")
+        r = FakeRemote(json.dumps({"request": "req.json", "dry_run": False, "candidates": []}))
+        code, out = self.run_main(["prune", "--older-than", "30"], r)
+        self.assertEqual(r.calls, [("launcher", "-Prune", "30")])
+        self.assertIn("pruning (request req.json) 0 jobs", out)
+
+    def test_prune_needs_a_day(self):
+        for argv in (["prune", "--older-than", "0"], ["prune"]):
+            r = FakeRemote()
+            with self.assertRaises(SystemExit, msg=argv):
+                self.run_main(argv, r)
+            self.assertEqual(r.calls, [])
+
+    def test_ids_with_a_trailing_newline_are_refused(self):
+        r = FakeRemote()
+        with self.assertRaises(SystemExit):
+            self.run_main(["cancel", "20261130T090507Z-x\n"], r)
+        self.assertEqual(r.calls, [])
 
     def test_setup_prints_the_schtasks_line(self):
         code, out = self.run_main(["setup"], FakeRemote())

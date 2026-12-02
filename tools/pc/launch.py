@@ -7,6 +7,8 @@
         --resume-cmd bash run.sh --resume --end-resume --max-resumes 3 -- bash run.sh
     python3 tools/pc/launch.py status
     python3 tools/pc/launch.py log <job id> [--stderr] [--attempt N] [--tail N]
+    python3 tools/pc/launch.py cancel <job id>
+    python3 tools/pc/launch.py prune --older-than DAYS [--dry-run]
     python3 tools/pc/launch.py run        # run the launcher by hand over ssh (dies with ssh)
     python3 tools/pc/launch.py setup      # the user's one-time admin steps
 
@@ -30,6 +32,8 @@ ROOT = r"D:\research\launch"
 TASK_NAME = "research-launcher"
 HERE = os.path.dirname(os.path.abspath(__file__))
 NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
+# A job id (`<UTC time>-<name>`, or `<id>-dup<k>`): launcher.ps1's $IdPattern.
+ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
 
 SETUP_STEPS = rf"""One-time setup on TheaterPC, by an administrator (Claude can't: `claude` isn't one).
 
@@ -176,13 +180,22 @@ def submit(remote, name, job, files=(), now=None, out=None):
     return 0
 
 
+def as_list(v):
+    """A JSON list from PowerShell 5.1, which can unroll a one-element array."""
+    if v is None:
+        return []
+    return v if isinstance(v, list) else [v]
+
+
 def format_status(data):
     lines = ["launcher: " + ("running" if data.get("launcher_running") else "idle")]
-    jobs = data.get("jobs") or []
-    if isinstance(jobs, dict):  # PowerShell 5.1 can unroll a one-element array
-        jobs = [jobs]
-    for j in jobs:
+    pending = as_list(data.get("requests"))
+    if pending:
+        lines[0] += "  (%d request%s pending)" % (len(pending), "" if len(pending) == 1 else "s")
+    for j in as_list(data.get("jobs")):
         bits = ["%-40s %-12s" % (j.get("id"), j.get("status"))]
+        if j.get("cancel_requested") and j.get("status") == "running":
+            bits.append("cancelling")
         if j.get("attempts"):
             bits.append("attempts %s" % j["attempts"])
         if j.get("resumes"):
@@ -208,8 +221,13 @@ def status(remote, as_json=False, out=None):
     return 0
 
 
+def check_id(jid):
+    if not ID_RE.fullmatch(jid):
+        raise SystemExit("launch.py: not a job id: " + jid)
+
+
 def log(remote, jid, stderr=False, attempt=None, tail=None):
-    if not NAME_RE.match(jid):
+    if not ID_RE.fullmatch(jid):
         raise SystemExit("launch.py: not a job id: " + jid)
     which = "stderr" if stderr else "stdout"
     # The job is in running\ or done\ (or queue\, with no log yet); the latest attempt by default.
@@ -226,6 +244,40 @@ def log(remote, jid, stderr=False, attempt=None, tail=None):
     ) % (ps_quote(ROOT), ps_quote(jid), "$null" if attempt is None else int(attempt), which,
          ("-Tail %d" % tail) if tail else "")
     return remote.ps(script, check=False, capture=False).returncode
+
+
+def launcher_json(remote, *args):
+    """Runs a launcher.ps1 request mode; its own errors (exit 2) end launch.py."""
+    res = remote.launcher(*args, check=False)
+    if res.returncode == 2:
+        raise SystemExit(2)  # launcher.ps1 printed why on stderr
+    if res.returncode != 0:
+        raise SystemExit("launch.py: launcher.ps1 %s failed (exit %d)" % (args[0], res.returncode))
+    return json.loads(res.stdout)
+
+
+def cancel(remote, jid, out=None):
+    check_id(jid)
+    data = launcher_json(remote, "-Cancel", jid)
+    print("cancel of %s (%s) requested as %s. The launcher kills it within about a minute; "
+          "`status` then shows it cancelled." % (jid, data["folder"], data["request"]),
+          file=out or sys.stdout)
+    return 0
+
+
+def prune(remote, days, dry_run=False, out=None):
+    if days < 1:
+        raise SystemExit("launch.py: --older-than is at least 1 day")
+    data = launcher_json(remote, "-Prune", str(int(days)), *(["-DryRun"] if dry_run else []))
+    out = out or sys.stdout
+    jobs = as_list(data.get("candidates"))
+    head = "would prune" if dry_run else "pruning (request %s)" % data.get("request")
+    print("%s %d job%s in done\\ that ended more than %d day%s ago%s"
+          % (head, len(jobs), "" if len(jobs) == 1 else "s", days, "" if days == 1 else "s",
+             ":" if jobs else "."), file=out)
+    for j in jobs:
+        print("  %-40s ended %s" % (j.get("id"), j.get("ended")), file=out)
+    return 0
 
 
 def run_by_hand(remote):
@@ -252,6 +304,11 @@ def main(argv=None, remote=None):
     lg.add_argument("--stderr", action="store_true")
     lg.add_argument("--attempt", type=int)
     lg.add_argument("--tail", type=int)
+    ca = sub.add_parser("cancel", help="stop a queued or running job (never resumed)")
+    ca.add_argument("job")
+    pr = sub.add_parser("prune", help="delete done jobs that ended more than DAYS days ago")
+    pr.add_argument("--older-than", type=int, required=True, metavar="DAYS")
+    pr.add_argument("--dry-run", action="store_true", help="only list what would be deleted")
     sub.add_parser("run", help="run the launcher by hand over ssh")
     sub.add_parser("setup", help="print the one-time admin setup")
     a = p.parse_args(argv)
@@ -276,6 +333,12 @@ def main(argv=None, remote=None):
         if a.attempt is not None and a.attempt < 1:
             p.error("--attempt counts from 1")
         return log(remote, a.job, a.stderr, a.attempt, a.tail)
+    if a.cmd == "cancel":
+        return cancel(remote, a.job)
+    if a.cmd == "prune":
+        if a.older_than < 1:
+            p.error("--older-than is at least 1 day")
+        return prune(remote, a.older_than, a.dry_run)
     return run_by_hand(remote)
 
 
