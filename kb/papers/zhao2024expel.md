@@ -121,5 +121,5 @@ Three stages (Sec. 4, pp. 3-5, Fig. 1, p. 3):
 ## Experiments
 
 <!-- kb:begin experiments -->
-- [2026-11-29-memory-writer-bench](../../experiments/2026-11-29-memory-writer-bench/plan.md) (approved): tests C8
+- none
 <!-- kb:end experiments -->

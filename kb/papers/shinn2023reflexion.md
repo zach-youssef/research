@@ -112,5 +112,5 @@ Task setups (Sec. 4, pp. 5-8):
 ## Experiments
 
 <!-- kb:begin experiments -->
-- [2026-11-29-memory-writer-bench](../../experiments/2026-11-29-memory-writer-bench/plan.md) (approved): tests C1, C6
+- [2026-11-29-memory-writer-bench](../../experiments/2026-11-29-memory-writer-bench/plan.md) (approved): tests C1
 <!-- kb:end experiments -->

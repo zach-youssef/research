@@ -299,7 +299,7 @@ Area page: [areas/graphics.md](areas/graphics.md)
 | 2026-11-27-sprite-grouping | done |  |  |
 | 2026-11-28-object-encoder | done | cheng2022masked#C12, delfosse2023continuity#C2, locatello2020slot#C10, seitzer2023bridging#C4, seitzer2023bridging#C9 | cheng2022masked#C12 inconclusive, delfosse2023continuity#C2 inconclusive, locatello2020slot#C10 inconclusive, seitzer2023bridging#C4 inconclusive, seitzer2023bridging#C9 inconclusive |
 | 2026-11-29-jowa-mspacman-borrow | done |  |  |
-| 2026-11-29-memory-writer-bench | approved | shinn2023reflexion#C1, shinn2023reflexion#C6, tan2025cradle#C4, zhao2024expel#C8 |  |
+| 2026-11-29-memory-writer-bench | approved | shinn2023reflexion#C1, tan2025cradle#C4 |  |
 | 2026-11-29-object-encoder-x4b | done | cheng2022masked#C12, delfosse2023continuity#C2, fan2024adaptive#C6, fan2024adaptive#C11, fan2024adaptive#C15, locatello2020slot#C10, seitzer2023bridging#C4, seitzer2023bridging#C9 | cheng2022masked#C12 inconclusive, delfosse2023continuity#C2 inconclusive, fan2024adaptive#C6 inconclusive, fan2024adaptive#C11 inconclusive, fan2024adaptive#C15 inconclusive, locatello2020slot#C10 inconclusive, seitzer2023bridging#C4 inconclusive, seitzer2023bridging#C9 inconclusive |
 | 2026-11-30-jowa-8bit-tokenizer-fit | done |  |  |
 | 2026-11-30-object-encoder-x4c | done | didolkar2025transfer#C16, jia2023improving#C12, locatello2020slot#C10, seitzer2023bridging#C1, zadaianchuk2023videosaur#C12 | didolkar2025transfer#C16 inconclusive, jia2023improving#C12 inconclusive, locatello2020slot#C10 inconclusive, seitzer2023bridging#C1 contradicts, zadaianchuk2023videosaur#C12 inconclusive |

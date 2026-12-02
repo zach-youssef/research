@@ -1,7 +1,7 @@
 ---
 id: 2026-11-29-memory-writer-bench
 title: Memory-writer benchmark (D6) - can a local LLM write a per-cluster affordance table from attempt summaries (local arm; Claude escalation on hold)
-claims: [shinn2023reflexion#C1, shinn2023reflexion#C6, zhao2024expel#C8, tan2025cradle#C4]
+claims: [shinn2023reflexion#C1, tan2025cradle#C4]
 assumptions: [shinn2023reflexion#A1, shinn2023reflexion#A2, shinn2023reflexion#A3, shinn2023reflexion#A4, shinn2023reflexion#A5, shinn2023reflexion#A8, zhao2024expel#A1, zhao2024expel#A3, zhao2024expel#A4, zhao2024expel#A5, zhao2024expel#A7, tan2025cradle#A1, tan2025cradle#A2, tan2025cradle#A3, tan2025cradle#A4, tan2025cradle#A6]
 status: approved
 gpu: yes
@@ -60,11 +60,11 @@ rerun on X4a's clusters (plus gunhed) is a separate experiment plan once X4a's a
   summary at a time, together with the table it wrote so far, to have a clearly better table
   after 8 attempts than after 1. A memoryless writer can't improve in expectation, so the gain
   is the analogue of Reflexion's gain over ReAct-only.
-- **Distilled memory beats retry-with-history (shinn2023reflexion#C6).** Reflexion's ablation
+- **Distilled memory beats retry-with-history (shinn2023reflexion#C6; descriptive on R0, D6-R1).** Reflexion's ablation
   credits the reflection step with +8 points over episodic memory alone. We expect the
   incremental writer (its own table as the memory, plus the latest attempt) to beat the same
   model given the raw summaries of every attempt so far and no table.
-- **Insights transfer between related games (zhao2024expel#C8).** ExpeL's insights from
+- **Insights transfer between related games (zhao2024expel#C8; descriptive on R0, D6-R1).** ExpeL's insights from
   HotpotQA lift FEVER even without target demonstrations (65 vs ReAct's 63). We expect generic
   insights written in descriptor terms on gunbird to lift the writer's first-attempt table on
   s1945, and the reverse (same developer and genre, so ExpeL's shared-knowledge condition
@@ -87,13 +87,13 @@ judged). Metric definitions:
   `unknown` counts as a negative prediction.
 - `learning_gain_l`: mean over tier S histories of (`f1` after attempt 8 minus `f1` after
   attempt 1), each history's value first averaged over its sampling repeats (S has one).
-- `reflection_gain_l` (**open: needs the user**, D6-R0): Lh runs on R0 only (Arms), so moving
-  C6 to tier S means running Lh on S, which changes its calls and budget. Until the user
-  decides, the definition stays as approved: mean over R0 histories of (`f1` after attempt 8 of L minus `f1` after
+- `reflection_gain_l` (descriptive on R0, Decision D6-R1, 2026-12-02): Lh runs on R0 only
+  (Arms), and running it on S would exceed the budget, so the user chose to report C6 on R0
+  without a verdict, from the same runs as approved: mean over R0 histories of (`f1` after attempt 8 of L minus `f1` after
   attempt 8 of the history-only ablation Lh), paired by history and repeat.
-- `transfer_gain_l` (**open: needs the user**, D6-R0): C8 pairs the two real games (Method,
-  "C8 transfer"), and tier S has no paired games, so moving it to S needs a new pairing design.
-  Until the user decides, the definition stays as approved: mean over R0 target histories of (`f1` after attempt 1 with the other
+- `transfer_gain_l` (descriptive on R0, Decision D6-R1, 2026-12-02): C8 pairs the two real
+  games (Method, "C8 transfer"), and tier S has no paired games, so the user chose to report C8
+  on R0 without a verdict, from the same runs as approved: mean over R0 target histories of (`f1` after attempt 1 with the other
   game's insights in the prompt minus `f1` after attempt 1 without them, the latter from L's
   main run), paired by history and repeat.
 - `vlm_loc_recall`: unchanged by D6-R0, since the probe scores object positions on R0 frames
@@ -108,8 +108,7 @@ judged). Metric definitions:
   per interval.
 
 - shinn2023reflexion#C1: supports if learning_gain_l_lo > 0 and learning_gain_l >= 0.05; contradicts if learning_gain_l_hi < 0.02; otherwise inconclusive.
-- shinn2023reflexion#C6: supports if reflection_gain_l_lo > 0 and reflection_gain_l >= 0.03; contradicts if reflection_gain_l_hi < 0.02; otherwise inconclusive.
-- zhao2024expel#C8: supports if transfer_gain_l_lo > 0; contradicts if transfer_gain_l_hi < 0; otherwise inconclusive.
+- C6 (shinn2023reflexion#C6) and C8 (zhao2024expel#C8) are not tested here (Decision D6-R1, 2026-12-02): `reflection_gain_l` and `transfer_gain_l` are reported on R0 with their intervals, descriptively, and record no verdict.
 - tan2025cradle#C4: supports if vlm_loc_recall < 0.5; contradicts if vlm_loc_recall >= 0.8; otherwise inconclusive. If no vision projector for the L model exists in the official repos (Method, "Downloads"), the metric is not computed and the verdict is inconclusive.
 - tolerance learning_gain_l: 0.05
 - tolerance learning_gain_l_lo: 0.06
