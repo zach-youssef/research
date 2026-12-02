@@ -4,7 +4,9 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
+import tempfile
 import unittest
 from contextlib import redirect_stdout
 
@@ -20,6 +22,7 @@ class FakeRemote:
         self.stdout = stdout
         self.ps_codes = list(ps_codes)  # return codes of the first ps calls, then 0
         self.launcher_code = launcher_code
+        self.scp_from_fails = False
 
     def ps(self, script, check=True, capture=True):
         self.calls.append(("ps", script))
@@ -29,6 +32,11 @@ class FakeRemote:
     def launcher(self, *args, check=True, capture=True):
         self.calls.append(("launcher",) + args)
         return subprocess.CompletedProcess([], self.launcher_code, stdout=self.stdout)
+
+    def scp_from(self, src, dest, recursive=False):
+        self.calls.append(("scp_from", src, dest, recursive))
+        if self.scp_from_fails:
+            raise subprocess.CalledProcessError(1, ["scp"])
 
     def scp(self, src, dest, recursive=False):
         self.calls.append(("scp", os.path.basename(src), dest, recursive))
@@ -165,6 +173,11 @@ class CommandsTest(unittest.TestCase):
         self.assertTrue(out.startswith("launcher: idle  (1 request pending)\n"), out)
         self.assertRegex(out, r"a +running +cancelling")
 
+    def test_submit_output(self):
+        r = FakeRemote()
+        self.run_main(["submit", "--name", "a", "--cwd", r"D:\x", "--output", r"D:\x\out", "--", "x"], r)
+        self.assertEqual(json.loads(r.copied["job.json"])["output"], r"D:\x\out")
+
     def test_log_takes_long_ids(self):
         r = FakeRemote()
         launch.log(r, "20261130T090507Z-" + "n" * 64 + "-dup1")
@@ -209,6 +222,64 @@ class CommandsTest(unittest.TestCase):
             with self.assertRaises(SystemExit, msg=argv):
                 self.run_main(argv, r)
             self.assertEqual(r.calls, [])
+
+    # -- fetch ------------------------------------------------------------------------------------
+
+    def fetch(self, where, *flags, ps_codes=()):
+        self.dest = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.dest)
+        r = FakeRemote(json.dumps(where), ps_codes=ps_codes)
+        code, out = self.run_main(["fetch", "20261130T090507Z-x", "--dest", self.dest] + list(flags), r)
+        return r, code, out
+
+    def test_fetch_done_job_and_its_output(self):
+        r, code, out = self.fetch({"folder": "done", "status": "succeeded", "cwd": r"D:\run",
+                                   "output": r"D:\run\out"})
+        self.assertEqual(code, 0)
+        target = os.path.join(self.dest, "20261130T090507Z-x")
+        self.assertEqual(r.calls[1:], [
+            ("scp_from", "D:/research/launch/done/20261130T090507Z-x", target, True),
+            ("scp_from", "D:/run/out", os.path.join(target, "output"), True)])
+        self.assertEqual(out.strip(), target)
+        self.assertIn("'20261130T090507Z-x'", r.calls[0][1])
+
+    def test_fetch_output_defaults_to_cwd_and_logs_only_skips_it(self):
+        r, _, _ = self.fetch({"folder": "done", "status": "failed", "cwd": r"D:\run"})
+        self.assertEqual(r.calls[2][1], "D:/run")
+        r, _, _ = self.fetch({"folder": "done", "status": "failed", "cwd": r"D:\run"}, "--logs-only")
+        self.assertEqual([c[0] for c in r.calls], ["ps", "scp_from"])
+        r, _, _ = self.fetch({"folder": "done", "status": "failed"})  # no cwd: the job folder only
+        self.assertEqual([c[0] for c in r.calls], ["ps", "scp_from"])
+
+    def test_fetch_refuses_running_unless_partial(self):
+        with self.assertRaises(SystemExit) as cm:
+            self.fetch({"folder": "running", "status": "running"})
+        self.assertIn("--partial", str(cm.exception))
+        r, code, _ = self.fetch({"folder": "running", "status": "running"}, "--partial")
+        self.assertEqual(r.calls[1][1], "D:/research/launch/running/20261130T090507Z-x")
+        with self.assertRaises(SystemExit):
+            self.fetch({"folder": "queue", "status": "queued"}, "--partial")
+
+    def test_fetch_missing_job_or_existing_target(self):
+        with self.assertRaises(SystemExit) as cm:
+            self.fetch({}, ps_codes=[2])
+        self.assertIn("no job", str(cm.exception))
+        dest = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, dest)
+        os.mkdir(os.path.join(dest, "20261130T090507Z-x"))
+        r = FakeRemote()
+        with self.assertRaises(SystemExit):
+            self.run_main(["fetch", "20261130T090507Z-x", "--dest", dest], r)
+        self.assertEqual(r.calls, [])
+
+    def test_fetch_reports_a_failed_copy(self):
+        dest = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, dest)
+        r = FakeRemote(json.dumps({"folder": "done", "status": "succeeded"}))
+        r.scp_from_fails = True
+        with self.assertRaises(SystemExit) as cm:
+            self.run_main(["fetch", "20261130T090507Z-x", "--dest", dest], r)
+        self.assertIn("may be incomplete", str(cm.exception))
 
     def test_ids_with_a_trailing_newline_are_refused(self):
         r = FakeRemote()

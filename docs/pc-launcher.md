@@ -24,6 +24,7 @@ python3 tools/pc/launch.py submit --name x4b-phase2 --cwd 'D:\research\object-en
     -- 'C:\Program Files\Git\bin\bash.exe' run.sh
 python3 tools/pc/launch.py status     # every job: queued, running, succeeded, failed, ...
 python3 tools/pc/launch.py log <job id> [--stderr] [--attempt N] [--tail 50]
+python3 tools/pc/launch.py fetch <job id> [--dest DIR] [--logs-only] [--partial]
 python3 tools/pc/launch.py cancel <job id>
 python3 tools/pc/launch.py prune --older-than DAYS [--dry-run]
 python3 tools/pc/launch.py run        # run the launcher by hand over ssh (dies with ssh)
@@ -35,6 +36,12 @@ python3 tools/pc/launch.py setup      # print the user's one-time setup
   The first element is a program, not a shell line, so run a script through its interpreter
   (`bash.exe run.sh`, `powershell -File x.ps1`, `python.exe -u x.py`). `--file` copies local
   files into the job folder. Without `--cwd`, the job folder is the working directory.
+  `--output DIR` names the folder `fetch` copies back (default: `--cwd`).
+- `fetch` copies the job folder (`job.json`, `state.json`, the logs) to `<dest>/<id>/`, and the
+  job's output folder (`--output`, else `--cwd`) to `<dest>/<id>/output/`, with `scp -r`.
+  `--logs-only` skips the output, which for a run folder can hold checkpoints. It refuses a job
+  that is still queued or running (`--partial` copies a running job as it is so far) and a
+  `<dest>/<id>` that already exists.
 - `cancel` stops a queued or running job: it ends `cancelled` and is never resumed. The
   launcher acts on it within about a minute (at once if it is waiting on a job). Until then
   `status` shows the job `running` with the request pending, then `cancelling` until the kill
@@ -62,8 +69,8 @@ python3 tools/pc/launch.py setup      # print the user's one-time setup
   `requests\` and the job folders. A job moves from `incoming\` to `queue\`, then `running\`,
   then `done\`. `submit` copies the job into `incoming\` and then moves it to `queue\`, so the
   launcher never sees a job that is still being copied.
-- A job folder holds `job.json` (`command`, `cwd`, `resume`, `resume_command`, `max_resumes`)
-  and the launcher's `state.json`. `state.json` has `status`, `attempts`, `resumes`,
+- A job folder holds `job.json` (`command`, `cwd`, `output`, `resume`, `resume_command`,
+  `max_resumes`) and the launcher's `state.json`. `state.json` has `status`, `attempts`, `resumes`,
   `exit_code`, the live wrapper's `pid` with its process start time, and a `history` entry per
   attempt. Per attempt there are also `attempt-<n>.json` (the job's own pid and start time) and
   `exit-<n>.json` (its exit code, or why it didn't start).

@@ -7,6 +7,7 @@
         --resume-cmd bash run.sh --resume --end-resume --max-resumes 3 -- bash run.sh
     python3 tools/pc/launch.py status
     python3 tools/pc/launch.py log <job id> [--stderr] [--attempt N] [--tail N]
+    python3 tools/pc/launch.py fetch <job id> [--dest DIR] [--logs-only] [--partial]
     python3 tools/pc/launch.py cancel <job id>
     python3 tools/pc/launch.py prune --older-than DAYS [--dry-run]
     python3 tools/pc/launch.py run        # run the launcher by hand over ssh (dies with ssh)
@@ -75,9 +76,10 @@ def job_id(name, now=None):
     return now.strftime("%Y%m%dT%H%M%SZ") + "-" + name
 
 
-def make_job(command, cwd=None, resume_command=None, max_resumes=None):
+def make_job(command, cwd=None, resume_command=None, max_resumes=None, output=None):
     """job.json's contents. A resumable job names both its resume command and how many times it
-    may be resumed: there is no default for either."""
+    may be resumed: there is no default for either. `output` is the folder `fetch` copies back
+    (default: `cwd`)."""
     if not command:
         raise ValueError("a job needs a command")
     if (resume_command is None) != (max_resumes is None):
@@ -89,6 +91,8 @@ def make_job(command, cwd=None, resume_command=None, max_resumes=None):
     job = {"command": list(command), "resume": resume_command is not None}
     if cwd:
         job["cwd"] = cwd
+    if output:
+        job["output"] = output
     if resume_command is not None:
         job["resume_command"] = list(resume_command)
         job["max_resumes"] = max_resumes
@@ -128,6 +132,10 @@ class Remote:
 
     def scp(self, src, dest, recursive=False):
         cmd = ["scp", "-q"] + (["-r"] if recursive else []) + [src, self.host + ":" + dest]
+        subprocess.run(cmd, check=True)
+
+    def scp_from(self, src, dest, recursive=False):
+        cmd = ["scp", "-q"] + (["-r"] if recursive else []) + [self.host + ":" + src, dest]
         subprocess.run(cmd, check=True)
 
 
@@ -246,6 +254,59 @@ def log(remote, jid, stderr=False, attempt=None, tail=None):
     return remote.ps(script, check=False, capture=False).returncode
 
 
+def locate(remote, jid):
+    """Where the job is on TheaterPC: {folder, status, cwd, output}, or SystemExit."""
+    script = (
+        "foreach ($f in 'done','running','queue') {\n"
+        "  $d = Join-Path (Join-Path %s $f) %s\n"
+        "  if (-not (Test-Path -LiteralPath $d)) { continue }\n"
+        "  $j = Get-Content -Raw -LiteralPath (Join-Path $d 'job.json') | ConvertFrom-Json\n"
+        "  $s = Get-Content -Raw -LiteralPath (Join-Path $d 'state.json') -ErrorAction SilentlyContinue"
+        " | ConvertFrom-Json\n"
+        "  $o = [pscustomobject]@{ folder = $f; status = $(if ($s) { $s.status } else { 'queued' });"
+        " cwd = $j.cwd; output = $j.output }\n"
+        "  [Console]::Out.Write((ConvertTo-Json -Compress -InputObject $o)); exit 0\n"
+        "}\n"
+        "exit 2"
+    ) % (ps_quote(ROOT), ps_quote(jid))
+    res = remote.ps(script, check=False)
+    if res.returncode == 2:
+        raise SystemExit("launch.py: no job %s on TheaterPC" % jid)
+    if res.returncode != 0:
+        raise SystemExit("launch.py: finding job %s on TheaterPC failed (exit %d)"
+                         % (jid, res.returncode))
+    return json.loads(res.stdout)
+
+
+def fetch(remote, jid, dest=".", partial=False, logs_only=False, out=None):
+    """Copies the job folder (job.json, state, logs) to <dest>/<id>/, and its output folder (its
+    `output`, else its `cwd`) to <dest>/<id>/output/."""
+    check_id(jid)
+    target = os.path.join(dest, jid)
+    if os.path.exists(target):
+        raise SystemExit("launch.py: %s exists; fetch into another --dest" % target)
+    where = locate(remote, jid)
+    if where["folder"] == "queue":
+        raise SystemExit("launch.py: %s hasn't started; nothing to fetch" % jid)
+    if where["folder"] == "running" and not partial:
+        raise SystemExit("launch.py: %s is %s; fetch --partial copies what it has so far"
+                         % (jid, where.get("status")))
+    os.makedirs(dest, exist_ok=True)
+    copies = [(remote_path("%s\\%s\\%s" % (ROOT, where["folder"], jid)), target)]
+    output = where.get("output") or where.get("cwd")
+    if output and not logs_only:
+        copies.append((remote_path(output), os.path.join(target, "output")))
+    for src, to in copies:
+        try:
+            remote.scp_from(src, to, recursive=True)
+        except subprocess.CalledProcessError as e:
+            # e.g. the job moved from running\ to done\ during a --partial fetch.
+            raise SystemExit("launch.py: scp of %s failed (exit %d); %s may be incomplete: delete it "
+                             "before fetching again" % (src, e.returncode, target))
+    print(target, file=out or sys.stdout)
+    return 0
+
+
 def launcher_json(remote, *args):
     """Runs a launcher.ps1 request mode; its own errors (exit 2) end launch.py."""
     res = remote.launcher(*args, check=False)
@@ -295,6 +356,7 @@ def main(argv=None, remote=None):
     s.add_argument("--cwd", help="the run's working directory on TheaterPC (default: the job folder)")
     s.add_argument("--max-resumes", type=int,
                    help="with --resume-cmd ... --end-resume: restarts allowed after interruptions")
+    s.add_argument("--output", help="the folder fetch copies back (default: --cwd)")
     s.add_argument("--file", action="append", default=[], help="a local file to put in the job folder")
     s.add_argument("command", nargs=argparse.REMAINDER, help="-- program args...")
     st = sub.add_parser("status", help="list the jobs")
@@ -304,6 +366,11 @@ def main(argv=None, remote=None):
     lg.add_argument("--stderr", action="store_true")
     lg.add_argument("--attempt", type=int)
     lg.add_argument("--tail", type=int)
+    fe = sub.add_parser("fetch", help="copy a job's folder and output back to the Mac")
+    fe.add_argument("job")
+    fe.add_argument("--dest", default=".", help="local folder to put <job id>/ in (default: .)")
+    fe.add_argument("--logs-only", action="store_true", help="only the job folder, not its output")
+    fe.add_argument("--partial", action="store_true", help="also fetch a job that is still running")
     ca = sub.add_parser("cancel", help="stop a queued or running job (never resumed)")
     ca.add_argument("job")
     pr = sub.add_parser("prune", help="delete done jobs that ended more than DAYS days ago")
@@ -323,7 +390,7 @@ def main(argv=None, remote=None):
     if a.cmd == "submit":
         command = a.command[1:] if a.command[:1] == ["--"] else a.command
         try:
-            job = make_job(command, a.cwd, resume_command, a.max_resumes)
+            job = make_job(command, a.cwd, resume_command, a.max_resumes, a.output)
         except ValueError as e:
             p.error(str(e))
         return submit(remote, a.name, job, a.file)
@@ -333,6 +400,8 @@ def main(argv=None, remote=None):
         if a.attempt is not None and a.attempt < 1:
             p.error("--attempt counts from 1")
         return log(remote, a.job, a.stderr, a.attempt, a.tail)
+    if a.cmd == "fetch":
+        return fetch(remote, a.job, a.dest, a.partial, a.logs_only)
     if a.cmd == "cancel":
         return cancel(remote, a.job)
     if a.cmd == "prune":
