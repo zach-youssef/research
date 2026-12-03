@@ -727,6 +727,7 @@ first, then terms of art.
   objects
 - TEE: Temporally Equalized Exploration: an exploration scheme that equalises exploration across
   timesteps
+- TF [notes: huang2025self]: Teacher Forcing: training each prediction on ground-truth previous items instead of the model's own
 - TFC: a variable-frame-rate acoustic tokenizer that assigns downsampling rates to segments by
   entropy under a shared quantizer
 - TPIL: Third-Person Imitation Learning: learning from demonstrations seen from a different
@@ -923,6 +924,7 @@ first, then terms of art.
 - AT: Fragment of HTS-AT, an audio transformer model name
 - BASE: Ordinary word: the smaller HuBERT model size (BASE vs LARGE)
 - BEAT: part of BEATs, which has its own entry
+- BY: The attribution element of a Creative Commons licence name such as CC BY
 - COMP: A special compression token <COMP> in the CCM method, not an abbreviation
 - DE: Language code for German in the EN-DE translation pair
 - EN: Language code for English in the EN-DE and EN-FR translation pairs
