@@ -12,6 +12,7 @@ Primer: none yet.
 
 ## Also in this area (`area2`)
 
+- [shin2026remember](../papers/shin2026remember.md) (2026, read): A Mesh to Remember: Persistent Appearance for Interactive Video Worlds. M2R renders an untextured mesh plus agent boxes into 720p video at 41 FPS, caching its own attention keys/values on mesh surface cells so appearance survives revisits, object motion and other agents; it far outscores baselines on revisit, object-permanence and cross-agent metrics, not visual quality.
 - [spaitialteam2026echo](../papers/spaitialteam2026echo.md) (2026, read): Introducing Echo-3 and the SpAItial app: your world, faithfully reconstructed. Vendor announcement (no paper, no numbers): SpAItial's "physically grounded world model" turns minutes of iPhone capture into a metric-scale Gaussian Splat scene, filling unseen regions. Claims no visible floaters in a side-by-side with Polycam, KIRI Engine and Scaniverse; API open.
 
 ## Experiments
