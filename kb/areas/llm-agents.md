@@ -15,6 +15,7 @@ Primer: none yet.
 ## Also in this area (`area2`)
 
 - [almeida2026jev](../papers/almeida2026jev.md) (2026, read): Introducing System One Models & Jev. Vendor launch post (TypeSafe), not a paper: Jev answers typed questions (yes/no, Score, Choice of up to 255 options) about a text state with calibrated probabilities, in parallel in one call, trained by "RLCD"; vendor evals: 67.8% (best 74.1%) at 0.4 s, $0.0004 per case; Doom demo on text state.
+- [chi2026agentgarten](../papers/chi2026agentgarten.md) (2026, read): AgentGarten: Code Worlds for Evolving Agents. Engines run code worlds' state and rules; a video-model renderer turns depth or normals into 480p frames at 36.5 FPS (one H100, tiny decoder), with only a bounded KV cache as visual memory. Agents writing playbooks build hide-and-seek shelters by round 4; no quantitative visual evaluation.
 
 ## Experiments
 
