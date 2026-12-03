@@ -130,7 +130,9 @@ AgentGarten (pp. 6-8, pp. 23-26).
   [A1, A3, A6, A9] (Table 1, p. 5)
 - C8: M2R is not best on visual quality: 72.52 on ScanNet++ (best 73.66, AgentGarten), 72.91 on
   Replica (73.65, SolarWM H3), 69.7 on HSSD (72.0) and 76.2 on MutableWorlds (78.1), the last two
-  second to AgentGarten [A6, A9] (Table 1, Table 2, p. 5, p. 6)
+  second to AgentGarten; the ScanNet++ figures are for Table 1's 46 trajectories, and on all 60
+  Code Video Model leads visual quality (73.26, AgentGarten 72.12, M2R 71.33) [A6, A9] (Table 1,
+  Table 2, Table A9, p. 5, p. 6, p. 24)
 - C9: On the scanned ScanNet++ meshes alone M2R is still first in control alignment 94.96, input
   preservation 88.34, content persistence 88.68, 3D consistency 76.11 and temporal stability
   90.91; mesh repair raises its scores by at most 0.7 (GEN3C by up to 2.7)

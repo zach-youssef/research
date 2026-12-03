@@ -175,7 +175,7 @@ Stage 3 distils the bidirectional model's distribution into that student on its 
 - Reader: the latency comparison changes AR unit (chunk to frame) and keeps a 4-step first frame; it is not a gain from fewer steps (p. 10)
 - Reader: the 4× saving is Stage 2 only, and Self Forcing's ODE stage (5,000 GPU-hours) is only about 1.7× causal CD's 2,900 (Table 2, p. 14)
 - Reader: no error bars, seeds or user study; VBench total gaps of 0.04-0.1 separate several rows; nothing is measured beyond 81 frames, so long-rollout drift is untested (Table 1, Table 2, p. 11, p. 14)
-- Reader: this paper's Self Forcing row (10.4 FPS, 0.60 s, total 83.74) is not Self Forcing's own report (17.0 FPS, 0.69 s, 84.31 on an H100, from that paper's note, huang2025self C1 and C2, not on main yet); GPU and VAE timing differ, so do not mix the numbers (Sec. 4.1, Table 1, pp. 10-11)
+- Reader: this paper's Self Forcing row (10.4 FPS, 0.60 s, total 83.74) is not Self Forcing's own report (17.0 FPS, 0.69 s, 84.31 on an H100, [[huang2025self#C1]], [[huang2025self#C2]]); GPU and VAE timing differ, so do not mix the numbers (Sec. 4.1, Table 1, pp. 10-11)
 - Reader: causal CD vs causal ODE is measured frame-wise only (Fig. 3's setting is not stated); M2R ([[shin2026remember]]) uses causal CD with chunks and 4 steps, where the advantage is asserted (C21) but unmeasured (Sec. 3.2, Table 2, p. 6, p. 14)
 - Reader: Fig. 3b draws a small non-zero storage bar for causal CD, while the text and Table 2 give zero (p. 6, p. 7, p. 14)
 - Open question: does causal CD's advantage hold with actions, longer rollouts or a larger model? Only 1.3B text-to-video is measured
@@ -183,7 +183,7 @@ Stage 3 distils the bidirectional model's distribution into that student on its 
 ## Related
 
 - related [[shin2026remember]]: M2R makes its renderer causal and four-step "following Causal Forcing++" (its Sec. 4.3): teacher forcing, then 500 iterations of causal CD, then Self Forcing (its App. E, Table A5), with 2-latent chunks rather than frame-wise and 2-step sampling at noise levels 1 and 0.625, not this paper's 1 and 0.8333; its two-vs-four-step finding is [[shin2026remember#C22]] and its speed [[shin2026remember#C5]]
-- Self Forcing (huang2025self, not on main yet): supplies Stage 3 (self-rollout DMD) and is a baseline; this paper replaces its bidirectional-teacher ODE initialization
+- related [[huang2025self]]: supplies Stage 3 (self-rollout DMD) and is a baseline; this paper replaces its bidirectional-teacher ODE initialization
 - related [[hafner2025scalable]]: not cited; shortcut forcing is another route to 4-step AR world-model sampling, trained directly rather than distilled ([[hafner2025scalable#C18]])
 - related [[alonso2024diffusion]]: not cited; a 3-step diffusion world model where one step blurs unpredictable motion by averaging ([[alonso2024diffusion#C5]])
 - related [[bruce2024genie]]: not cited (Genie 3, not that paper, is); an earlier action-conditioned world model at about 1 FPS ([[bruce2024genie#C8]])
