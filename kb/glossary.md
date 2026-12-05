@@ -364,6 +364,9 @@ first, then terms of art.
 - HTS-AT: Hierarchical Token-Semantic Audio Transformer: a transformer for sound classification and
   detection
 - HUD: Heads-Up Display: the on-screen overlay of score, health and similar status
+- IB [notes: sun2020mobilebert]: -
+- IB-BERT | IB-BERT-large [notes: sun2020mobilebert]: Inverted-Bottleneck BERT: the specially built
+  teacher of MobileBERT
 - IB-Score: ImageBind score: audio-visual alignment score computed with ImageBind
 - ICAE: In-context autoencoder: compresses a long context into a few soft tokens for a language
   model
@@ -495,6 +498,7 @@ first, then terms of art.
   iteration (V-MPO is its on-policy variant)
 - MPPI: Model Predictive Path Integral: a sampling-based planner that weights random action
   sequences by their cost
+- MRPC: Microsoft Research Paraphrase Corpus: say whether two sentences mean the same
 - MRV: Memory Retention Valve: a cross-attention gate that decides what a recurrent memory keeps
 - MS: Multi-Scale: as in the MS-STFT discriminator, which checks audio at several resolutions
 - MSD: Multi-Scale Discriminator: an audio-codec discriminator working on the waveform at several
@@ -587,6 +591,7 @@ first, then terms of art.
   expert's state-action distribution via optimal transport
 - QA: Question Answering: the task of answering questions about text, audio or video
 - QL: Q-learning: a value-based reinforcement-learning method (Scaled-QL scales offline Q-learning)
+- QNLI: Question Natural Language Inference: say whether a sentence answers a question
 - QR: Quantile regression: distributional RL (QR-DQN) that learns return quantiles
 - R2I: Recall to Imagine: DreamerV3 with its recurrent GRU replaced by a stack of state-space models
   for long-term memory
