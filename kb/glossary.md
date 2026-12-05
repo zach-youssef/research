@@ -154,6 +154,8 @@ first, then terms of art.
 - COIN: a large dataset of instructional videos
 - COMBO: Conservative offline model-based policy optimization: an offline RL method that learns from
   model rollouts
+- ConvLSTM: Convolutional LSTM: an LSTM whose state is a stack of feature maps and whose matrix
+  products are convolutions
 - COPA: Choice of Plausible Alternatives: a commonsense causal reasoning task
 - CP: Cart-Pole: a balance task where a pole sits on a moving cart
 - CPC: Contrastive Predictive Coding: a self-supervised method that predicts future features against
@@ -266,6 +268,7 @@ first, then terms of art.
 - EVS: Enhanced Voice Services: a standard speech and audio codec used as a baseline
 - FAD: Frechet Audio Distance: a score of how close generated audio statistics are to real audio
 - FC: Fully Connected: a layer where every input connects to every output
+- FC-LSTM: Fully Connected LSTM: the ordinary LSTM on flat vectors, as opposed to ConvLSTM
 - FDM: Forward Dynamics Model: predicts the next observation from past observations and an action
 - FFN: Feed-Forward Network: the per-token MLP block inside a transformer layer
 - FFT: Fast Fourier Transform: converts a signal into its frequency components
