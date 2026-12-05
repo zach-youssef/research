@@ -966,6 +966,7 @@ first, then terms of art.
 - SI: part of SI-SNR, which has its own entry
 - SNE: fragment of t-SNE (t-distributed Stochastic Neighbor Embedding), a 2D visualisation method
   for high-dimensional data
+- SST: fragment of SST-2, which has its own entry
 - TAB: keyboard key name quoted from in-game instructions
 - TV: several senses across notes (total variation, television, TV-L1 optical flow), each clear in context
 - VALL: part of VALL-E, which has its own entry
