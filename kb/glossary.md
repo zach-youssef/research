@@ -9,6 +9,7 @@ first, then terms of art.
 
 <!-- Abbreviations. -->
 
+- DSP: Digital Signal Processor: a processor for signal arithmetic, found in phone chips alongside the CPU and GPU
 - ILSVRC: ImageNet Large Scale Visual Recognition Challenge: the yearly competition and its 1000-class
   subset of ImageNet
 - M-A2A: Morphology-Ant2Ant: a cross-morphology task where the agent is a 4-legged Ant and the
