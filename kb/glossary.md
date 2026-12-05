@@ -172,6 +172,7 @@ first, then terms of art.
   auxiliary loss on image observations
 - CVAE: Conditional Variational Autoencoder: a generative model that decodes from a code plus a
   conditioning input
+- CVPR: Conference on Computer Vision and Pattern Recognition: a conference venue
 - D3GA: Drivable 3D Gaussian Avatars: full-body avatars made of 3D Gaussians embedded in tetrahedral
   cages
 - D4PG: Distributed Distributional Deterministic Policy Gradients: extends DDPG with a
