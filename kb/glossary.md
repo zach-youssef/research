@@ -236,6 +236,8 @@ first, then terms of art.
   layers for dense tasks
 - DQN: Deep Q-Network: a neural network that learns action values for discrete-action tasks such as
   Atari
+- DRAM: dynamic random-access memory: the large off-chip main memory, which costs far more energy to
+  read than on-chip memory
 - DRR: Direct-to-Reverberant Ratio: the energy of direct sound relative to its echoes
 - DSPN: Deep Set Prediction Networks: a model that predicts an unordered set of objects
 - DT: Decision Transformer: a transformer that predicts actions conditioned on a desired return
