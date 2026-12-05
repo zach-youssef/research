@@ -124,6 +124,8 @@ first, then terms of art.
   key/values for online language model use
 - CCTV: Closed-Circuit Television
 - CE: cross-entropy loss
+- CEC: Constant Error Carrousel: LSTM's linear self-loop of weight 1, along which error neither
+  grows nor shrinks
 - CELU: Continuously differentiable exponential linear units: a smooth activation function
 - CEM: Cross-Entropy Method: a sampling-based optimiser that repeatedly refits to the best
   candidates
@@ -621,6 +623,8 @@ first, then terms of art.
   with stochastic latents
 - RTF: Real-Time Factor: processing time divided by audio duration; below 1 means faster than real
   time
+- RTRL: Real-Time Recurrent Learning: computes a recurrent network's gradients forward in time,
+  without unrolling backwards
 - RTX: NVIDIA RTX: a line of consumer graphics cards (GPU) used for training
 - RVQ: Residual Vector Quantizer: compresses audio by quantizing with a stack of codebooks, each
   coding the previous leftover
