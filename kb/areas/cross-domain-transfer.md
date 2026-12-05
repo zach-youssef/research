@@ -31,6 +31,7 @@ Primer: none yet.
 ## Also in this area (`area2`)
 
 - [liu2025prototypes](../papers/liu2025prototypes.md) (2025, read): Cross-domain Random Pre-training with Prototypes for Reinforcement Learning. CRPTpro pre-trains one conv encoder on uniform-random-action frames from 3 DMControl domains with a SwAV-style next-frame prototype loss plus a prototype-spreading loss; frozen, it gets RAD-SAC to 1.956 mean expert-normalized score on 12 tasks (Proto-RL(C): 1.096) in 54% of its pre-training time.
+- [parisotto2016actor](../papers/parisotto2016actor.md) (2016, read): Actor-Mimic: Deep Multitask and Transfer Reinforcement Learning. One network mimics several single-game DQN experts' softmax policies (optionally also their features), then initialises DQNs on new games. Near expert on 7 of 8 games by the authors' reading; pretraining speeds some new games, does little or hurts on others.
 - [silva2019dark](../papers/silva2019dark.md) (2019, read): Playing Games in the Dark: An approach for cross-modality transfer in reinforcement learning. Trains an associative multimodal VAE on (image, sound) pairs, learns a policy on the image latent only, then swaps in the sound encoder at test time for zero-shot "playing in the dark". On a Doppler-effect pendulum and a synthetic Space-Invaders-like game it beats an untrained agent; the sound is simulated, not recorded game audio.
 
 ## Experiments
