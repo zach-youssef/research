@@ -957,6 +957,7 @@ first, then terms of art.
 - LARGE: An ordinary word: the LARGE model size of HuBERT
 - LONG: An ordinary word in capitals, not an abbreviation
 - MIT: The MIT software licence, not an abbreviation to define in context
+- MNIST: a dataset name (handwritten digits)
 - NA: Not applicable, or a fragment of a name
 - OMRON: Part of the DUT-OMRON dataset name, a saliency-detection image set
 - README: ordinary file name for a project's description file
