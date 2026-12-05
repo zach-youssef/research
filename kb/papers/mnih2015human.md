@@ -8,22 +8,22 @@ url: https://www.nature.com/articles/nature14236
 arxiv:
 doi: 10.1038/nature14236
 pdf_sha256: 3ae04e292f2882483ad539e24cd532743165afce51d45df4e31bd1e3ed9753bb
-tags: [atari, dqn, reinforcement-learning, evaluation-protocol, human-normalized-score, benchmark, experience-replay]
+tags: [atari, dqn, convolutional-encoder, reinforcement-learning, evaluation-protocol, human-normalized-score, benchmark, experience-replay]
 area: rl-algorithms
 area2:
 status: read
-read: 2026-11-27
+read: 2026-12-05
 ---
 
 # Human-level control through deep reinforcement learning
 
-<!-- Read from https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf, 13 PDF pages: main text pp. 1-4, references p. 5, pp. 6-7, Extended Data Figs 1-2 pp. 8-9, Extended Data Tables 1-4 pp. 10-13. All read. Tables 1-4 (pp. 10-13) have no text layer beyond their captions; their numbers were read from the page images. Supplementary Discussion and videos are online-only and not read.  Table N in references means Extended Data Table N (pages 10-13). -->
+<!-- Read from https://storage.googleapis.com/deepmind-media/dqn/DQNNaturePaper.pdf, 13 PDF pages: main text pp. 1-4, references p. 5, pp. 6-7, Extended Data Figs 1-2 pp. 8-9, Extended Data Tables 1-4 pp. 10-13. All read. Tables 1-4 (pp. 10-13) have no text layer beyond their captions; their numbers were read from the page images. Supplementary Discussion and videos are online-only and not read. Re-read 2026-12-05 (all 13 pages) for the convolutional encoder; the arXiv 2013 preprint (1312.5602) was not read.  Table N in references means Extended Data Table N (pages 10-13). -->
 
 ## TL;DR
 
 DQN: one convolutional Q-network, trained per game with experience replay and a periodically frozen
 target network from raw pixels, reaches over 75% of a professional human tester's score on 29 of 49
-Atari 2600 games with one set of hyperparameters. This note covers its evaluation protocol.
+Atari 2600 games with one set of hyperparameters. The note covers its 3-conv encoder and evaluation protocol.
 
 ## Problem
 
@@ -37,6 +37,14 @@ game-specific prior knowledge (pp. 2-3).
 - **Network** (Fig. 1, p. 2, p. 6): input 84x84x4; conv 32 filters 8x8 stride 4, conv 64 4x4
   stride 2, conv 64 3x3 stride 1, FC 512 ReLU, linear output with one unit per valid action (4 to 18
   depending on the game); all hidden layers ReLU. One forward pass gives all Q-values.
+- **What the encoder lacks** (p. 6, Fig. 1, p. 2): the stated architecture has no pooling,
+  normalisation, skip connections or upsampling path; downsampling is by convolution stride only
+  (4, 2, 1). There is no decoder or reconstruction loss: the only objective is the Q-learning loss
+  against a target network (p. 1, p. 7).
+- **No deep-versus-shallow encoder comparison:** the paper never compares conv stacks of different
+  depth or width. Its only architecture ablation replaces the convolutional network with a single
+  linear layer (Table 4, p. 13). For shallow versus deep residual encoders see the IMPALA paper
+  (Espeholt et al. 2018, in the same batch of notes).
 - **Preprocessing phi** (p. 6): from 210x160 128-colour frames, take the per-pixel maximum of
   the current and previous frame (removes flicker from sprites drawn on alternate frames), extract the
   Y (luminance) channel, rescale to 84x84; stack the m = 4 most recent such frames.
@@ -67,6 +75,7 @@ game-specific prior knowledge (pp. 2-3).
 - A5: Evaluation uses epsilon = 0.05, up to 30 random no-op actions at the start, 30 episodes of at most 5 minutes (p. 6, Table 1, p. 10).
 - A6: The emulator is the ALE as it was in 2015: deterministic apart from the random starts, with no sticky actions, which the paper never mentions (reader's inference, p. 6).
 - A7: The human reference is one professional games tester under the controlled conditions of C9; the random reference is the policy of C10 (p. 6).
+- A8: The action set is discrete and finite, one output unit per action (p. 6).
 
 ## Claims
 
@@ -83,8 +92,17 @@ game-specific prior knowledge (pp. 2-3).
 - C11: Training uses 50M frames per game, a 1M-frame replay memory, epsilon annealed from 1.0 to 0.1 over the first million frames, and 50,000 frames of random play before learning [A1, A2, A3, A4] (p. 6, Table 1, p. 10)
 - C12: Ablations on five games (Breakout, Enduro, River Raid, Seaquest, Space Invaders; 10M frames, three learning rates, best validation score over evaluations every 250,000 frames on 135,000 validation frames) show replay and the separate target network each help, and DQN beats a linear approximator (e.g. Breakout 316.8 vs 3.00) [A1, A2, A3] (Table 3, p. 12, Table 4, p. 13)
 - C13: Those ablation episodes were not truncated at 5 minutes, which gave higher Enduro scores than the main results, and trained 10M instead of 50M frames [A1] (Table 3, p. 12, Table 4, p. 13)
+- C14: With replay and a target network in both, the convolutional DQN beats a single linear layer on all five validation games (DQN vs linear, Breakout as in C12: Enduro 1006.3 vs 62.0, River Raid 7446.6 vs 2346.9, Seaquest 2894.4 vs 656.9, Space Invaders 1088.9 vs 301.3), at 10M frames, best of three learning rates [A1, A2, A3, A8] (Table 4, p. 13).
+- C15: With one output unit per action and only the state as input, all action values for a state come from a single forward pass, whereas feeding the action as an input costs a number of passes linear in the number of actions [A8] (p. 6).
+- C16: In a t-SNE of last-hidden-layer features on Space Invaders, perceptually similar states tend to lie together, and some perceptually dissimilar states with close expected reward also get nearby representations (the authors' reading: the orange bunkers matter little near the end of a level) [A1, A2, A3, A4] (Fig. 4, p. 4, p. 3).
+- C17: The authors say the representations generalise to states from other policies: Space Invaders states from 30 min of human play and 2 h of agent play show similar structure and overlapping clusters in a t-SNE of the last hidden layer; this is a qualitative visualisation (Extended Data Fig. 1) [A1, A2, A4] (p. 8, p. 3).
 
 ## Implementation notes
+
+- Feature-map sizes for 84x84x4 input, assuming no padding: 20x20x32, 9x9x64, 7x7x64 = 3136 values into the 512-unit layer (source: assumption: reader's computation from p. 6; padding is not stated).
+- Receptive field of one unit: 8, 20 and 36 input pixels after conv 1-3, jumps 4, 8 and 8; 36 of 84 pixels is about 69 x 90 pixels of the 160 x 210 frame (source: assumption: reader's computation from p. 6).
+- Size and cost with 18 actions: about 78k conv parameters and 1.69M in total (1.61M in the first FC layer); about 7.7M conv and 9.4M total multiply-accumulates per forward pass of one stack (source: assumption: reader's computation; the paper reports no parameter, FLOP or latency figures).
+- The same three conv layers on larger inputs, no padding: 224x224x4 gives 24x24x64 and about 68M conv multiply-accumulates; 320x240x4 gives 36x26x64 and about 108M. The flattened size grows to 36,864 and 59,904, so the 512-unit layer would hold about 18.9M and 30.7M weights. The paper only uses 84x84 (source: assumption: reader's computation from p. 6).
 
 - Per-game random and human reference scores (random/human) for the 49 games, read from Table 2, p. 11 (image; text layer absent): Alien 227.8/6875; Amidar 5.8/1676; Assault 222.4/1496; Asterix 210/8503; Asteroids 719.1/13157; Atlantis 12850/29028; Bank Heist 14.2/734.4; Battle Zone 2360/37800; Beam Rider 363.9/5775; Bowling 23.1/154.8; Boxing 0.1/4.3; Breakout 1.7/31.8; Centipede 2091/11963; Chopper Command 811/9882; Crazy Climber 10781/35411; Demon Attack 152.1/3401; Double Dunk -18.6/-15.5; Enduro 0/309.6; Fishing Derby -91.7/5.5; Freeway 0/29.6; Frostbite 65.2/4335; Gopher 257.6/2321; Gravitar 173/2672; H.E.R.O. 1027/25763; Ice Hockey -11.2/0.9; James Bond 29/406.7; Kangaroo 52/3035; Krull 1598/2395; Kung-Fu Master 258.5/22736; Montezuma's Revenge 0/4367; Ms. Pac-Man 307.3/15693; Name This Game 2292/4076; Pong -20.7/9.3; Private Eye 24.9/69571; Q*bert 163.9/13455; River Raid 1339/13513; Road Runner 11.5/7845; Robotank 2.2/11.9; Seaquest 68.4/20182; Space Invaders 148/1652; Star Gunner 664/10250; Tennis -23.8/-8.9; Time Pilot 3568/5925; Tutankham 11.4/167.6; Up and Down 533.4/9082; Venture 0/1188; Video Pinball 16257/17298; Wizard of Wor 563.5/4757; Zaxxon 32.5/9173 (source: Table 2, p. 11). These human scores differ from the "Average Human" column of [[badia2020agent57]] (App. H.4, p. 27) beyond rounding (by more than 0.5) on 33 of the 49 shared games (for example Alien 6875 here, 7127.7 there; Boxing 4.3 and 12.1; Assault 1496 and 742; Asteroids 13157 and 47388.7; Seaquest 20182 and 42054.7). The random scores agree up to rounding (for example Centipede 2091 and 2090.9) except Video Pinball: 16257 here and 0.00 there, which changes that game's normalisation denominator from about 1041 to 17667.9 (source: comparison of the two tables by script).
 - Episode cap in emulator frames: 5 minutes at 60 Hz is 18,000 frames, which is 4,500 agent steps at frame skip 4 (source: assumption, arithmetic on p. 6; [[machado2018revisiting]] also uses 18,000 frames).
@@ -96,6 +114,8 @@ game-specific prior knowledge (pp. 2-3).
 ## Limitations / open questions
 
 - The paper says games needing temporally extended planning, such as Montezuma's Revenge, remain a major challenge for DQN (p. 4).
+- Not covered: the 2013 workshop preprint (arXiv 1312.5602, mnih2013playing, not in the KB) was not read and may differ.
+- The encoder is trained per game; the paper never tests an encoder on a game or visual style it was not trained on (reader's observation, p. 6).
 - Uniform replay sampling does not weight transitions by importance; prioritised sweeping is suggested as future work (p. 7, p. 4).
 - Hyperparameters came from an informal search on five games, not a systematic one, owing to cost (p. 6, Table 1, p. 10).
 - Open question: which emulator settings (sticky actions, frame-skip randomisation, life-loss termination at evaluation) were on is not stated beyond what Methods says; later work found these matter ([[machado2018revisiting]]).
