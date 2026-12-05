@@ -12,7 +12,7 @@ tags: [domain-adaptation, unsupervised-domain-adaptation, adversarial-training, 
 area: cross-domain-transfer
 area2: representation-learning
 status: read
-read: 2026-11-21
+read: 2026-12-05
 ---
 
 # Domain-Adversarial Training of Neural Networks
@@ -21,7 +21,8 @@ read: 2026-11-21
 full: theory and method (Sec. 1-4, pp. 1-13), toy, PAD and deep image experiments (Sec. 5.1.1-5.1.2,
 5.1.5, 5.2, pp. 13-26), conclusion (pp. 30-31). Sentiment (Sec. 5.1.3-5.1.4, pp. 16-18) and person
 re-id (Sec. 5.3, pp. 26-30) were read but only headline results are recorded, per the brief.
-References (pp. 31-35) skimmed. Values read off figures are marked. -->
+References (pp. 31-35) skimmed. Values read off figures are marked.
+Re-read 2026-12-05 (pp. 1-31) for the layer stacks and what invariance keeps or discards. -->
 
 ## TL;DR
 
@@ -70,6 +71,18 @@ inside representation learning, so features are both discriminative and domain-i
   from 0 to 1; adaptation factor λ_p = 2/(1 + exp(-10p)) - 1 ramped from 0 to 1, applied only to
   the feature extractor's reversed gradient (domain classifier uses λ = 1); batch 128, half source
   and half target.
+- Layer stacks (Fig. 4, p. 21; all hidden layers ReLU, label output softmax, domain output
+  logistic; GRL feeds the domain head from the last box of the feature extractor):
+
+  - MNIST: extractor 5x5 conv 32, 2x2 max-pool stride 2, 5x5 conv 48, 2x2 pool stride 2; labels
+    FC 100, FC 100, FC 10; domain FC 100, FC 1.
+  - SVHN: 5x5 conv 64, 3x3 pool stride 2, 5x5 conv 64, 3x3 pool stride 2, 5x5 conv 128; labels
+    FC 3072, FC 2048, FC 10; domain FC 1024, FC 1024, FC 1.
+  - GTSRB: 5x5 conv 96, 2x2 pool stride 2, 3x3 conv 144, 2x2 pool stride 2, 5x5 conv 256, 2x2 pool
+    stride 2; labels FC 512, FC 10 as drawn; domain FC 1024, FC 1024, FC 1.
+
+  Fig. 4 draws no normalisation, skip connection or upsampling layer, and states no input sizes,
+  padding or conv strides. Max-pooling does the drawn downsampling.
 - Baselines (Sec. 5.2.1, p. 20): source-only (lower bound), train-on-target (upper bound) and
   Subspace Alignment (SA, Fernando et al. 2013), whose one hyperparameter was tuned on target
   test accuracy, favouring the baseline. All four methods' last layers were retrained with a linear
@@ -121,8 +134,13 @@ inside representation learning, so features are both discriminative and domain-i
 - C17: t-SNE of features shows adaptation brings source and target distributions much closer (MNIST→MNIST-M, Syn Numbers→SVHN), and the authors observe a strong correspondence between this overlap and adaptation success [A1, A2, A3, A4, A9, A10, A11, A15, A19, A22] (Fig. 5, p. 22, Sec. 5.2.3, pp. 22-23).
 - C18: Headline re-id result: replacing the label predictor with a siamese descriptor predictor, domain-adversarial training improves CMC curves across eight dataset pairs per the caption, considerably for pairs involving PRID; the curves are close on several pairs, touch or cross near ranks 30-50 on Whole CUHK→PRID and CUHK/p1→PRID, and the adapted curve falls below the baseline at higher ranks on CUHK/p1→VIPeR (figure reading) [A3, A4, A9, A11, A21, A22] (Fig. 9, Sec. 5.3.3, pp. 28-29).
 - C19: The paper presents re-id as evidence that the approach applies beyond classification, to descriptor learning [A9, A21] (Sec. 5.3.3, p. 28, Sec. 6, p. 31).
+- C20: On the two-moons toy, the standard network has hidden units that roughly capture the rotation between domains, and DANN's regulariser prevents such units: the two predominant parallel-line patterns of the standard network vanish [A1, A2, A3, A4, A9, A22] (Fig. 2, p. 14, pp. 15-16).
+- C21: In re-id (VIPeR→CUHK/p1), a t-SNE of descriptors shows domain-adversarial training intermixing the two domains better than the non-adapted siamese network [A3, A4, A9, A21, A22] (Fig. 10, p. 30).
 
 ## Implementation notes
+
+- Receptive field of one unit at the layer feeding the GRL, from the kernels and pool strides of Fig. 4 with conv stride 1: 16 pixels (jump 4) for MNIST, 35 (jump 4) for SVHN, 32 (jump 8) for GTSRB (source: assumption: reader's computation; conv strides are not stated).
+- Cost at game-frame sizes: the paper reports no FLOPs, parameter counts or timings, and its small CNNs end in flattened FC layers, so their sizes do not carry to 224-320 px inputs (source: assumption: reader's inference from Fig. 4, p. 21).
 
 - GRL: forward R(x) = x, backward dR/dx = -I (source: Eq. 16-17, p. 13); λ weights L_d (source: Eq. 18, p. 13); in the deep experiments this amounts to scaling the reversed gradient into G_f by -λ_p while the domain classifier uses λ = 1 (source: Sec. 5.2.2, p. 21, footnote 6, p. 22).
 - λ schedule λ_p = 2/(1 + exp(-γp)) - 1, γ = 10, not tuned; the authors say it makes the domain classifier less sensitive to noisy signal early in training (source: Sec. 5.2.2, p. 21).
@@ -141,6 +159,15 @@ inside representation learning, so features are both discriminative and domain-i
 
 - Two domains, one shared label space; target labels never used but source labels required
   (Sec. 3, p. 5). Multi-source is not treated.
+- Content cost of invariance: the objective asks only that features predict source labels and
+  fool the domain classifier (Eq. 10, p. 11). Nothing asks them to keep other content, there is no
+  reconstruction path, and the paper reports neither what is lost nor the source-domain accuracy
+  after adaptation for the digit and sign tasks (Table 2, p. 24) (reader's observation). So it
+  does not show how to get a style-independent representation that still describes the whole frame.
+- Internal inconsistencies: the domain head is "x→1024→1024→2" ("x→100→2" for MNIST) in the text
+  (p. 20) but ends in 1 logistic unit in Fig. 4 (p. 21), with footnote 5 calling the Office one
+  2-layer; Fig. 4c draws 10 output units for the GTSRB network (p. 21) although GTSRB has 43
+  classes (p. 25).
 - Failure case MNIST→SVHN: invariance from a narrow source domain does not help (Sec. 5.2.4,
   p. 25). PAD on mSDA contradicts the bound's intuition (Fig. 3c, p. 19).
 - Hyperparameters: domain-head sizes "arbitrary", λ schedule untuned; SA tuned on target test
@@ -156,6 +183,7 @@ inside representation learning, so features are both discriminative and domain-i
 
 ## Related
 
+- uses [[krizhevsky2012imagenet]]: the Office experiments fine-tune Caffe's ImageNet-pretrained AlexNet (Sec. 5.2.2, p. 20).
 - related [[gupta2017invariant]]: learns a shared feature space across two robots from paired states, naming an adversarial objective like this one as an alternative to pairs.
 - related [[liu2018context]]: aligns viewpoints by translating frames between contexts, using time-aligned demos instead of an adversary.
 - related [[zhang2020correspondence]]: unpaired cross-domain maps for control from GAN losses (adversarial domain discriminators) plus dynamics cycle-consistency, mapping one domain into the other rather than learning shared invariant features.
