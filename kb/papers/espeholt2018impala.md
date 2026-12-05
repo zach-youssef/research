@@ -119,6 +119,7 @@ off-policy (Sec. 1-2, pp. 1-2).
 - related [[zambaldi2018relational]]: relational agents trained with this actor-learner setup.
 - related [[hafner2024mastering]]: later single-configuration agent evaluated on DMLab and Atari.
 - related [[he2016deep]]: residual networks; for its deep model this paper cites He et al.'s 2016 identity-mappings follow-up, not this one.
+- uses [[jaderberg2017population]]: PBT tunes learning rate, entropy cost and RMSProp ε (App. F, p. 20).
 
 ## Experiments
 

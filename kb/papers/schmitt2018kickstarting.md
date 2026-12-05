@@ -154,6 +154,8 @@ teacher and is not aimed at maximising the student's own reward (Sec. 1-3, pp. 1
   (Sec. 3, p. 4).
 - related [[teh2017distral]]: joint distillation where the shared policy also regularises the
   teachers (Sec. 3, p. 4).
+- uses [[jaderberg2017population]]: PBT adapts the distillation weight, learning rate and entropy
+  cost (Sec. 2.3, p. 4).
 
 ## Experiments
 

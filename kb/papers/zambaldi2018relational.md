@@ -109,6 +109,8 @@ function, applied iteratively (Sec. 3, p. 2).
 - related [[delfosse2024ocatari]]: object-centric Atari states, an alternative to this paper's feature-map-cell entities.
 - related [[derstroff2026relative]]: a set transformer over extracted objects with positions relative to an anchor object, instead of feature-map cells with absolute coordinates.
 - related [[yoon2023investigation]]: tests pre-trained object-centric representations for RL, the structured perception this paper names as future work.
+- related [[jaderberg2017population]]: cited for PBT-A3C, one of the previous-best StarCraft II
+  baselines it compares against (p. 8).
 
 ## Experiments
 

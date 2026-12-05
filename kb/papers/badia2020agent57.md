@@ -99,6 +99,8 @@ failure modes (Sec. 1, pp. 1-2).
 - related [[machado2018revisiting]]: recommends sticky actions and other settings that this paper's Table 2 turns off.
 - related [[schrittwieser2020mastering]]: MuZero, the strongest baseline in Table 1; its numbers are taken from that paper.
 - related [[lee2022multigame]]: HNS and IQM on a 41-game subset of this 57-game suite.
+- related [[jaderberg2017population]]: cites its evolutionary hyperparameter adaptation as one
+  approach; this paper uses a bandit instead (p. 2).
 
 ## Experiments
 
