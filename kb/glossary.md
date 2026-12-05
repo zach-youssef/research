@@ -214,6 +214,7 @@ first, then terms of art.
   them
 - DIAMOND: DIffusion As a Model Of eNvironment Dreams: an agent trained inside a diffusion-model
   world model
+- NAS: Neural Architecture Search: choosing a network's structure by an automatic search
 - ST-DIM: Spatio-Temporal Deep InfoMax: a method using temporal contrastive losses on local
   intermediate-layer features
 - DINO: a self-distillation method (Caron et al., 2021) where a student ViT matches a teacher's
