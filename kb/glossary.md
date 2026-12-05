@@ -592,6 +592,7 @@ first, then terms of art.
 - QA: Question Answering: the task of answering questions about text, audio or video
 - QL: Q-learning: a value-based reinforcement-learning method (Scaled-QL scales offline Q-learning)
 - QNLI: Question Natural Language Inference: say whether a sentence answers a question
+- QQP: Quora Question Pairs: say whether two questions mean the same
 - QR: Quantile regression: distributional RL (QR-DQN) that learns return quantiles
 - R2I: Recall to Imagine: DreamerV3 with its recurrent GRU replaced by a stack of state-space models
   for long-term memory
