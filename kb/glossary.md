@@ -665,8 +665,9 @@ first, then terms of art.
   StarCraft II
 - SCALOR: an unsupervised video model that tracks many objects
 - SDR: Signal-to-Distortion Ratio: an audio quality score comparing a reconstruction to the original
-- SE [notes: tan2019mnasnet, howard2019mobilenetv3, ma2018shufflenet]: Squeeze-and-Excitation: a
-  small module that pools each channel and uses the result to reweight the channels
+- SE [notes: tan2019mnasnet, howard2019mobilenetv3, ma2018shufflenet, tan2021efficientnetv2]:
+  Squeeze-and-Excitation: a small module that pools each channel and uses the result to reweight
+  the channels
 - SECS: Speaker Embedding Cosine Similarity: how similar two voices are, from speaker-recognition
   embeddings
 - SFL: Sampling For Learnability: a baseline for choosing which training levels to sample
