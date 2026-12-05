@@ -169,6 +169,10 @@ regularised (± R) and Teacher V reward.
 - related [[rusu2016policy]]: the teacher-driven distillation of its taxonomy (Fig. 1, p. 2).
 - related [[parisotto2016actor]]: cited for student-driven distillation (Sec. 3.2, p. 5).
 - related [[hinton2014distilling]]: cited as the origin of distillation (Sec. 1, p. 1).
+- related [[schmitt2018kickstarting]]: analyses its on-policy update, which is not a gradient field
+  (Sec. 3.1, p. 3).
+- related [[teh2017distral]]: cited for entropy-regularised trajectory-level distillation
+  (Sec. 3.3, p. 6).
 
 ## Experiments
 

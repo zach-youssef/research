@@ -152,6 +152,8 @@ teacher and is not aimed at maximising the student's own reward (Sec. 1-3, pp. 1
   (Sec. 2.1, p. 3).
 - related [[hinton2014distilling]]: cited for distillation by matching output distributions
   (Sec. 3, p. 4).
+- related [[teh2017distral]]: joint distillation where the shared policy also regularises the
+  teachers (Sec. 3, p. 4).
 
 ## Experiments
 
