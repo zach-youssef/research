@@ -93,6 +93,7 @@ first, then terms of art.
   constraining the policy to the data support
 - BEATs: Bidirectional Encoder representation from Audio Transformers: a self-supervised audio
   pre-training model with an acoustic tokenizer
+- BERT: Bidirectional Encoder Representations from Transformers: a pre-trained transformer text encoder
 - BLEU: Bilingual Evaluation Understudy: a machine-translation score from word-sequence overlap with
   reference translations
 - BN: Batch Normalization: rescales activations within a mini-batch to stabilise training
@@ -310,6 +311,7 @@ first, then terms of art.
   et al.)
 - GFLOP: Giga floating-point operations: a count of a billion arithmetic operations, used to measure
   compute cost
+- GLUE: General Language Understanding Evaluation: a benchmark of several text-understanding tasks
 - GNN: Graph Neural Network: a network that passes messages between nodes of a graph, such as a
   robot's joints
 - GPE: Gross pitch error: a speech-quality metric, percentage of frames with badly wrong pitch
@@ -478,6 +480,8 @@ first, then terms of art.
 - MMLU: Massive Multitask Language Understanding: a benchmark of tasks across many subjects,
   evaluated few-shot
 - MN: Number of runs times number of tasks (M x N): the total run count in the score distribution
+- MNLI: Multi-Genre Natural Language Inference: a benchmark where a model says whether one sentence
+  implies, contradicts or is neutral to another
 - MOC: Method adding motion supervision (masks from background subtraction) and a contrastive
   object-continuity loss to object detectors
 - MOSE: a dataset for video object segmentation in complex scenes
@@ -628,6 +632,7 @@ first, then terms of art.
   text and a reference (ROUGE-L uses the longest common subsequence)
 - RSSM: Recurrent State-Space Model: the latent world model in Dreamer, combining a recurrent state
   with stochastic latents
+- RTE: Recognizing Textual Entailment: say whether one sentence follows from another
 - RTF: Real-Time Factor: processing time divided by audio duration; below 1 means faster than real
   time
 - RTRL: Real-Time Recurrent Learning: computes a recurrent network's gradients forward in time,
