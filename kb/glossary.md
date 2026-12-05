@@ -402,6 +402,8 @@ first, then terms of art.
   code
 - JEPA: Joint-Embedding Predictive Architecture: predicts the representation of hidden parts of the
   input instead of raw pixels
+- JFT: JFT: an internal Google dataset of labelled images (100 million images, 15,000 labels when
+  Hinton et al. used it)
 - JOWA: Jointly-Optimized World-Action Model: an offline model-based RL agent pretrained on many
   Atari games
 - JPEG: Joint Photographic Experts Group: a common lossy image compression format
