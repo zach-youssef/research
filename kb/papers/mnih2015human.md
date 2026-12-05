@@ -43,8 +43,8 @@ game-specific prior knowledge (pp. 2-3).
   against a target network (p. 1, p. 7).
 - **No deep-versus-shallow encoder comparison:** the paper never compares conv stacks of different
   depth or width. Its only architecture ablation replaces the convolutional network with a single
-  linear layer (Table 4, p. 13). For shallow versus deep residual encoders see the IMPALA paper
-  (Espeholt et al. 2018, in the same batch of notes).
+  linear layer (Table 4, p. 13). For shallow versus deep residual encoders see
+  [[espeholt2018impala#C9]] and [[espeholt2018impala#C5]].
 - **Preprocessing phi** (p. 6): from 210x160 128-colour frames, take the per-pixel maximum of
   the current and previous frame (removes flicker from sprites drawn on alternate frames), extract the
   Y (luminance) channel, rescale to 84x84; stack the m = 4 most recent such frames.
