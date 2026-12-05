@@ -278,6 +278,7 @@ first, then terms of art.
 - FG: Foreground: the objects as opposed to the background, as in foreground adjusted rand index
   (FG-ARI)
 - FICC: a method that pre-trains a world model from observation-only demonstrations
+- FF: feed-forward: a layer or network without recurrence, passing its input straight through
 - FID: Frechet Inception Distance: a score of how close generated images are to real ones
 - FIFO: First In, First Out
 - FLOP: Floating point operations: a count of arithmetic operations, used as a measure of compute

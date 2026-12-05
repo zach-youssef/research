@@ -13,6 +13,7 @@ Primer: none yet.
 
 ## Also in this area (`area2`)
 
+- [czarnecki2018mixmatch](../papers/czarnecki2018mixmatch.md) (2018, read): Mix & Match – Agent Curricula for Reinforcement Learning. Trains a hard-to-train target agent jointly with an easier one: acts with a mixture of their policies, aligns them by KL, and lets population based training move the mixing weight to the target. On DMLab it helps with large action spaces, FF-to-LSTM cores and a 3-task agent.
 - [dean2020hear](../papers/dean2020hear.md) (2020, read): See, Hear, Explore: Curiosity via Audio-Visual Association. Intrinsic reward from an audio-visual discriminator: it learns whether a frame feature and an FFT audio feature are aligned, and the agent (which sees only frames) is rewarded where it is surprised. Without extrinsic reward it beats future-prediction curiosity in 8 of 12 Atari games and covers a Habitat apartment about 3x faster.
 - [gan2020noisy](../papers/gan2020noisy.md) (2020, read): Noisy Agents: Self-supervised Exploration by Predicting Auditory Events. Clusters short game-audio clips (sound textures) with K-means into "auditory events", then rewards an agent for events a frame-and-action forward model mispredicts. With no extrinsic reward it beats ICM, RND, RFN and disagreement in 15 of 20 Atari games (Gym Retro). The paper describes audio only in the reward and predictor.
 
