@@ -521,6 +521,7 @@ first, then terms of art.
 - NN: Neural Network: a learned model made of layers of simple units
 - NPC: a baseline avatar method whose nearest-neighbour searches are timed in a comparison
 - NPE: No Position Embedding: an ablation without learned limb position embeddings
+- NPU: Neural Processing Unit: a chip, often in a phone, built to run neural networks
 - NTM: Neural Turing Machine: a network with an explicit external memory that is hard to train
 - NVIDIA: A graphics-chip company, maker of the GPUs used for training
 - NWM: Navigation World Models: a vision-only navigation world model that this paper extends with
@@ -707,6 +708,8 @@ first, then terms of art.
 - SQ-Codec: a speech codec that applies scalar rounding to each dimension of its latent space
 - SQAIR: Sequential Attend, Infer, Repeat: generative modelling of moving objects in video
 - SR: Success Rate: the fraction of episodes in which the agent reaches the goal
+- SSD: Single Shot Detector: an object detector that predicts boxes and classes in one pass of the
+  network, without a separate region-proposal stage
 - SSIM: a score of structural similarity between a prediction and a reference, used on images and
   spectrograms
 - SSL: Self-Supervised Learning: learning representations from unlabelled data with self-made
