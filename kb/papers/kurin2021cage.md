@@ -137,6 +137,7 @@ The paper tests that assumption and proposes a method without it.
 - related [[hejna2020morphological]]: morphology transfer by reusing a high-level policy and retraining the low level, against one policy trained on all morphologies here.
 - related [[zhang2020correspondence]]: crosses mismatched state and action spaces with learned maps between two domains, where this paper makes the policy accept any limb count.
 - related [[zakka2021xirl]]: also targets cross-embodiment transfer, through an embodiment-invariant reward learned from videos rather than a shared policy.
+- Hessel et al. 2019 (hessel2019popart, not on main yet): multi-task PopArt, named with bandits as a future way to balance task updates (p. 9).
 
 ## Experiments
 

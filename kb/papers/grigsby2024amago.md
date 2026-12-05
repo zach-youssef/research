@@ -121,6 +121,7 @@ out of reach for on-policy in-context agents (Sec. 1, p. 2).
 - related [[ni2023decoupling]]: the concurrent Passive/Active T-Maze memory test reused in Fig. 5.
 - related [[chen2021decision]]: AMAGO argues for pure RL instead of supervised sequence modelling for decision-making (Sec. 2, p. 3).
 - related [[reed2022generalist]]: a generalist sequence-model agent without in-context improvement.
+- uses [[vanhasselt2016magnitude]]: PopArt value normalisation, to keep the actor and critic loss scales predictable (App. A.2, p. 16).
 
 ## Experiments
 
