@@ -123,7 +123,7 @@ all rows): Pop-Art higher on 31 games, tied on 1 (Montezuma's Revenge, 0), lower
 
 - Normalised score = (agent - random) / |human - random| (source: p. 10)
 - Double DQN setup is that of van Hasselt et al. 2016 (AAAI), following [[mnih2015human]]; not
-  restated here (source: p. 10)
+  restated here (source: p. 10, [[vanhasselt2016double]])
 - Pop-Art Atari step sizes: read as main and normalisation step size both 1e-4; the sentence can
   also be read as giving only the normalisation one, leaving the main one unstated (source: p. 7)
 - Initial statistics, any variance floor and minibatch form used in the Atari runs are not stated
@@ -153,12 +153,20 @@ all rows): Pop-Art higher on 31 games, tied on 1 (Montezuma's Revenge, 0), lower
 - Internal inconsistency: Eq. 5 writes S_t inside Q where the next state S_{t+1} is meant; Method
   writes S' (reader's correction) (Eq. 5, p. 7).
 - The clipped Double DQN baseline is not rerun here (scores from Wang et al. 2016), so the
-  comparison is not a matched ablation. Table 1's caption names Wang et al. 2016 as the source of
-  the random, human and Double DQN columns; those values have not been checked against that paper
-  yet, including the Video Pinball ones (Table 1, p. 19).
+  comparison is not a matched ablation (Table 1, p. 19).
+- Checked against [[wang2016dueling]] (reader's comparison, all 57 rows): the random, human and
+  Double DQN columns equal its 30 no-op Table 2 (its DDQN column), Video Pinball included. "Clipped"
+  here means reward clipping; that column is its "Single" agent, without the gradient-norm clipping
+  of its "Single Clip" (Table 1, p. 19).
+- The baseline's evaluation epsilon is not stated by [[wang2016dueling]]. If its no-op DDQN column is
+  the tuned Double DQN of [[vanhasselt2016double]] (not stated; assumed in that note), that agent
+  evaluates with 0.001 against this paper's 0.01, so the two may not be evaluated alike (reader's
+  inference, p. 10).
 - Internal inconsistency: Eq. 3 writes sigma_t where the variance sigma_t^2 is meant (Eq. 3, p. 4).
-- (reader's inference) The +34% may come from per-game differences capped at the figure's ±1600%
-  range: capping Video Pinball at -1600 gives a mean of about +31 (Fig. 1, p. 8).
+- Explanation of the +34% (reader's computation): [[wang2016dueling]] normalises Video Pinball as
+  score / human, without subtracting random. Doing the same for that one game (difference -1436
+  points, near Fig. 1's -1600%) gives a mean difference of +33.9 and leaves the median at +0.4
+  (Table 1, p. 19). With the p. 10 formula the mean is about -256.
 - No seeds or variance are reported for the Atari scores (reader's observation).
 - No ablation on Atari of normalisation without output preservation (reader's observation).
 - Open question: how Pop-Art compares with clipping for policy-gradient or distillation students
@@ -167,6 +175,8 @@ all rows): Pop-Art higher on 31 games, tied on 1 (Montezuma's Revenge, 0), lower
 ## Related
 
 - uses [[mnih2015human]]: DQN, its reward and TD-error clipping, and the score normalisation.
+- uses [[vanhasselt2016double]]: the Double DQN learner and setup.
+- uses [[wang2016dueling]]: source of the random, human and clipped Double DQN scores in Table 1.
 - related [[hessel2019popart]]: extends this to per-task value heads in a multi-task
   actor-critic, updating the statistics after the gradient step.
 
