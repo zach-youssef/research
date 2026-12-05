@@ -676,7 +676,7 @@ first, then terms of art.
 - SCALOR: an unsupervised video model that tracks many objects
 - SDR: Signal-to-Distortion Ratio: an audio quality score comparing a reconstruction to the original
 - SE [notes: tan2019mnasnet, howard2019mobilenetv3, ma2018shufflenet, tan2021efficientnetv2,
-  hu2018squeeze, zhang2018shufflenet, vasu2023mobileone]:
+  hu2018squeeze, zhang2018shufflenet, vasu2023mobileone, wang2020eca]:
   Squeeze-and-Excitation: a small module that pools each channel and uses the result to reweight
   the channels
 - SE [notes: lee2019gpus]: -
