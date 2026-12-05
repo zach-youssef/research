@@ -137,8 +137,8 @@ of depth, with other design choices held fixed, had not been measured at large s
   its last conv layer and 212 px after the last pool; E 252 and 268 px; output stride 32. The paper
   gives only the 5×5 and 7×7 stack figures (source: assumption)
 - Cost at 224×224, computed from Table 1: about 15.5G multiply-adds for D and 19.6G for E, almost all
-  in conv layers; the paper gives no operation count (source: assumption; He et al. 2016,
-  arXiv 1512.03385, Sec. 3.3, states 19.6G for VGG-19)
+  in conv layers; the paper gives no operation count (source: assumption;
+  [[he2016deep#C8]] states 19.6G for VGG-19)
 - At 320×320 the conv trunk costs about 2.04× its 224 cost, about 31G for D (source: assumption)
 - Of D's 138M parameters about 15M are in conv layers; the first FC layer alone (7×7×512 to 4096) is
   about 103M. A feature extractor for another head can drop the FC layers (source: assumption)
