@@ -675,7 +675,8 @@ first, then terms of art.
   StarCraft II
 - SCALOR: an unsupervised video model that tracks many objects
 - SDR: Signal-to-Distortion Ratio: an audio quality score comparing a reconstruction to the original
-- SE [notes: tan2019mnasnet, howard2019mobilenetv3, ma2018shufflenet, tan2021efficientnetv2, hu2018squeeze, zhang2018shufflenet]:
+- SE [notes: tan2019mnasnet, howard2019mobilenetv3, ma2018shufflenet, tan2021efficientnetv2,
+  hu2018squeeze, zhang2018shufflenet, vasu2023mobileone]:
   Squeeze-and-Excitation: a small module that pools each channel and uses the result to reweight
   the channels
 - SE [notes: lee2019gpus]: -
@@ -862,6 +863,7 @@ first, then terms of art.
   at every other part; the standard architecture for sequences
 - ablation: an experiment that removes or swaps one component of a system to measure how much that
   component contributes
+- Core ML: Apple's framework for running trained models on its devices' CPU, GPU and Neural Engine
 - fine-tuning: continuing to train an already pretrained model on a specific task or dataset,
   usually with a smaller learning rate
 - pretraining | pre-training: training a model first on a large general dataset or objective so it
@@ -991,6 +993,7 @@ first, then terms of art.
 - LARGE: An ordinary word: the LARGE model size of HuBERT
 - LONG: An ordinary word in capitals, not an abbreviation
 - MIT: The MIT software licence, not an abbreviation to define in context
+- ML: Fragment of names: Core ML, Unity ML-Agents, Meta-World ML-1
 - MNIST: a dataset name (handwritten digits)
 - NA: Not applicable, or a fragment of a name
 - OMRON: Part of the DUT-OMRON dataset name, a saliency-detection image set
