@@ -149,8 +149,7 @@ Table 8 (p. 7): top-1 error, FLOPs, then ms at 224×224 / 480×640 / 720×1280:
 - related [[howard2017mobilenets]]: main baseline, in accuracy, detection and device time.
 - related [[krizhevsky2012imagenet]]: origin of group convolution and the speed baseline.
 - related [[simonyan2015very]]: VGG-like unit and VGG-16 comparison.
-- Hu et al. 2018 (Squeeze-and-Excitation, hu2018squeeze): its SE modules are tested here; that
-  note links back to this one.
+- uses [[hu2018squeeze]]: its SE modules are added to ShuffleNet (C8, C9).
 - related [[ma2018shufflenet]]: ShuffleNet V2, the successor.
 
 ## Experiments

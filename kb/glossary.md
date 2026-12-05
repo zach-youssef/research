@@ -215,6 +215,7 @@ first, then terms of art.
   them
 - DIAMOND: DIffusion As a Model Of eNvironment Dreams: an agent trained inside a diffusion-model
   world model
+- MFLOP: million floating-point operations: a count of a network's arithmetic, not a measured speed
 - NAS: Neural Architecture Search: choosing a network's structure by an automatic search
 - ST-DIM: Spatio-Temporal Deep InfoMax: a method using temporal contrastive losses on local
   intermediate-layer features
@@ -670,7 +671,7 @@ first, then terms of art.
   StarCraft II
 - SCALOR: an unsupervised video model that tracks many objects
 - SDR: Signal-to-Distortion Ratio: an audio quality score comparing a reconstruction to the original
-- SE [notes: tan2019mnasnet, howard2019mobilenetv3, ma2018shufflenet, tan2021efficientnetv2]:
+- SE [notes: tan2019mnasnet, howard2019mobilenetv3, ma2018shufflenet, tan2021efficientnetv2, hu2018squeeze, zhang2018shufflenet]:
   Squeeze-and-Excitation: a small module that pools each channel and uses the result to reweight
   the channels
 - SECS: Speaker Embedding Cosine Similarity: how similar two voices are, from speaker-recognition
