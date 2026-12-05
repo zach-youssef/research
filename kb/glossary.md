@@ -727,6 +727,8 @@ first, then terms of art.
   variant)
 - SUPERB: Speech processing Universal PERformance Benchmark, a benchmark of tasks for evaluating
   speech representations
+- SVD: singular value decomposition: factorising a matrix, here used to approximate weights with a
+  low-rank product
 - SVG: Stochastic value gradients: a model-based policy gradient method
 - SVHN: Street-View House Number: a dataset of digit images from house-number photos
 - SVM: Support Vector Machine: a classic classifier that finds a maximum-margin boundary
