@@ -31,6 +31,8 @@ first, then terms of art.
   future actions
 - AD: Algorithm Distillation: trains a transformer on learning histories of an RL algorithm so it
   improves in context
+- AdaIN: Adaptive Instance Normalization: gives each feature channel a new mean and standard
+  deviation taken from a style input
 - ADE20K | ADE: a semantic segmentation dataset of images with pixel-level labels
 - AG: AudioGoal: a navigation task where the agent must reach a sound-emitting goal location
 - AI: Artificial Intelligence
@@ -376,6 +378,9 @@ first, then terms of art.
   benchmark
 - IMPALA: Importance Weighted Actor-Learner Architecture: a distributed actor-critic agent in which
   many actors collect experience for a central learner
+- IN [notes: huang2017arbitrary, huang2018multimodal]: Instance Normalization: normalises each
+  feature channel of each image to zero mean and unit variance
+- IN [notes: geirhos2019imagenettrained]: ImageNet: the original, unstylised training images
 - IN1K: ImageNet-1K: the ImageNet dataset used for pretraining and linear evaluation
 - IN22K: ImageNet-22K: the larger ImageNet release used for scaled-up pretraining
 - IO: Input/Output: reading and writing data to devices or programs
@@ -653,6 +658,8 @@ first, then terms of art.
 - SIMA: Scalable, Instructable, Multiworld Agent: an agent that follows free-form instructions
   across many 3D game worlds
 - SIMPLER: a set of simulated environments for evaluating generalist robot manipulation policies
+- SIN [notes: geirhos2019imagenettrained]: Stylized-ImageNet: ImageNet with each image redrawn in
+  the style of a random painting
 - SL: Supervised learning: learning from labelled examples
 - SLATE: an object-centric model improving on Slot Attention by using a Transformer-based decoder
   instead of a pixel-mixture decoder
