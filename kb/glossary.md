@@ -9,6 +9,8 @@ first, then terms of art.
 
 <!-- Abbreviations. -->
 
+- ILSVRC: ImageNet Large Scale Visual Recognition Challenge: the yearly competition and its 1000-class
+  subset of ImageNet
 - M-A2A: Morphology-Ant2Ant: a cross-morphology task where the agent is a 4-legged Ant and the
   expert a 6-legged Ant
 - A2C: Advantage actor critic: a policy-gradient method where a learned value estimate reduces the
@@ -767,6 +769,8 @@ first, then terms of art.
 - VC: Voice Conversion: changing a speaker's voice while keeping the words
 - VEM: Vision Extraction Method: a colour-filter object extractor used as a baseline for Atari
   object detection
+- VGG: Visual Geometry Group: the Oxford lab whose plain stacks of 3x3 convolutions (VGG-16, VGG-19)
+  carry its name
 - VHD: Very High Density: the setting with 90-110 objects per scene in the SCALOR tracking tests
 - VIS: Video instance segmentation: segmenting and tracking each object instance across video frames
 - VISQOL: Virtual Speech Quality Objective Listener: a perceptual audio quality metric
@@ -930,6 +934,7 @@ first, then terms of art.
 - EN: Language code for English in the EN-DE and EN-FR translation pairs
 - FR: Language code for French in the EN-FR translation pair
 - GO: Fragment of CS:GO (Counter-Strike: Global Offensive), a video game
+- GTX: part of NVIDIA GPU product names
 - HERO: the Atari game H.E.R.O., not an abbreviation
 - HUB: An ordinary word: a place in the game Satisfactory that the agent is told to go to
 - IDF: Fragment of TF-IDF (term frequency-inverse document frequency), a keyword-weighting scheme
