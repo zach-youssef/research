@@ -160,6 +160,9 @@ the effect (pp. 1-2).
 - related [[parisotto2016actor]]: the same, for Actor-Mimic (p. 7).
 - related [[schmitt2018kickstarting]]: the same, for kickstarting (p. 7).
 - related [[teh2017distral]]: the same, for Distral (p. 7).
+- extends [[vanhasselt2016magnitude]]: PopArt's statistics and output-preserving update, with one
+  value head per task in an actor-critic (p. 3).
+- uses [[jaderberg2017population]]: PBT tunes the agents' hyperparameters (p. 6).
 
 ## Experiments
 

@@ -163,8 +163,8 @@ Ms. Pac-Man at population 10 (reader's recount).
 
 - uses [[vezhnevets2017feudal]]: the FuN agent optimised on Atari.
 - uses [[vaswani2017attention]]: the Transformer optimised for translation.
-- Czarnecki et al. 2018 (czarnecki2018mixmatch, not on main yet) and Hessel et al. 2019
-  (hessel2019popart, not on main yet): later work that runs on PBT.
+- related [[czarnecki2018mixmatch]]: later work that uses PBT to move its policy-mixing weight.
+- related [[hessel2019popart]]: later work that tunes its multi-task agents with PBT.
 
 ## Experiments
 

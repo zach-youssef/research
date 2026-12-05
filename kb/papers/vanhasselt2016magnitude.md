@@ -162,14 +162,13 @@ all rows): Pop-Art higher on 31 games, tied on 1 (Montezuma's Revenge, 0), lower
 - No seeds or variance are reported for the Atari scores (reader's observation).
 - No ablation on Atari of normalisation without output preservation (reader's observation).
 - Open question: how Pop-Art compares with clipping for policy-gradient or distillation students
-  on a single game; the multi-task follow-up (Hessel et al. 2019, hessel2019popart, not on main
-  yet) trains no single-game agent.
+  on a single game; the multi-task follow-up [[hessel2019popart]] trains no single-game agent.
 
 ## Related
 
 - uses [[mnih2015human]]: DQN, its reward and TD-error clipping, and the score normalisation.
-- Hessel et al. 2019 (hessel2019popart, not on main yet): extends this to per-task value heads in
-  a multi-task actor-critic, updating the statistics after the gradient step.
+- related [[hessel2019popart]]: extends this to per-task value heads in a multi-task
+  actor-critic, updating the statistics after the gradient step.
 
 ## Experiments
 

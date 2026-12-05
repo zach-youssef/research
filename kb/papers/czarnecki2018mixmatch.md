@@ -167,6 +167,8 @@ proposes a curriculum over agents instead, trained online and end to end (Sec. 1
 - related [[teh2017distral]]: cited for co-distillation and a teacher regularised towards the
   student (Sec. 2, p. 2, App. C, p. 10).
 - related [[hinton2014distilling]]: cited for distillation (Sec. 2, p. 2).
+- uses [[jaderberg2017population]]: PBT adapts the mixing weight, learning rate and entropy cost
+  (Sec. 3.4, p. 4, App. B, p. 9).
 
 ## Experiments
 
