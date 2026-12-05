@@ -506,6 +506,8 @@ first, then terms of art.
   iteration (V-MPO is its on-policy variant)
 - MPPI: Model Predictive Path Integral: a sampling-based planner that weights random action
   sequences by their cost
+- MPS: Metal Performance Shaders: Apple's library of GPU routines; also the name of PyTorch's Apple
+  GPU backend built on it
 - MRPC: Microsoft Research Paraphrase Corpus: say whether two sentences mean the same
 - MRV: Memory Retention Valve: a cross-attention gate that decides what a recurrent memory keeps
 - MS: Multi-Scale: as in the MS-STFT discriminator, which checks audio at several resolutions
@@ -676,6 +678,7 @@ first, then terms of art.
 - SE [notes: tan2019mnasnet, howard2019mobilenetv3, ma2018shufflenet, tan2021efficientnetv2, hu2018squeeze, zhang2018shufflenet]:
   Squeeze-and-Excitation: a small module that pools each channel and uses the result to reweight
   the channels
+- SE [notes: lee2019gpus]: -
 - SECS: Speaker Embedding Cosine Similarity: how similar two voices are, from speaker-recognition
   embeddings
 - SFL: Sampling For Learnability: a baseline for choosing which training levels to sample
