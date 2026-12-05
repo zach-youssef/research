@@ -28,7 +28,7 @@ Primer: none yet.
 
 ## Also in this area (`area2`)
 
-- none
+- [vandenoord2017discrete](../papers/vandenoord2017discrete.md) (2017, read): Neural Discrete Representation Learning. VQ-VAE: a conv encoder whose outputs snap to the nearest of K codebook vectors, a decoder, and a learned autoregressive prior over the codes. It avoids posterior collapse, nears a continuous VAE's CIFAR-10 likelihood (4.67 vs 4.51 bits/dim), and models images, video and speech in code space.
 
 ## Experiments
 
