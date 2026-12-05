@@ -410,6 +410,7 @@ first, then terms of art.
 - KB: Kilobyte: a unit of memory or storage
 - KCCA: Kernel Canonical Correlation Analysis: finds matching directions between two feature sets
   using kernels
+- KD: Knowledge Distillation: training a student model to match a teacher model's outputs
 - KITTI: a driving dataset of street scenes, used for vision benchmarks
 - KL: Kullback-Leibler divergence: a measure of how different one probability distribution is from
   another
