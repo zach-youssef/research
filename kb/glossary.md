@@ -64,6 +64,8 @@ first, then terms of art.
 - ARC: AI2 Reasoning Challenge: a grade-school science question benchmark for language models
 - ARI: Adjusted Rand Index: a score of how well predicted segments match true ones, corrected for
   chance
+- ARM: the processor architecture of Arm Ltd, used by almost all phone and embedded CPUs; in the
+  notes' timings, "ARM" means running on such a mobile CPU
 - AS: Audioset: 10-second YouTube videos annotated in 527 classes (about 2M unbalanced training
   clips, about 20K balanced split)
 - ASR: Automatic Speech Recognition: converting spoken audio to text
